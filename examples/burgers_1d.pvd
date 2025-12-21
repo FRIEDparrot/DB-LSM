@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<VTKFile type="Collection" version="0.1" byte_order="LittleEndian">
+<Collection>
+<DataSet timestep="0.0" file="burgers_1d/burgers_1d_0.vtu" />
+<DataSet timestep="0.25" file="burgers_1d/burgers_1d_1.vtu" />
+<DataSet timestep="0.5" file="burgers_1d/burgers_1d_2.vtu" />
+<DataSet timestep="0.75" file="burgers_1d/burgers_1d_3.vtu" />
+<DataSet timestep="1.0" file="burgers_1d/burgers_1d_4.vtu" />
+<DataSet timestep="1.25" file="burgers_1d/burgers_1d_5.vtu" />
+<DataSet timestep="1.5" file="burgers_1d/burgers_1d_6.vtu" />
+<DataSet timestep="1.75" file="burgers_1d/burgers_1d_7.vtu" />
+<DataSet timestep="2.0" file="burgers_1d/burgers_1d_8.vtu" />
+<DataSet timestep="2.25" file="burgers_1d/burgers_1d_9.vtu" />
+<DataSet timestep="2.5" file="burgers_1d/burgers_1d_10.vtu" />
+</Collection>
+</VTKFile>
