@@ -1,0 +1,29 @@
+strict digraph "" {
+	node [label="\N"];
+	135112516344080	[label="&lt;Mesh #0&gt;",
+		node_color=r,
+		position="(0.0, 0.5)"];
+	135112511991600	[fillcolor=lightgrey,
+		label="solve(∫[rest of domain] v u 𝐝𝐱 = ∫[rest of domain] v 𝐬𝐢𝐧(6.283185307179586 x⃗[0]) 𝐝𝐱)",
+		node_color=b,
+		position="(0, 0)",
+		shape=box,
+		style=filled];
+	135112516344080 -> 135112511991600;
+	135112510529008	[fillcolor=lightgrey,
+		label="assemble(∫[rest of domain] w₂ w₂ 𝐝𝐱)",
+		node_color=b,
+		position="(0, -1)",
+		shape=box,
+		style=filled];
+	135112516344080 -> 135112510529008;
+	135112519037920	[label=w₂,
+		node_color=r,
+		position="(0.0, -0.5)"];
+	135112511991600 -> 135112519037920;
+	135112519037920 -> 135112510529008;
+	135112511609440	[label=0.49999987478833424,
+		node_color=r,
+		position="(0.0, -1.5)"];
+	135112510529008 -> 135112511609440;
+}

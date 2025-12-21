@@ -1,0 +1,19 @@
+{
+    "python-envs.pythonProjects": [],
+    "remote.extensionKind": {
+        "GitHub.copilot": [ "ui" ],
+        "GitHub.copilot-chat": ["ui"]
+    },
+    "python.testing.pytestArgs": [
+        "cellgen"
+    ],
+    "python.testing.unittestEnabled": true,
+    "python.testing.pytestEnabled": false,
+    "python.testing.unittestArgs": [
+        "-v",
+        "-s",
+        "./cellgen",
+        "-p",
+        "test_*.py"
+    ]
+}
