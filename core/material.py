@@ -11,7 +11,8 @@ class MaterialProperty:
     lambda_: Optional[float] = None  # Lamé's first parameter (Pa) 
     mu: Optional[float] = None     # Lamé's second parameter: Shear modulus (Pa)
     
-    def get_elasticity_tensor(self) -> np.ndarray:
+    @property
+    def elasticity_tensor(self) -> np.ndarray:
         """Compute the elasticity tensor for isotropic materials."""
         elastic_props = self.get_elastic_properties()
         mu = elastic_props["mu"]
@@ -48,6 +49,6 @@ class MaterialProperty:
         return {
             "E": self.E,
             "nu": self.nu,
-            "lambda": self.lambda_,
+            "lambda_": self.lambda_,
             "mu": self.mu,
         }
