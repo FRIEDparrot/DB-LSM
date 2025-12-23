@@ -1,0 +1,6 @@
+microgen
+
+**/*.pyc
+**/*.vtu
+**/*.pvd
+**/*.vtp

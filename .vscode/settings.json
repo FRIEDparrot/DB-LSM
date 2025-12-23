@@ -1,5 +1,11 @@
 {
-    "python-envs.pythonProjects": [],
+    "python-envs.pythonProjects": [
+        {
+            "path": "cellgen/tests/other_tests/results_stress_strain",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
+        }
+    ],
     "remote.extensionKind": {
         "GitHub.copilot": [ "ui" ],
         "GitHub.copilot-chat": ["ui"]

@@ -12,7 +12,7 @@ from firedrake import (
     Identity,
     ds_t,
 )
-import firedrake_adjoint as fda
+import firedrake.adjoint as fda
 import numpy as np
 
 from letop.levelset import LevelSetFunctional, RegularizationSolver

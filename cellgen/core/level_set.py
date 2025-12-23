@@ -1,7 +1,8 @@
 from firedrake import (
     TrialFunction, FunctionSpace, Function, TestFunction, FacetNormal,
     ds, assemble, solve, Mesh,
-    grad, div, dx, inner, sqrt, conditional, lt, gt, Constant,
+    grad, div, dx, inner, sqrt, conditional, lt, gt, Constant, 
+    get_working_tape, stop_annotating,
 )
 from firedrake.adjoint import ReducedFunctional
 
@@ -79,3 +80,34 @@ def _compute_sensitivity(iso: Function,
         sensitivity += dVdphi
     
     return sensitivity 
+
+
+def compute_tlm(J, m, m_dot, tape=None):
+    """
+    Compute the tangent linear model of J in a direction m_dot at the current value of m
+
+    Args:
+        J (OverloadedType):  The objective functional.
+        m (list or instance of Control): The (list of) controls.
+        m_dot (list or instance of the control type): The direction in which to
+            compute the tangent linear model.
+        tape: The tape to use. Default is the current tape.
+
+    Returns:
+        OverloadedType: The action of the tangent linear model with respect to the control
+            in direction m_dot. Should be an instance of the same type as the functional.
+    """
+    tape = tape or get_working_tape()
+    tape.reset_tlm_values()
+
+    m = Enlist(m)
+    m_dot = Enlist(m_dot)
+
+    for mi, mdi in zip(m, m_dot):
+        mi.tlm_value = mdi
+
+    with stop_annotating():
+        with tape.marked_control_dependents(m):
+            tape.evaluate_tlm(markings=True)
+
+    return J._ad_init_object(J.block_variable.tlm_value)
