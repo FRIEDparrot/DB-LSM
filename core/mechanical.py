@@ -1,8 +1,7 @@
-from firedrake import (
-    dx, inner, dot, Function, sym, grad, nabla_grad,
-    div, nabla_div, Argument, MeshGeometry, FunctionSpace,
+from ufl import (
+    dx, inner, dot, sym, nabla_div, nabla_grad,
+    div, Identity, tr, sqrt, grad, 
 )
-import firedrake as fd
 from typing import Any
 from .material import MaterialProperty
 
@@ -37,7 +36,7 @@ def strain_energy(C, u, v):
     epsilon_v = strain(v)
     return inner(epsilon_u, dot(C , epsilon_v)) * dx
 
-def strain(u: Function):
+def strain(u):
     r"""
     Calculate the strain tensor from the displacement field.
 
@@ -56,7 +55,7 @@ def strain(u: Function):
     """
     return sym(nabla_grad(u))
 
-def stress(mu: float, lmbda: float, u: Function):
+def stress(mu: float, lmbda: float, u):
     r"""
     Calculate the stress tensor from the strain tensor using Hooke's law for isotropic materials.
 
@@ -76,10 +75,10 @@ def stress(mu: float, lmbda: float, u: Function):
         Stress tensor.
     """
     dim = u.ufl_shape[0]
-    sigma = lmbda * fd.div(u) * fd.Identity(dim) + 2.0 * mu * strain(u)
+    sigma = lmbda * div(u) * Identity(dim) + 2.0 * mu * strain(u)
     return sigma
 
-def deviatoric_stress(sigma: Function):
+def deviatoric_stress(sigma):
     r"""
     Calculate the deviatoric part of the stress tensor.
 
@@ -95,11 +94,11 @@ def deviatoric_stress(sigma: Function):
         Deviatoric stress tensor.
     """
     dim = sigma.ufl_shape[0]
-    identity = fd.Identity(dim)
-    deviatoric_sigma = sigma -  fd.tr(sigma) / 3 * identity
+    identity = Identity(dim)
+    deviatoric_sigma = sigma -  tr(sigma) / 3 * identity
     return deviatoric_sigma
 
-def mises_stress(sigma: Function):
+def mises_stress(sigma):
     r"""
     Calculate the von Mises stress from the stress tensor.
 
@@ -115,11 +114,11 @@ def mises_stress(sigma: Function):
         Von Mises stress.
     """
     s = deviatoric_stress(sigma)
-    sigma_vm = fd.sqrt(3.0 / 2.0 * inner(s, s))
+    sigma_vm = sqrt(3.0 / 2.0 * inner(s, s))
     return sigma_vm
 
 
-def mises_strain(epsilon: Function):
+def mises_strain(epsilon):
     r"""
     Calculate the von Mises strain from the strain tensor.
     Parameters:
@@ -132,7 +131,7 @@ def mises_strain(epsilon: Function):
         Von Mises strain.
     """
     dim = epsilon.ufl_shape[0]
-    identity = fd.Identity(dim)
-    e = epsilon - fd.tr(epsilon) / 3 * identity
-    epsilon_vm = fd.sqrt(2.0 / 3.0 * inner(e, e))
+    identity = Identity(dim)
+    e = epsilon - tr(epsilon) / 3 * identity
+    epsilon_vm = sqrt(2.0 / 3.0 * inner(e, e))
     return epsilon_vm 
