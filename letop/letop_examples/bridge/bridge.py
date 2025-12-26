@@ -14,11 +14,12 @@ from firedrake import (
 )
 import firedrake.adjoint as fda
 import numpy as np
+import cellgen 
 
-from letop.levelset import LevelSetFunctional, RegularizationSolver
-from letop.optimization import InfDimProblem, Constraint
-from letop.physics import hs
-from letop.optimization import nlspace_solve
+from cellgen.letop.levelset import LevelSetFunctional, RegularizationSolver
+from cellgen.letop.optimization import InfDimProblem, Constraint
+from cellgen.letop.physics import hs
+from cellgen.letop.optimization import nlspace_solve
 import itertools
 from firedrake import PETSc
 from solver_parameters import (
@@ -26,8 +27,6 @@ from solver_parameters import (
     hj_solver_parameters,
     reinit_solver_parameters,
 )
-
-
 import argparse
 
 fd.parameters["pyop2_options"]["block_sparsity"] = False

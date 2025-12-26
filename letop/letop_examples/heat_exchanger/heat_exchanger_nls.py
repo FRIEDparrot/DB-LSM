@@ -1,5 +1,5 @@
 import firedrake as fd
-import firedrake_adjoint as fda
+import firedrake.adjoint as fda
 from firedrake import (
     inner,
     derivative,
