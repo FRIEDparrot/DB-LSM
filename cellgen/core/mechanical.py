@@ -1,22 +1,23 @@
 from ufl import (
     dx, inner, dot, sym, nabla_div, nabla_grad,
-    div, Identity, tr, sqrt, grad, 
+    div, Identity, tr, sqrt, grad, action,
 )
 from typing import Any
 from .material import MaterialProperty
 
-def strain_energy(C, u, v):
+def strain_energy(mu, lmbda, u, v):
     r"""
     Calculate the bilinear form for strain energy density in linear elasticity.
-
-    Often used as variable to minimize the total potential energy of in topology optimization.
+    
+    This is also the compliance in topology optimization.
     
     This implements the left side of the virtual work equation:
     \int_D C_{ijkl} \varepsilon_{ij}(u) \varepsilon_{kl}(v) d\Omega
     
     Using the voigt notation, this simplified to : 
-        C_ij * \epsilon_i(u) * \varepsilon_j(v)
-    
+        J = C_ij * \epsilon_i(u) * \varepsilon_j(v)
+          = \sigma_i(u) * \varepsilon_i(v)
+        
     \int_D \varepsilon(u) : C : \varepsilon(v) d\Omega  
 
     Parameters:
@@ -32,9 +33,9 @@ def strain_energy(C, u, v):
     Form
         Bilinear form for strain energy.
     """
-    epsilon_u = strain(u)
-    epsilon_v = strain(v)
-    return inner(epsilon_u, dot(C , epsilon_v)) * dx
+    sigma_u = stress(mu, lmbda, u) 
+    epsilon_v = strain(v) 
+    return inner(sigma_u, epsilon_v) * dx
 
 def strain(u):
     r"""
@@ -116,7 +117,6 @@ def mises_stress(sigma):
     s = deviatoric_stress(sigma)
     sigma_vm = sqrt(3.0 / 2.0 * inner(s, s))
     return sigma_vm
-
 
 def mises_strain(epsilon):
     r"""

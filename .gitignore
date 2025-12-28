@@ -1,4 +1,5 @@
 microgen
+pyadjoint-2025.10.1
 
 **/*.pyc
 **/*.vtu

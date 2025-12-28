@@ -1,3 +1,4 @@
+import meshio
 from microgen.shape.strut_lattice import (
     Diamond, 
     Octahedron,
@@ -19,8 +20,8 @@ mehsfield = model.mesh.field
 
 # =============== PHYSICAL GROUP DEFINITION ============================== 
 VOLUMES_SOLID = 1 
-TOP_FACE = 2
-BOTTOM_FACE = 3
+TOP_FACES = 2
+BOTTOM_FACES = 3
 RIGHT_SYM_FACES = 4
 LEFT_SYM_FACES = 5
 FRONT_SYM_FACES = 6
@@ -169,8 +170,8 @@ def create_periodic_lattice_mesh(
     
     all_faces = model.getEntities(2)
     faces = locate_symmetric_surface(all_faces, cell_size=cell_size)  # locate the key faces 
-    model.addPhysicalGroup(2, faces["top"], tag=TOP_FACE, name="Top Face")
-    model.addPhysicalGroup(2, faces["bottom"], tag=BOTTOM_FACE, name="Bottom Face")
+    model.addPhysicalGroup(2, faces["top"], tag=TOP_FACES, name="Top Face")
+    model.addPhysicalGroup(2, faces["bottom"], tag=BOTTOM_FACES, name="Bottom Face")
     model.addPhysicalGroup(2, faces["sym_x"][0], tag=RIGHT_SYM_FACES, name="Right Symmetric Faces")
     model.addPhysicalGroup(2, faces["sym_x"][1], tag=LEFT_SYM_FACES, name="Left Symmetric Faces")
     model.addPhysicalGroup(2, faces["sym_y"][0], tag=FRONT_SYM_FACES, name="Front Symmetric Faces")
@@ -182,16 +183,18 @@ def create_periodic_lattice_mesh(
     if faces["sym_x"]:
         master_right = faces["sym_x"][0]
         slave_left = faces["sym_x"][1]
-        model.mesh.setPeriodic(2, master_right, slave_left, build_affine_mat(cell_size, 0, 0))
+        # model.mesh.setPeriodic(2, master_right, slave_left, build_affine_mat(cell_size, 0, 0))
         
     master_front, slave_back = [], []
     if faces["sym_y"]:
         master_front = faces["sym_y"][0]
         slave_back = faces["sym_y"][1]
-        model.mesh.setPeriodic(2, master_front, slave_back, build_affine_mat(0, cell_size, 0))
+        # model.mesh.setPeriodic(2, master_front, slave_back, build_affine_mat(0, cell_size, 0))
     
     model.mesh.generate(3)
     gmsh.write(output_filename)
+    msh = meshio.read(output_filename)
+    meshio.write(output_filename, msh, file_format="gmsh22")  # overwrite to ensure compatibility
     gmsh.finalize()
     
     periodic_bc_map = {
@@ -209,9 +212,17 @@ def create_periodic_lattice_mesh(
     return output_filename, faces, periodic_bc_map
     
 if __name__ == "__main__": 
-    construct_geometry()
+    # construct_geometry()
     output_mesh, face_groups, periodic_map = create_periodic_lattice_mesh()
     print("Generated mesh file:", output_mesh)
     print("Face groups identified for boundary conditions:", face_groups)
     print("Periodic boundary condition mapping:", periodic_map)
     print("Lattice compression geometry and mesh generation complete.")
+
+
+"""
+Face groups identified for boundary conditions:
+{'top': [20], 'bottom': [63], 'sym_x': ([4, 54], [38, 58]), 'sym_y': ([57, 18], [52, 16]), 'others': [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 55, 56, 59, 60, 61, 62]}
+Periodic boundary condition mapping: 
+{'x': {'master': [4, 54], 'slave': [38, 58], 'translation': (1.0, 0.0, 0.0)}, 'y': {'master': [57, 18], 'slave': [52, 16], 'translation': (0.0, 1.0, 0.0)}} 
+"""

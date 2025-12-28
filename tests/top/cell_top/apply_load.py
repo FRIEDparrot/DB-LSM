@@ -29,6 +29,11 @@ from dolfinx_mpc import (
     )
 import cellgen.core.mechanical as mech
 import os 
+from dolfinx.fem import (
+    assemble_matrix,
+    assemble_vector,
+    assemble_scalar,
+    )
 
 os.chdir(os.path.dirname(__file__))
 
@@ -80,29 +85,10 @@ def apply_compression_simulation(
     domain_load=1e6, 
     output_file="compression_results.xdmf"
 ):
-    """
-    Main function to run compression analysis.
-    
-    Parameters:
-    -----------
-    mesh_file : str
-        Path to mesh file
-    domain_load : float
-        N/m^2 load applied on top face (compression)
-    output_file : str
-        Output file for results
-    """
-    
     # ============== MATERIAL PROPERTIES ==============
     mat = MaterialProperty(nu=0.3, E=200e9, rho=7850)  # Steel properties
     lmbda = mat .lambda_
-    mu = mat .mu
-    
-    print(f"Material properties: E={mat .E/1e9:.1f} GPa, nu={mat .nu}")
-    print(f"Lamé parameters: λ={lmbda/1e9:.1f} GPa, μ={mu/1e9:.1f} GPa")
-    
-    # ============== LOAD MESH ==============
-    print(f"Loading mesh from {mesh_file}...")
+    mu = mat .mu 
     msh, cell_markers, facet_markers = gmshio.read_from_msh(
         mesh_file, MPI. COMM_WORLD, gdim=3
     )
@@ -112,14 +98,13 @@ def apply_compression_simulation(
     u = ufl.TrialFunction(V)
     v = ufl.TestFunction(V)
     
-    # ======= APPLY BOUNDARY CONDITIONS ============== 
-    # 1. Fixed bottom face (all components = 0)
+    # ======= APPLY BOUNDARY CONDITIONS ==============
     bottom_facets = facet_markers.find(BOTTOM_FACE)
     bottom_dofs = fem.locate_dofs_topological(V, mesh_dim-1, bottom_facets) 
     u_fix = np.zeros(mesh_dim, dtype=PETSc.ScalarType)
     bc_bottom = fem.dirichletbc(u_fix, bottom_dofs, V)
     
-    # 2. Periodic boundary conditions (handled via constraints in DOLFINx) 
+    # ======= 2. Periodic boundary conditions (handled via constraints in DOLFINx) 
     mpc = MultiPointConstraint(V, dtype=PETSc.ScalarType)
     mpc.create_periodic_constraint_geometrical(
         V, 
@@ -135,14 +120,12 @@ def apply_compression_simulation(
     mpc.finalize() 
     bcs = [bc_bottom] # [bc_bottom, bc_left, bc_back]
     
-    # ============== WEAK FORM ==============
-    # For proper implementation, create elasticity tensor
     epsilon_u = mech.strain(u)
     epsilon_v = mech.strain(v)
     
     # Correct bilinear form using stress-strain relationship
     sigma_u = mech.stress(mu, lmbda, u)
-    a = ufl.inner(sigma_u, mech.strain(v)) * ufl.dx
+    a = ufl.inner(sigma_u, epsilon_v) * ufl.dx
     
     # Create measure for top face
     ds = ufl.Measure("ds", domain=msh, subdomain_data=facet_markers)

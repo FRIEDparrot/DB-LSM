@@ -1,16 +1,14 @@
-from firedrake import (
-    TrialFunction, FunctionSpace, Function, TestFunction, FacetNormal,
-    ds, assemble, solve, Mesh,
-    grad, div, dx, inner, sqrt, conditional, lt, gt, Constant, 
-    get_working_tape, stop_annotating,
+from ufl import (
+    FunctionSpace, TrialFunction, TestFunction,
+    grad, div, dx, inner, conditional, lt, gt, Constant
 )
-from firedrake.adjoint import ReducedFunctional
+from dolfinx.fem import FunctionSpace, Function
 
 """
 Level set Topology optimization solver 
 """
 
-def _iso_from_sdf(sdf, iso_value=0.0):
+def control_fun_from_sdf(sdf:Function, iso_value=0.0):
     """
     Create an isosurface level set from a signed distance function.
 
@@ -18,12 +16,14 @@ def _iso_from_sdf(sdf, iso_value=0.0):
     :param iso_value: Isovalue for the level set.
     :return: Level set function.
     """
+    V = sdf.function_space
     return -sdf + iso_value
 
 
-
-def _spread_velocity(iso: Function, 
-                     speed_vector:Function, dt=0.1, num_iter=30):
+def spread_velocity(
+    V: FunctionSpace,
+    phi: Function,
+    speed_vector:Function, dt=0.1, num_iter=30):
     """
     Spread the velocity field defined on the level set to the entire domain.
 
@@ -44,7 +44,7 @@ def _spread_velocity(iso: Function,
     t = Constant(0.0)
     
     # assign iso to phi 
-    phi0.assign(iso) 
+    phi0.assign(phi) 
     
     a = inner((phi - phi0) / dt, v) * dx + (grad(phi) * speed_vector * grad(v)) * dx 
     L = 0 * v * dx

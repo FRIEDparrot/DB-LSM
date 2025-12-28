@@ -4,8 +4,8 @@ Solving the Benjamin-Bona-Mahony equation with Galerkin-in-Time
 This demo solves the Benjamin-Bona-Mahony equation:
 
 .. math::
-
-   u_t + u_x + u u_x - u_{txx} = 0
+  
+   $$u_t + u_x + u u_x - u_{txx} = 0$$
 
 typically posed on :math:`\mathbb{R}` or a bounded interval with periodic
 boundaries.
