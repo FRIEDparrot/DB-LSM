@@ -1,8 +1,8 @@
-from firedrake import Function, Constant, exp, sqrt, erf
+from ufl import Constant, exp, sqrt, erf, atan, pi
 import numpy as np 
+from dolfinx import fem
 
-
-def dirac_delta(x: Function, a: float = 1e-8) -> Function:
+def dirac_delta(x:fem.Function, a: float = 1e-8):
     """
     Approximate the Dirac delta function centered at zero using a narrow Gaussian.
 
@@ -18,26 +18,14 @@ def dirac_delta(x: Function, a: float = 1e-8) -> Function:
     Function
         A Function representing the approximate Dirac delta.
     """
-    a = Constant(a)
     coeff =  1 / sqrt(np.pi * a ** 2) 
     return coeff * exp(- (x / a)** 2)
 
 
-def heaviside(x: Function, a: float = 1e-8) -> Function:
+def heaviside(x:fem.Function, eps: float = 1e-3):
     """
-    Approximate the Heaviside step function using a smooth transition.
-
-    Parameters
-    ----------
-    x : Function
-        The input function where the Heaviside function is evaluated.
-    tol : float, optional
-        The tolerance defining the width of the transition region. Default is 1e-8.
-
-    Returns
-    -------
-    Function
-        A Function representing the approximate Heaviside step function.
+    # Smoothed Heaviside function: H(phi)
+    0.5 * (1.0 + 2.0 / pi * atan(phi / epsilon)) 
     """
-    return 0.5 * (1 + 1.0 * erf(x / (sqrt(2) * Constant(a))))
-    
+    return 0.5 * (1.0 + 2.0 / pi * atan(x / eps))
+

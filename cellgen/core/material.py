@@ -9,7 +9,7 @@ class MaterialProperty:
     E: Optional[float] = None      # Young's modulus (Pa)
     nu: Optional[float] = None     # Poisson's ratio
     rho: Optional[float] = None    # Density (kg/m^3)
-    lambda_: Optional[float] = None  # Lamé's first parameter (Pa) 
+    lmbda: Optional[float] = None  # Lamé's first parameter (Pa) 
     mu: Optional[float] = None     # Lamé's second parameter: Shear modulus (Pa)
 
     _TOL: float = 1e-9
@@ -19,18 +19,18 @@ class MaterialProperty:
         self._validate_conflicts(compute_iso_elastic)
         self.E = compute_iso_elastic["E"]
         self.nu = compute_iso_elastic["nu"]
-        self.lambda_ = compute_iso_elastic["lambda_"]
+        self.lmbda = compute_iso_elastic["lmbda"]
         self.mu = compute_iso_elastic["mu"]
         
     @property
-    def elasticity_tensor(self) -> np.ndarray:
+    def elasticity_tensor_viogt(self) -> np.ndarray:
         """Compute the elasticity tensor for isotropic materials."""
         elastic_props = self.get_elastic_properties()
         mu = elastic_props["mu"]
-        lambda_ = elastic_props["lambda_"]
+        lmbda = elastic_props["lmbda"]
 
-        C11 = lambda_ + 2 * mu
-        C12 = lambda_
+        C11 = lmbda + 2 * mu
+        C12 = lmbda
         C44 = mu
         C = np.array([
             [C11, C12, C12, 0, 0, 0],
@@ -42,31 +42,65 @@ class MaterialProperty:
         ])
         return C 
     
+    @property
+    def elasticity_tensor_c4(self) -> np.ndarray:
+        """Compute the elasticity tensor in C44 notation for isotropic materials."""
+        elastic_props = self.get_elastic_properties()
+        mu = elastic_props["mu"]
+        lmbda = elastic_props["lmbda"]
+
+        C11 = lmbda + 2 * mu
+        C12 = lmbda
+        C44 = mu
+        C = np.array([
+            [C11, C12, C12, C44, 0, 0],
+            [C12, C11, C12, 0, C44, 0],
+            [C12, C12, C11, 0, 0, C44],
+            [C44, 0, 0, (C11 - C12) / 2, 0, 0],
+            [0, C44, 0, 0, (C11 - C12) / 2, 0],
+            [0, 0, C44, 0, 0, (C11 - C12) / 2],
+        ])
+        
+        voigt_to_c4 = np.array([
+            [0,0],
+            [0,1],
+            [0,2],
+            [1,1],
+            [2,2],
+            [1,2],
+        ])
+        
+        C_c4 = np.zeros((3,3,3,3))
+        for i in range(6):
+            for j in range(6):
+                C_c4[voigt_to_c4[i][0], voigt_to_c4[i][1], voigt_to_c4[j][0], voigt_to_c4[j][1]] = C[i,j]
+        return C_c4
+        
     def get_elastic_properties(self):
         """Return a dictionary of elastic properties."""
         return {
             "E": self.E,
             "nu": self.nu,
-            "lambda_": self.lambda_,
+            "lmbda": self.lmbda,
             "mu": self.mu,
         }
 
     def _compute_consistent_set(self):
         if self.E is not None and self.nu is not None:
             return self._from_E_nu(self.E, self.nu)
-        if self.lambda_ is not None and self.mu is not None:
-            return self._from_lambda_mu(self.lambda_, self.mu)
+        if self.lmbda is not None and self.mu is not None:
+            return self._from_lambda_mu(self.lmbda, self.mu)
         if self.E is not None and self.mu is not None:
             nu = self._nu_from_E_mu(self.E, self.mu)
             return self._from_E_nu(self.E, nu)
-        if self.lambda_ is not None and self.nu is not None:
-            mu = self._mu_from_lambda_nu(self.lambda_, self.nu)
-            return self._from_lambda_mu(self.lambda_, mu)
+        if self.lmbda is not None and self.nu is not None:
+            mu = self._mu_from_lambda_nu(self.lmbda, self.nu)
+            return self._from_lambda_mu(self.lmbda, mu)
         if self.mu is not None and self.nu is not None:
             E = self._E_from_mu_nu(self.mu, self.nu)
             return self._from_E_nu(E, self.nu)
-        if self.E is not None and self.lambda_ is not None:
-            nu = self._nu_from_E_lambda(self.E, self.lambda_)
+        if self.E is not None and self.lmbda is not None:
+            nu = self._nu_from_E_lambda(self.E, self.lmbda)
             return self._from_E_nu(self.E, nu)
         raise ValueError("Insufficient material properties provided; specify at least two.")
 
@@ -77,14 +111,14 @@ class MaterialProperty:
                 raise ValueError(f"Inconsistent material property for {key}: provided {given}, computed {value}.")
 
     def _from_E_nu(self, E: float, nu: float):
-        lambda_ = self._lambda_from_E_nu(E, nu)
+        lmbda = self._lambda_from_E_nu(E, nu)
         mu = self._mu_from_E_nu(E, nu)
-        return {"E": E, "nu": nu, "lambda_": lambda_, "mu": mu}
+        return {"E": E, "nu": nu, "lmbda": lmbda, "mu": mu}
 
-    def _from_lambda_mu(self, lambda_: float, mu: float):
-        E = self._E_from_lambda_mu(lambda_, mu)
-        nu = self._nu_from_lambda_mu(lambda_, mu)
-        return {"E": E, "nu": nu, "lambda_": lambda_, "mu": mu}
+    def _from_lambda_mu(self, lmbda: float, mu: float):
+        E = self._E_from_lambda_mu(lmbda, mu)
+        nu = self._nu_from_lambda_mu(lmbda, mu)
+        return {"E": E, "nu": nu, "lmbda": lmbda, "mu": mu}
 
     @staticmethod
     def _lambda_from_E_nu(E: float, nu: float) -> float:
@@ -95,20 +129,20 @@ class MaterialProperty:
         return E / (2 * (1 + nu))
 
     @staticmethod
-    def _E_from_lambda_mu(lambda_: float, mu: float) -> float:
-        return (mu * (3 * lambda_ + 2 * mu)) / (lambda_ + mu)
+    def _E_from_lambda_mu(lmbda: float, mu: float) -> float:
+        return (mu * (3 * lmbda + 2 * mu)) / (lmbda + mu)
 
     @staticmethod
-    def _nu_from_lambda_mu(lambda_: float, mu: float) -> float:
-        return lambda_ / (2 * (lambda_ + mu))
+    def _nu_from_lambda_mu(lmbda: float, mu: float) -> float:
+        return lmbda / (2 * (lmbda + mu))
 
     @staticmethod
     def _nu_from_E_mu(E: float, mu: float) -> float:
         return E / (2 * mu) - 1
 
     @staticmethod
-    def _mu_from_lambda_nu(lambda_: float, nu: float) -> float:
-        return lambda_ * (1 - 2 * nu) / (2 * nu)
+    def _mu_from_lambda_nu(lmbda: float, nu: float) -> float:
+        return lmbda * (1 - 2 * nu) / (2 * nu)
 
     @staticmethod
     def _E_from_mu_nu(mu: float, nu: float) -> float:
@@ -118,10 +152,10 @@ class MaterialProperty:
     def _lambda_from_mu_nu(mu: float, nu: float) -> float:
         return 2 * mu * nu / (1 - 2 * nu)
 
-    def _nu_from_E_lambda(self, E: float, lambda_: float) -> float:
-        a = -2 * lambda_
-        b = -lambda_ - E
-        c = lambda_
+    def _nu_from_E_lambda(self, E: float, lmbda: float) -> float:
+        a = -2 * lmbda
+        b = -lmbda - E
+        c = lmbda
         discriminant = b * b - 4 * a * c
         if discriminant < 0:
             raise ValueError("No real solution for nu from provided E and lambda_.")

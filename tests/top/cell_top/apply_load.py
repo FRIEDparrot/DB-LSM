@@ -87,7 +87,7 @@ def apply_compression_simulation(
 ):
     # ============== MATERIAL PROPERTIES ==============
     mat = MaterialProperty(nu=0.3, E=200e9, rho=7850)  # Steel properties
-    lmbda = mat .lambda_
+    lmbda = mat .lmbda
     mu = mat .mu 
     msh, cell_markers, facet_markers = gmshio.read_from_msh(
         mesh_file, MPI. COMM_WORLD, gdim=3
