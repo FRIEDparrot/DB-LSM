@@ -1,14 +1,156 @@
+from math import e
 from ufl import (
     FunctionSpace, TrialFunction, TestFunction,
-    grad, div, dx, inner, conditional, lt, gt, Constant
+    grad, div, dx, inner, conditional, lt, gt, Constant, atan, pi,
 )
-from dolfinx.fem import FunctionSpace, Function
+import ufl
+from dolfinx import fem, mesh 
+from dolfinx.fem import (
+    FunctionSpace, Function, assemble_scalar, 
+    )
+from dolfinx.fem.petsc import (assemble_matrix, LinearProblem)
+from typing import List, Any
+from cellgen.core.material import MaterialProperty
+from cellgen.core.mechanical import strain, strain_energy, stress
+from cellgen.plot.save_files import save_function_to_file
+from cellgen.utils.utils_functions import (heaviside, dirac_delta)
+from mpi4py import MPI
+from petsc4py import PETSc 
+import numpy as np
+import os
+
+os.chdir(os.path.dirname(__file__)) 
 
 """
 Level set Topology optimization solver 
 """
 
-def control_fun_from_sdf(sdf:Function, iso_value=0.0):
+mat_prop = MaterialProperty(E=200e9, nu=0.3)
+mu, lmbda = mat_prop.mu, mat_prop.lmbda
+
+# Create mesh
+msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0.0, -0.15], [1.0, 0.15]], [50, 15])
+f = fem.Constant(msh, (0.0, 0.0)) # body force  
+transaction = fem.Constant(msh, (0.0, -1.0 * 1e6)) # transaction force  
+
+
+def beam_sdf(x):
+    """
+    True signed Euclidean distance function for the rectangle
+    [0, 1] x [-0.15, 0.15].
+    Negative inside, positive outside.
+    """
+    # Rectangle center and half-sizes
+    cx, cy = 0.5, 0.0
+    hx, hy = 0.5, 0.15
+
+    # Shift coordinates to rectangle-centered frame
+    qx = np.abs(x[0] - cx) - hx
+    qy = np.abs(x[1] - cy) - hy
+
+    # Outside distance (Euclidean)
+    outside = np.sqrt(np.maximum(qx, 0.0)**2 + np.maximum(qy, 0.0)**2)
+
+    # Inside distance (negative)
+    inside = np.minimum(np.maximum(qx, qy), 0.0)
+    return outside + inside
+
+def boundary_load_region(x):
+    r"""Define the load region on the bottom face at the right edge"""
+    return np.logical_and(
+        np.logical_and(x[0] >= 0.90, x[0] <= 1.0),
+        np.isclose(x[1], -0.15, atol=1e-8)
+    )
+
+def fixed_end(x):
+    return np.isclose(x[0], 0.0, atol=1e-8)
+
+# Locate boundary facets for load application
+tdim = msh.topology.dim
+fdim = tdim - 1
+msh.topology.create_connectivity(fdim, tdim)
+
+boundary_facets = mesh.locate_entities_boundary(msh, fdim, boundary_load_region)
+marked_values = np.full_like(boundary_facets, 1, dtype=np.int32)
+facet_tag = mesh.meshtags(msh, fdim, boundary_facets, marked_values)
+
+# Create custom measure for load boundary
+ds_load = ufl.Measure("ds", domain=msh, subdomain_data=facet_tag)
+
+
+def construct_fem_system(u, v, phi, bcs: List[Any]):
+    r"""Construct the FEM system for linear elasticity.
+    
+    ..math :: 
+        a(u, v , phi) = L(v, phi) 
+        \sigma (u) : \epsilon(v) * H(\Phi(x)) d\Omega = \int_{\Omega} f \cdot v d\Omega + \int_{\Gamma_N} t \cdot v 
+    """
+    epsilon_u = strain(u)
+    epsilon_v = strain(v)
+    sigma_u = 2 * mu * epsilon_u + lmbda * ufl.tr(epsilon_u) * ufl.Identity(len(u)) 
+    
+    grad_phi_nom = ufl.sqrt(inner(grad(phi), grad(phi)) + 1e-8)
+    
+    a = inner(sigma_u, epsilon_v) * heaviside(phi) * ufl.dx
+    L = inner(f, v) * heaviside(phi) * ufl.dx + inner(transaction, v) * dirac_delta(phi) * grad_phi_nom * ds_load(1)
+    return a, L
+
+def construct_adjoint_system(w, v, u, phi, bcs: List[Any]):
+    r"""
+    Solve the adjoint displacement field w.
+    
+    ..math :: 
+        a(v, w, phi) = <J_u(u, phi), v>  
+        \int_{\Omega} \sigma(v) : \epsilon(w) * H(\Phi(x)) d\Omega = \int_{\Omega} sigma(u) : \epsilon(v) * H(\Phi(x)) d\Omega 
+    """
+    epsilon_u = strain(u)
+    epsilon_v = strain(v) 
+    epsilon_w = strain(w) 
+    sigma_u = 2 * mu * epsilon_u + lmbda * ufl.tr(epsilon_u) * ufl.Identity(len(u))
+    sigma_v = 2 * mu * epsilon_v + lmbda * ufl.tr(epsilon_v) * ufl.Identity(len(v)) 
+    a_adj = inner(sigma_v, epsilon_w) * heaviside(phi) * ufl.dx
+    L_adj = inner(sigma_u, epsilon_v) * heaviside(phi) * ufl.dx
+    return a_adj, L_adj
+
+#region "Helper functions"
+def obj_strain_energy(mu, lmbda,
+                      phi:Function,
+                      u:Function):
+    r"""
+    Compute the strain energy objective function. 
+    (on the region where phi > 0)
+    
+    J = \int_{\Omega} 0.5 * \sigma(u) : \epsilon(u) * H(\Phi(x)) d\Omega 
+
+    :param phi: Level set function.
+    :param u: Displacement field.
+    :param material_model: Material model.
+    :param body_force: Body force (optional).
+    :param traction: Traction force (optional).
+    :return: Strain energy functional.
+    """
+    # calculate strain and stress 
+    epsilon_u = strain(u)
+    sigma_u = 2.0 * mu * epsilon_u + lmbda * div(u) * ufl.Identity(len(u)) 
+    W = 0.5 * inner(sigma_u, epsilon_u) * heaviside(phi) * ufl.dx  
+    return W
+
+def obj_strain_energy_density(mu, lmbda, phi, u, v):
+    r"""
+    Compute the strain energy density function. 
+
+    .. math::
+        F = \sigma(u) : \epsilon(v) * H(\Phi(x))
+    
+    :param phi: Level set function.
+    :return: Strain energy density functional.
+    """
+    sigma_u = stress(mu, lmbda, u)
+    epsilon_v = strain(v)
+    F = 0.5 * inner(sigma_u, epsilon_v) * heaviside(phi)
+    return F
+
+def control_fun_from_sdf(sdf:Function, phi_value=0.0):
     """
     Create an isosurface level set from a signed distance function.
 
@@ -16,98 +158,142 @@ def control_fun_from_sdf(sdf:Function, iso_value=0.0):
     :param iso_value: Isovalue for the level set.
     :return: Level set function.
     """
-    V = sdf.function_space
-    return -sdf + iso_value
+    return -sdf + phi_value
 
+def volume_fraction(phi: Function):
+    r"""
+    Compute the volume fraction of the material defined by the level set function.
 
-def spread_velocity(
-    V: FunctionSpace,
-    phi: Function,
-    speed_vector:Function, dt=0.1, num_iter=30):
-    """
-    Spread the velocity field defined on the level set to the entire domain.
-
-    .. math::
-        \frac{\partial \Phi(x, t)}{\partial t} + \nabla \Phi(x, t) \cdot \frac{dx}{dt} = 0
-    
     :param iso: Level set function.
-    :param speed_vector: Velocity field defined on the level set.
-    :param dt: Time step for spreading.
-    :param num_iter: Number of iterations for spreading.
-    :return: Spread velocity field.
-    """
     
-    V = speed_vector.function_space()
-    phi0 = Function(V) 
-    phi = Function(V)
-    v = TestFunction(V) 
+    ..math ::
+        V_f = \frac{\int_{\Omega} H(\Phi(x)) d\Omega   
+    
+    :return: Volume fraction.
+    """
+    volume = assemble_scalar(heaviside(phi) * dx) / assemble_scalar(1.0 * dx)
+    return volume
+
+def update_level_set(
+    phi0: Function, 
+    V_n: Function,
+    dt=0.05):
+    r"""
+    Spread the velocity field defined on the level set to the entire domain.
+    
+    which can be simplified to:
+    
+    .. math::
+        \frac{\partial \Phi(x, t)}{\partial t} + \nabla \Phi(x, t) \cdot \Gamma(x, \Psi) = 0
+        \Rightarrow
+        \frac{ \partial \Phi }{ \partial t } = V_{n}(x) \left| \nabla \Phi \right|
+            
+    :param V: Function space.
+    :param phi0: Initial level set function.
+    :param speed_vec: Speed vector field.
+    :param bcs: Boundary conditions.
+    :param num_iter: Number of iterations.
+    :param dt: Time step.
+    :return: Updated level set function.
+    """
+    V = phi0.function_space  # 2d/3d space
+    phi = TrialFunction(V)
+    psi = TestFunction(V) 
     t = Constant(0.0)
     
+    grad_phi_nom = ufl.sqrt(inner(grad(phi0), grad(phi0)) + 1e-8)
+    
     # assign iso to phi 
-    phi0.assign(phi) 
+    phi.assign(phi0)
     
-    a = inner((phi - phi0) / dt, v) * dx + (grad(phi) * speed_vector * grad(v)) * dx 
-    L = 0 * v * dx
-    for _ in range(num_iter):
-        t.assign(t + dt)
-        solve(a == L, phi)
-        phi0.assign(phi)
-
-    return phi
-
-
-def _compute_sensitivity(iso: Function, 
-                         u: Function,
-                         w: Function):
-    """
-    Compute the sensitivity of the objective function with respect to the level set.
-
-    :param iso: Level set function.
-    :param objective: Reduced functional representing the objective.
-    :param volume_constraint: Reduced functional representing the volume constraint (optional).
-    :return: Sensitivity function.
-    """
-    V = iso.function_space()
-    sensitivity = Function(V)
+    a_update = inner(phi / dt, psi) * dx - inner(V_n, grad_phi_nom) * dx
+    L_update = inner(phi0/ dt, psi) * dx
+    problem = LinearProblem(a_update, L_update, bcs=[])
+    phi_new = problem.solve()
     
-    # Compute objective sensitivity
-    dJdphi = objective.derivative(iso)
-    sensitivity.assign(dJdphi)
+    return phi_new
+#endregion 
+
+def compute_level_set_opt(V: FunctionSpace, phi: Function, u_sol: Function, w_sol: Function):
+    r"""
+    Compute the sensitivity (beta) of the objective function with respect to the level set.
     
-    # If volume constraint is provided, compute its sensitivity and add
-    if volume_constraint is not None:
-        dVdphi = volume_constraint.derivative(iso)
-        sensitivity += dVdphi
+    :param V: Function space for velocity field.
+    :param phi: Level set function.
+    :param u_sol: Displacement solution.
+    :param w_sol: Adjoint displacement solution.
+    :return: Velocity field for level set update. 
+    """
+    # V must be 2D/3D vector function space
+    V_n = ufl.TrialFunction(V)  # scalar function V_n on every isoline Psi  
+    psi = TestFunction(V)
     
-    return sensitivity 
-
-
-def compute_tlm(J, m, m_dot, tape=None):
-    """
-    Compute the tangent linear model of J in a direction m_dot at the current value of m
-
-    Args:
-        J (OverloadedType):  The objective functional.
-        m (list or instance of Control): The (list of) controls.
-        m_dot (list or instance of the control type): The direction in which to
-            compute the tangent linear model.
-        tape: The tape to use. Default is the current tape.
-
-    Returns:
-        OverloadedType: The action of the tangent linear model with respect to the control
-            in direction m_dot. Should be an instance of the same type as the functional.
-    """
-    tape = tape or get_working_tape()
-    tape.reset_tlm_values()
-
-    m = Enlist(m)
-    m_dot = Enlist(m_dot)
-
-    for mi, mdi in zip(m, m_dot):
-        mi.tlm_value = mdi
-
-    with stop_annotating():
-        with tape.marked_control_dependents(m):
-            tape.evaluate_tlm(markings=True)
-
-    return J._ad_init_object(J.block_variable.tlm_value)
+    F = obj_strain_energy_density(mu, lmbda, phi, u_sol, u_sol)
+    W = obj_strain_energy_density(mu, lmbda, phi, u_sol, w_sol) 
+    
+    abs_grad_phi = ufl.sqrt(inner(grad(phi), grad(phi)) + 1e-8) 
+    curvature = div(grad(phi)/abs_grad_phi) 
+    
+    # compute sensitivity beta 
+    beta = F - W + inner(f, w_sol) - inner(transaction, w_sol) * curvature 
+    
+    mu_lsm = fem.Constant(msh, 1.0) 
+    # numerator of lmbda 
+    lmbda_lsm_num = - assemble_scalar(
+        1.0 / mu_lsm **2 * beta * dirac_delta(phi) * abs_grad_phi * dx
+    )
+    # denominator of lmbda
+    lmbda_lsm_den = assemble_scalar(
+        1.0 / mu_lsm **2 * dirac_delta(phi) * abs_grad_phi * dx
+    )
+    lmbda_lsm = lmbda_lsm_num / lmbda_lsm_den
+    lmbda_p = ufl.max_value(lmbda_lsm, 0.0)
+    
+    # compute the LSM update function for Velocity field
+    a_lsm = -inner((beta  + lmbda_p) * dirac_delta(phi), psi) * dx  
+    L_lsm = inner(mu_lsm **2 * V_n, psi) * dx
+    
+    # for V_n there are no boundary condition
+    problem_v = LinearProblem(a_lsm, L_lsm, bcs=[])
+    
+    V_sol = problem_v.solve()
+    return V_sol
+    
+def main():
+    # function space for U
+    V = fem.functionspace(msh, ("Lagrange", 1, (msh.topology.dim, )))
+    # function space for level set phi 
+    V_phi = fem.functionspace(msh, ("Lagrange", 1)) 
+    
+    fixed_dofs = fem.locate_dofs_geometrical(V, fixed_end) 
+    bc_fixed = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0)), fixed_dofs, V)
+    bcs = [bc_fixed]
+    
+    # initialize level set function from SDF 
+    sdf = fem.Function(V_phi)
+    sdf.interpolate(lambda x: beam_sdf(x))
+    phi = control_fun_from_sdf(sdf, phi_value=0.0)
+    
+    u = ufl.TrialFunction(V)  # displacement field
+    v = ufl.TestFunction(V)    
+    w = ufl.TrialFunction(V)  # adjoint displacement field  
+    
+    for iter in range(50):
+        # every time, the phi is the thing we need to update 
+        a, L = construct_fem_system(u, v, phi=phi, bcs=bcs)
+        fem_problem = LinearProblem(a, L, bcs=bcs)
+        u_sol = fem_problem.solve()    # displacement solution 
+        a_adj, L_adj = construct_adjoint_system(w, v, u_sol, phi, bcs=bcs) 
+        fem_problem_adj = LinearProblem(a_adj, L_adj, bcs=bcs)
+        w_sol = fem_problem_adj.solve()  # solve the adjoint problem 
+        
+        V_n = compute_level_set_opt(V,  phi, u_sol, w_sol)
+        phi_new = update_level_set(phi, V_n, dt=0.1)
+        phi.assign(phi_new)
+        
+        vol_frac = volume_fraction(phi)
+        strain_energy = assemble_scalar(obj_strain_energy(mu, lmbda, phi, u)) 
+        print(f"Iter: {iter}, Volume Fraction: {vol_frac:.4f}, Strain Energy: {strain_energy:.4f}")
+    
+if __name__ == "__main__": 
+    main()

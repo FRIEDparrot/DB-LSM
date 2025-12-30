@@ -2,8 +2,6 @@ from ufl import (
     dx, inner, dot, sym, nabla_div, nabla_grad,
     div, Identity, tr, sqrt, grad, action,
 )
-from typing import Any
-from .material import MaterialProperty
 
 def strain_energy(mu, lmbda, u, v):
     r"""
@@ -33,9 +31,35 @@ def strain_energy(mu, lmbda, u, v):
     Form
         Bilinear form for strain energy.
     """
-    sigma_u = stress(mu, lmbda, u) 
+    epsilon_u = strain(u)
     epsilon_v = strain(v) 
-    return inner(sigma_u, epsilon_v) * dx
+    sigma_u = 2 * mu * epsilon_u + lmbda * tr(epsilon_u) * Identity(len(u)) 
+    return 0.5 * inner(sigma_u, epsilon_v) * dx
+
+def strain_energy_density(mu, lmbda, u):
+    r"""
+    Calculate the strain energy density for linear elasticity.
+    
+    This implements the strain energy density equation:
+    W = 0.5 * \varepsilon : C : \varepsilon
+      = 0.5 * \sigma : \varepsilon
+
+    Parameters:
+    mu : float
+        Shear modulus (Lamé's second parameter).
+    lmbda : float
+        First Lamé parameter.
+    u : Function
+        Displacement field.
+    
+    Returns:
+    Function
+        Strain energy density.
+    """
+    epsilon_u = strain(u)
+    sigma_u = 2 * mu * epsilon_u + lmbda * tr(epsilon_u) * Identity(len(u)) 
+    W = 0.5 * inner(sigma_u, epsilon_u)
+    return W
 
 def strain(u):
     r"""

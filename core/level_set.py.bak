@@ -1,0 +1,161 @@
+from ufl import (
+    FunctionSpace, TrialFunction, TestFunction,
+    grad, div, dx, inner, conditional, lt, gt, Constant,
+)
+import ufl
+from dolfinx.fem import (
+    FunctionSpace, Function, assemble_scalar, 
+    )
+from dolfinx.fem.petsc import (assemble_matrix, LinearProblem)
+from typing import List, Any
+from .mechanical import strain, strain_energy 
+
+"""
+Level set Topology optimization solver 
+"""
+
+def obj_strain_energy(mu, lmbda,
+                      phi:Function,
+                      u:Function):
+    """
+    Compute the strain energy objective function. 
+    (on the region where phi > 0)
+
+    :param phi: Level set function.
+    :param u: Displacement field.
+    :param material_model: Material model.
+    :param body_force: Body force (optional).
+    :param traction: Traction force (optional).
+    :return: Strain energy functional.
+    """
+    # calculate strain and stress 
+    epsilon_u = strain(u)
+    sigma_u = 2.0 * mu * epsilon_u + lmbda * div(u) * Function(ufl.Identity(len(u))) 
+    Heviside = conditional(gt(phi, 0.0), 1.0, 0.0) 
+    W = 0.5 * inner(sigma_u, epsilon_u) * Heviside * ufl.dx  
+    return W
+
+def control_fun_from_sdf(sdf:Function, phi_value=0.0):
+    """
+    Create an isosurface level set from a signed distance function.
+
+    :param sdf: Signed distance function.
+    :param iso_value: Isovalue for the level set.
+    :return: Level set function.
+    """
+    V = sdf.function_space
+    return -sdf + phi_value
+
+def volume_fraction(phi: Function):
+    """
+    Compute the volume fraction of the material defined by the level set function.
+
+    :param iso: Level set function.
+    
+    ..math ::
+        V_f = \frac{\int_{\Omega} H(\Phi(x)) d\Omega   
+    
+    :return: Volume fraction.
+    """
+    Heaviside = conditional(gt(phi, 0.0), 1.0, 0.0) 
+    volume = assemble_scalar(Heaviside * dx) / assemble_scalar(1.0 * dx)
+    return volume
+    
+    
+def spread_phi_velocity(
+    V: FunctionSpace,
+    phi0: Function, 
+    speed_vec:Function,
+    bcs: List[Any]=[],
+    num_iter=1,
+    dt=0.1):
+    """
+    Spread the velocity field defined on the level set to the entire domain.
+
+    .. math::
+        \frac{\partial \Phi(x, t)}{\partial t} + \nabla \Phi(x, t) \cdot \frac{dx}{dt} = 0
+
+    :param V: Function space.
+    :param phi0: Initial level set function.
+    :param speed_vec: Speed vector field.
+    :param bcs: Boundary conditions.
+    :param num_iter: Number of iterations.
+    :param dt: Time step.
+    :return: Updated level set function.
+    """
+    V = speed_vec.function_space()  # 2d/3d space
+    phi = TrialFunction(V)
+    v = TestFunction(V) 
+    t = Constant(0.0)
+    
+    # assign iso to phi 
+    phi.assign(phi0)
+    a = inner(phi / dt, v) * dx + phi * inner(speed_vec, grad(v)) * dx 
+    L = inner(phi0/ dt, v) * dx
+    problem = LinearProblem(a, L, bcs=[])
+    for _ in range(num_iter):
+        t.assign(t + dt)
+        phi0.assign(phi)
+        phi = problem.solve()
+    return phi
+
+
+def sensitivity(
+    mu, lmbda, 
+    phi: Function, 
+    u: Function,
+    w: Function):
+    """
+    Compute the sensitivity of the objective function with respect to the level set.
+
+    :param iso: Level set function.
+    :param objective: Reduced functional representing the objective.
+    :param volume_constraint: Reduced functional representing the volume constraint (optional).
+    :return: Sensitivity function.
+    """
+    V = phi.function_space()
+    sensitivity = Function(V)
+    
+    objective = obj_strain_energy(mu, lmbda, phi, u)
+    
+    # Compute objective sensitivity
+    dJdphi = objective.derivative(phi)
+    sensitivity.assign(dJdphi)
+    
+    # If volume constraint is provided, compute its sensitivity and add
+    if volume_constraint is not None:
+        dVdphi = volume_constraint.derivative(phi)
+        sensitivity += dVdphi
+    
+    return sensitivity 
+
+
+def compute_tlm(J, m, m_dot, tape=None):
+    """
+    Compute the tangent linear model of J in a direction m_dot at the current value of m
+
+    Args:
+        J (OverloadedType):  The objective functional.
+        m (list or instance of Control): The (list of) controls.
+        m_dot (list or instance of the control type): The direction in which to
+            compute the tangent linear model.
+        tape: The tape to use. Default is the current tape.
+
+    Returns:
+        OverloadedType: The action of the tangent linear model with respect to the control
+            in direction m_dot. Should be an instance of the same type as the functional.
+    """
+    tape = tape or get_working_tape()
+    tape.reset_tlm_values()
+
+    m = Enlist(m)
+    m_dot = Enlist(m_dot)
+
+    for mi, mdi in zip(m, m_dot):
+        mi.tlm_value = mdi
+
+    with stop_annotating():
+        with tape.marked_control_dependents(m):
+            tape.evaluate_tlm(markings=True)
+
+    return J._ad_init_object(J.block_variable.tlm_value)
