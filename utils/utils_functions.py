@@ -2,7 +2,7 @@ from ufl import Constant, exp, sqrt, erf, atan, pi
 import numpy as np 
 from dolfinx import fem
 
-def dirac_delta(x:fem.Function, a: float = 1e-8):
+def dirac_delta(x:fem.Function, a: float = 1e-3):
     """
     Approximate the Dirac delta function centered at zero using a narrow Gaussian.
 

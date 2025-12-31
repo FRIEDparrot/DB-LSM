@@ -28,9 +28,12 @@ Level set Topology optimization solver
 mat_prop = MaterialProperty(E=200e9, nu=0.3)
 mu, lmbda = mat_prop.mu, mat_prop.lmbda
 
+cx, cy = 0.5, 0.0
+hx, hy = 0.5, 0.15
+
 # Create mesh
-msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0.0, -0.15], [1.0, 0.15]], [50, 15])
-f = fem.Constant(msh, (0.0, 0.0)) # body force  
+msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, -hy], [cx + hx, cy + hy]], [50, 15])
+f = fem.Constant(msh, (0.0, -1.0)) # small body force  
 transaction = fem.Constant(msh, (0.0, -1.0 * 1e6)) # transaction force  
 
 
@@ -41,8 +44,7 @@ def beam_sdf(x):
     Negative inside, positive outside.
     """
     # Rectangle center and half-sizes
-    cx, cy = 0.5, 0.0
-    hx, hy = 0.5, 0.15
+
 
     # Shift coordinates to rectangle-centered frame
     qx = np.abs(x[0] - cx) - hx
@@ -92,7 +94,7 @@ def construct_fem_system(u, v, phi, bcs: List[Any]):
     grad_phi_nom = ufl.sqrt(inner(grad(phi), grad(phi)) + 1e-8)
     
     a = inner(sigma_u, epsilon_v) * heaviside(phi) * ufl.dx
-    L = inner(f, v) * heaviside(phi) * ufl.dx + inner(transaction, v) * dirac_delta(phi) * grad_phi_nom * ds_load(1)
+    L = inner(f, v) * heaviside(phi) * ufl.dx + inner(transaction, v) * dirac_delta(phi, 0.01) * grad_phi_nom * ds_load(1)
     return a, L
 
 def construct_adjoint_system(w, v, u, phi, bcs: List[Any]):
@@ -102,14 +104,12 @@ def construct_adjoint_system(w, v, u, phi, bcs: List[Any]):
     ..math :: 
         a(v, w, phi) = <J_u(u, phi), v>  
         \int_{\Omega} \sigma(v) : \epsilon(w) * H(\Phi(x)) d\Omega = \int_{\Omega} sigma(u) : \epsilon(v) * H(\Phi(x)) d\Omega 
+    
+    Note : 
+        J_u = \int  \sigma : epsilon(v) * H(\Phi(x)) d\Omega 
     """
-    epsilon_u = strain(u)
-    epsilon_v = strain(v) 
-    epsilon_w = strain(w) 
-    sigma_u = 2 * mu * epsilon_u + lmbda * ufl.tr(epsilon_u) * ufl.Identity(len(u))
-    sigma_v = 2 * mu * epsilon_v + lmbda * ufl.tr(epsilon_v) * ufl.Identity(len(v)) 
-    a_adj = inner(sigma_v, epsilon_w) * heaviside(phi) * ufl.dx
-    L_adj = inner(sigma_u, epsilon_v) * heaviside(phi) * ufl.dx
+    a_adj = obj_strain_energy_density(mu, lmbda, phi, v, w) * ufl.dx
+    L_adj = obj_strain_energy_density(mu, lmbda, phi, u, v) * ufl.dx
     return a_adj, L_adj
 
 #region "Helper functions"
@@ -132,7 +132,7 @@ def obj_strain_energy(mu, lmbda,
     # calculate strain and stress 
     epsilon_u = strain(u)
     sigma_u = 2.0 * mu * epsilon_u + lmbda * div(u) * ufl.Identity(len(u)) 
-    W = 0.5 * inner(sigma_u, epsilon_u) * heaviside(phi) * ufl.dx  
+    W = 0.5 * inner(sigma_u, epsilon_u) * heaviside(phi) * ufl.dx
     return W
 
 def obj_strain_energy_density(mu, lmbda, phi, u, v):
@@ -140,14 +140,14 @@ def obj_strain_energy_density(mu, lmbda, phi, u, v):
     Compute the strain energy density function. 
 
     .. math::
-        F = \sigma(u) : \epsilon(v) * H(\Phi(x))
+        F = d/d\eps J = \sigma(u) : \epsilon(v) * H(\Phi(x))
     
     :param phi: Level set function.
     :return: Strain energy density functional.
     """
     sigma_u = stress(mu, lmbda, u)
     epsilon_v = strain(v)
-    F = 0.5 * inner(sigma_u, epsilon_v) * heaviside(phi)
+    F = inner(sigma_u, epsilon_v) * heaviside(phi)
     return F
 
 def control_fun_from_sdf(sdf:Function, phi_value=0.0):
@@ -156,11 +156,15 @@ def control_fun_from_sdf(sdf:Function, phi_value=0.0):
 
     :param sdf: Signed distance function.
     :param iso_value: Isovalue for the level set.
-    :return: Level set function.
+    :return: Level set function. (ufl expression)
     """
-    return -sdf + phi_value
+    V = sdf.function_space
+    iso_expr = -sdf + phi_value 
+    iso = fem.Function(V) 
+    iso.interpolate(fem.Expression(iso_expr, V.element.interpolation_points()))
+    return iso 
 
-def volume_fraction(phi: Function):
+def volume_fraction(domain: mesh.Mesh, phi: Function):
     r"""
     Compute the volume fraction of the material defined by the level set function.
 
@@ -171,48 +175,9 @@ def volume_fraction(phi: Function):
     
     :return: Volume fraction.
     """
-    volume = assemble_scalar(heaviside(phi) * dx) / assemble_scalar(1.0 * dx)
-    return volume
-
-def update_level_set(
-    phi0: Function, 
-    V_n: Function,
-    dt=0.05):
-    r"""
-    Spread the velocity field defined on the level set to the entire domain.
-    
-    which can be simplified to:
-    
-    .. math::
-        \frac{\partial \Phi(x, t)}{\partial t} + \nabla \Phi(x, t) \cdot \Gamma(x, \Psi) = 0
-        \Rightarrow
-        \frac{ \partial \Phi }{ \partial t } = V_{n}(x) \left| \nabla \Phi \right|
-            
-    :param V: Function space.
-    :param phi0: Initial level set function.
-    :param speed_vec: Speed vector field.
-    :param bcs: Boundary conditions.
-    :param num_iter: Number of iterations.
-    :param dt: Time step.
-    :return: Updated level set function.
-    """
-    V = phi0.function_space  # 2d/3d space
-    phi = TrialFunction(V)
-    psi = TestFunction(V) 
-    t = Constant(0.0)
-    
-    grad_phi_nom = ufl.sqrt(inner(grad(phi0), grad(phi0)) + 1e-8)
-    
-    # assign iso to phi 
-    phi.assign(phi0)
-    
-    a_update = inner(phi / dt, psi) * dx - inner(V_n, grad_phi_nom) * dx
-    L_update = inner(phi0/ dt, psi) * dx
-    problem = LinearProblem(a_update, L_update, bcs=[])
-    phi_new = problem.solve()
-    
-    return phi_new
-#endregion 
+    volume_material = fem.assemble_scalar(fem.form(heaviside(phi) * ufl.dx))
+    volume_all = fem.assemble_scalar(fem.form(1.0* ufl.dx(domain)))
+    return volume_material / volume_all
 
 def compute_level_set_opt(V: FunctionSpace, phi: Function, u_sol: Function, w_sol: Function):
     r"""
@@ -239,30 +204,63 @@ def compute_level_set_opt(V: FunctionSpace, phi: Function, u_sol: Function, w_so
     
     mu_lsm = fem.Constant(msh, 1.0) 
     # numerator of lmbda 
-    lmbda_lsm_num = - assemble_scalar(
-        1.0 / mu_lsm **2 * beta * dirac_delta(phi) * abs_grad_phi * dx
+    lmbda_lsm_num = assemble_scalar(
+        fem.form(-1.0 / mu_lsm **2 * beta * dirac_delta(phi, 0.01) * abs_grad_phi * dx)
     )
     # denominator of lmbda
     lmbda_lsm_den = assemble_scalar(
-        1.0 / mu_lsm **2 * dirac_delta(phi) * abs_grad_phi * dx
+        fem.form(1.0 / mu_lsm **2 * dirac_delta(phi, 0.01) * abs_grad_phi * dx)
     )
     lmbda_lsm = lmbda_lsm_num / lmbda_lsm_den
     lmbda_p = ufl.max_value(lmbda_lsm, 0.0)
     
-    # compute the LSM update function for Velocity field
-    a_lsm = -inner((beta  + lmbda_p) * dirac_delta(phi), psi) * dx  
-    L_lsm = inner(mu_lsm **2 * V_n, psi) * dx
+    # compute the LSM update function for Velocity field  
+    a_lsm = inner(mu_lsm **2 * V_n, psi) * dx
+    L_lsm = -inner((beta  + lmbda_p) * dirac_delta(phi, 0.01), psi) * dx
     
-    # for V_n there are no boundary condition
-    problem_v = LinearProblem(a_lsm, L_lsm, bcs=[])
+    bc_dofs = fem.locate_dofs_geometrical(V, lambda x: np.logical_or(boundary_load_region(x), fixed_end(x)))  
+    bc = fem.dirichletbc(fem.Constant(msh, 0.0), bc_dofs, V)
     
-    V_sol = problem_v.solve()
-    return V_sol
+    # for V_n there are no boundary condition (hold for any function psi) 
+    problem_v = LinearProblem(a_lsm, L_lsm, bcs=[bc])
     
+    V_n = problem_v.solve()
+    return V_n
+    
+def update_level_set(
+    phi0: Function, 
+    V_n: Function,
+    dt=0.01):
+    r"""
+    Spread the velocity field defined on the level set to the entire domain.
+    
+    which can be simplified to:
+    
+    .. math::
+        \frac{\partial \Phi(x, t)}{\partial t} + \nabla \Phi(x, t) \cdot \Gamma(x, \Psi) = 0
+        \Rightarrow
+        \frac{ \partial \Phi }{ \partial t } = V_{n}(x) \left| \nabla \Phi \right|
+            
+    :param phi0: Initial level set function.
+    :param V_n: Velocity field on the level set. 
+    :param dt: Time step.
+    :return: Updated level set function.
+    """
+    V = phi0.function_space
+    phi_new = fem.Function(V)
+    grad_phi_nom = ufl.sqrt(inner(grad(phi0), grad(phi0)) + 1e-8) 
+    expr_update = phi0 + dt * V_n * grad_phi_nom  
+    # evalutate the expresssion and write to a new function
+    phi_new.interpolate(fem.Expression(expr_update, V.element.interpolation_points()))
+    return phi_new
+#endregion 
+
+
+
 def main():
     # function space for U
     V = fem.functionspace(msh, ("Lagrange", 1, (msh.topology.dim, )))
-    # function space for level set phi 
+    # function space for level set phi and V_n
     V_phi = fem.functionspace(msh, ("Lagrange", 1)) 
     
     fixed_dofs = fem.locate_dofs_geometrical(V, fixed_end) 
@@ -282,17 +280,22 @@ def main():
         # every time, the phi is the thing we need to update 
         a, L = construct_fem_system(u, v, phi=phi, bcs=bcs)
         fem_problem = LinearProblem(a, L, bcs=bcs)
-        u_sol = fem_problem.solve()    # displacement solution 
+        u_sol = fem_problem.solve()     # displacement solution 
         a_adj, L_adj = construct_adjoint_system(w, v, u_sol, phi, bcs=bcs) 
         fem_problem_adj = LinearProblem(a_adj, L_adj, bcs=bcs)
         w_sol = fem_problem_adj.solve()  # solve the adjoint problem 
         
-        V_n = compute_level_set_opt(V,  phi, u_sol, w_sol)
-        phi_new = update_level_set(phi, V_n, dt=0.1)
-        phi.assign(phi_new)
+        V_n = compute_level_set_opt(V_phi,  phi, u_sol, w_sol) 
         
-        vol_frac = volume_fraction(phi)
-        strain_energy = assemble_scalar(obj_strain_energy(mu, lmbda, phi, u)) 
+        #  CFL condition for time step 
+        Vmax = np.max(np.abs(V_n.x.array))
+        phi_new = update_level_set(phi, V_n, dt=0.005)
+        phi.x.array[:] = phi_new.x.array[:]
+        
+        # save intermediate results 
+        vol_frac = volume_fraction(msh, phi)
+        strain_energy = assemble_scalar(fem.form(obj_strain_energy(mu, lmbda, phi, u_sol))) 
+        save_function_to_file(phi, f"level_set_iter_{iter}.xdmf")
         print(f"Iter: {iter}, Volume Fraction: {vol_frac:.4f}, Strain Energy: {strain_energy:.4f}")
     
 if __name__ == "__main__": 
