@@ -4,6 +4,7 @@ from microgen.shape.strut_lattice import (
     Octahedron,
     OctetTruss,
     Cubic,
+    Cuboctahedron,
 )
 import cadquery as cq
 import gmsh 
@@ -44,9 +45,11 @@ def construct_geometry(filename="cell_conn.step", cell_size=1.0):
     """
     cell1 = OctetTruss(strut_radius=0.1, cell_size=cell_size, strut_joints=True)
     cell_cad_1 = cq.Workplane(obj=cell1.generate())
+    cq.exporters.export(cell_cad_1, "cell_top.step")
     
-    cell_2 = Octahedron(strut_radius=0.1, cell_size=cell_size, strut_joints=True)
+    cell_2 = Cuboctahedron(strut_radius=0.1, cell_size=cell_size, strut_joints=True)
     cell_cad_2 = cq.Workplane(obj=cell_2.generate())
+    cq.exporters.export(cell_cad_2, "cell_bottom.step") 
     
     mid_box = cq.Workplane().box(cell_size, cell_size, cell_size, centered=True)
     
@@ -212,11 +215,11 @@ def create_periodic_lattice_mesh(
     return output_filename, faces, periodic_bc_map
     
 if __name__ == "__main__": 
-    # construct_geometry()
-    output_mesh, face_groups, periodic_map = create_periodic_lattice_mesh()
-    print("Generated mesh file:", output_mesh)
-    print("Face groups identified for boundary conditions:", face_groups)
-    print("Periodic boundary condition mapping:", periodic_map)
+    construct_geometry()
+    # output_mesh, face_groups, periodic_map = create_periodic_lattice_mesh()
+    #print("Generated mesh file:", output_mesh)
+    #print("Face groups identified for boundary conditions:", face_groups)
+    # print("Periodic boundary condition mapping:", periodic_map)
     print("Lattice compression geometry and mesh generation complete.")
 
 

@@ -6,3 +6,6 @@ fenitop-main
 **/*.vtu
 **/*.pvd
 **/*.vtp
+**/*.h5
+**/*.xdmf
+__pycache__/
