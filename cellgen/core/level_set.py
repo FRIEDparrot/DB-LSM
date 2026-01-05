@@ -62,9 +62,13 @@ def beam_sdf(x):
     [0, 1] x [-0.15, 0.15].
     Negative inside, positive outside.
     """
-    # Shift coordinates to rectangle-centered frame
-    qx = np.abs(x[0] - cx) - hx
-    qy = np.abs(x[1] - cy) - hy
+    x_arr = np.asarray(x)
+    if x_arr.ndim == 1:
+        qx = np.abs(x_arr[0] - cx) - hx
+        qy = np.abs(x_arr[1] - cy) - hy
+    else:
+        qx = np.abs(x_arr[:, 0] - cx) - hx
+        qy = np.abs(x_arr[:, 1] - cy) - hy
     # Outside distance (Euclidean)
     outside = np.sqrt(np.maximum(qx, 0.0)**2 + np.maximum(qy, 0.0)**2)
 
@@ -75,12 +79,12 @@ def beam_sdf(x):
 def circle_sdf(x, center, radius):
     """
     Signed distance to a circle (negative inside).
-    x: (..., 2) array of coordinates
+    x: (N, 2) or (N, 3) array of coordinates (for 2D, z is ignored)
     center: (cx, cy)
     radius: float
     """
-    dx = x[..., 0] - center[0]
-    dy = x[..., 1] - center[1]
+    dx = x[:, 0] - center[0]
+    dy = x[:, 1] - center[1]
     return np.sqrt(dx*dx + dy*dy) - radius
 
 def place_holes_grid(x_holes, y_holes, radius=None, margin=0.05):
@@ -118,19 +122,30 @@ def place_holes_by_spacing(target_spacing, radius=None, margin=0.05):
     return place_holes_grid(x_holes, y_holes, radius=radius, margin=margin)
 
 def combined_sdf(x, hole_centers, hole_radii) -> np.ndarray:
-    """
+    r"""
     Combine beam and holes into a single SDF.
     Material: phi < 0; void (holes/outside): phi > 0
+    
+    The SDF represents: beam \ holes (set subtraction)
+    - Inside beam and outside all holes: negative (material)
+    - Inside any hole or outside beam: positive (void)
     """
     phi_beam = beam_sdf(x)
     if len(hole_centers) == 0:
         return phi_beam
+    
+    # Compute SDF to each hole (negative inside hole, positive outside)
     hole_terms = []
     for c, r in zip(hole_centers, hole_radii):
-        hole_terms.append(-circle_sdf(x, c, r))  # flip to make holes positive inside
+        hole_terms.append(circle_sdf(x, c, r))
     hole_terms = np.stack(hole_terms, axis=0)
-    hole_union = np.max(hole_terms, axis=0)
-    return np.maximum(phi_beam, hole_union)
+    
+    # Union of all holes: negative inside any hole
+    phi_holes_union = np.min(hole_terms, axis=0)
+    
+    # Subtraction: max(phi_beam, -phi_holes_union)
+    # This gives negative where inside beam AND outside all holes
+    return np.maximum(phi_beam, -phi_holes_union)
 
 def initialize_sdf_field(mesh, hole_centers, hole_radii):
     """
@@ -245,7 +260,7 @@ def compute_level_set_opt(
     phi: Function, 
     u_sol: Function, 
     w_sol: Function,
-    use_simple_sen: bool = False):
+    vol_target: float=0.5):
     r"""
     Compute the sensitivity (beta) of the objective function with respect to the level set.
     
@@ -257,8 +272,6 @@ def compute_level_set_opt(
     :param u_sol: Displacement solution.
     :param w_sol: Adjoint displacement solution.
     :return: Velocity field for level set update. 
-    
-    TODO: check the sign convention in coef of V_n here 
     """
     # V must be 2D/3D vector function space
     V_n = ufl.TrialFunction(V)  # scalar function V_n on every isoline Psi  
@@ -269,21 +282,17 @@ def compute_level_set_opt(
     abs_grad_phi = ufl.sqrt(inner(grad_phi, grad_phi) + 1e-8)
     curvature = div(grad(phi)/abs_grad_phi)  # curvature of \Phi 
     
-    
     # compute sensitivity beta
     epsilon_u = strain(u_sol)
     sigma_u = 2 * mu * epsilon_u + lmbda * ufl.tr(epsilon_u) * ufl.Identity(len(u_sol))
     epsilon_w = strain(w_sol)
     
-    if use_simple_sen:
-        beta = 0.5 * inner(sigma_u, epsilon_w)
-    else:
-        F_u = inner(sigma_u, epsilon_u) 
-        bilinear_term = inner(sigma_u, epsilon_w)
-        beta = F_u - bilinear_term + inner(f, w_sol) - inner(traction, w_sol) * curvature 
+    F_u = inner(sigma_u, epsilon_u) 
+    bilinear_term = inner(sigma_u, epsilon_w)
+    beta = F_u - bilinear_term + inner(f, w_sol) - inner(traction, w_sol) * curvature 
     
     # numerator of lmbda 
-    mu_lsm = fem.Constant(msh, 1.0)   # more regularization for level set method
+    mu_lsm = fem.Constant(msh, 1.0e-2)   # more regularization for level set method
     lmbda_lsm_num = assemble_scalar(fem.form(
         beta * dirac_delta(phi) * abs_grad_phi / mu_lsm **2 * dx
     ))
@@ -292,24 +301,18 @@ def compute_level_set_opt(
         dirac_delta(phi) * abs_grad_phi  / mu_lsm **2 * dx
     ))
     lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8)
-    lmbda_p = ufl.max_value(lmbda_lsm, 0.0)
     
-    if use_simple_sen:
-        V_n_fun = (beta + lmbda_p) * dirac_delta(phi) 
-        V_n = fem.Function(V)
-        V_n.interpolate(fem.Expression(V_n_fun, V.element.interpolation_points()))
-    else:
-        # compute the LSM update function for Velocity field  
-        a_lsm = inner(mu_lsm**2 * V_n, psi) * dx
-        L_lsm = -inner((beta  + lmbda_p) * dirac_delta(phi), psi) * dx
-        
-        bc_dofs = fem.locate_dofs_geometrical(V, lambda x: fixed_end(x)) 
-        # note : we neednt apply bc, since this has been applied later in the level set update step
-        bc = fem.dirichletbc(fem.Constant(msh, 0.0), bc_dofs, V)
-        
-        # for V_n there are no boundary condition (hold for any function psi) 
-        problem_v = LinearProblem(a_lsm, L_lsm, bcs=[bc])
-        V_n = problem_v.solve()
+    vol_frac = volume_fraction(msh, phi)
+    if (vol_frac < vol_target):
+        lmbda_lsm = max(0.0, lmbda_lsm)
+    
+    # compute the LSM update function for Velocity field  
+    a_lsm = inner(mu_lsm**2 * V_n, psi) * dx
+    L_lsm = -inner((beta  + lmbda_lsm) * dirac_delta(phi), psi) * dx
+    
+    # for V_n there are no boundary condition (hold for any function psi) 
+    problem_v = LinearProblem(a_lsm, L_lsm, bcs=[])
+    V_n = problem_v.solve()
     return V_n
 
 def update_level_set(
@@ -365,7 +368,9 @@ def check_convergence(phi: Function, V_n, tol=1e-3):
     return Gamma < tol 
 #endregion 
 
+
 def main():
+    V_TARGET = 0.6  # 80% of initial volume fraction
     V = fem.functionspace(msh, ("Lagrange", 1, (msh.topology.dim, ))) # function space for U 
     V_phi = fem.functionspace(msh, ("Lagrange", 1))  # function space for level set phi and V_n 
     
@@ -379,14 +384,12 @@ def main():
     # initialize level set function from SDF 
     sdf = fem.Function(V_phi)
     
-    centers, radii = place_holes_grid(4, 2, radius=0.05, margin=0.05)
+    # Create a uniform distribution of holes across the beam
+    # 8 holes in x-direction, 3 holes in y-direction with reduced radius to avoid overlap
+    centers, radii = place_holes_grid(8, 3, radius=0.028, margin=0.08)
     sdf_values = initialize_sdf_field(msh, centers, radii)
     sdf.x.array[:] = sdf_values[:]
-    phi = control_fun_from_sdf(sdf, phi_value=0.0)\
-    
-    save_function_to_file(sdf, "./output", "initial_sdf") 
-    exit(0)
-    
+    phi = control_fun_from_sdf(sdf, phi_value=0.0)
     u = ufl.TrialFunction(V)  # displacement field
     v = ufl.TestFunction(V)    
     w = ufl.TrialFunction(V)  # adjoint displacement field  
@@ -402,7 +405,7 @@ def main():
         xdmf.write_function(phi, t=0)
         
         # every time, the phi is the thing we need to update  
-        for iter in range(20):
+        for iter in range(100):
             # get the cell size function h
             h = fem.Function(V_phi) 
             h_expr = ufl.CellDiameter(msh) 
@@ -424,23 +427,22 @@ def main():
             u_sol.name = "displacement"
             w_sol.name = "adjoint_displacement"
             
-            V_n = compute_level_set_opt(V_phi,  phi, u_sol, w_sol)
-            V_max = np.max(np.abs(V_n.x.array)) + 1e-8  
+            
+            V_n = compute_level_set_opt(V_phi,  phi, u_sol, w_sol, vol_target=V_TARGET)
+            V_max = np.max(np.abs(V_n.x.array)) + 1e-8 
             #  CFL condition for time step 
-            dt = h_min / (V_max * 1.0 + 1e-8)
+            dt = 1 * h_min / (V_max * 2.0 + 1e-8)  # regularize the velocity term 
             phi_new = update_level_set(phi, V_n, fixed_dofs=fixed_dofs_phi, dt=dt)
             
             phi.x.array[:] = phi_new.x.array[:]
+            
+            strain_energy = assemble_scalar(fem.form(obj_strain_energy(mu, lmbda, phi, u_sol, u_sol)))
+            
             # save intermediate results
             vol_frac = volume_fraction(msh, phi)
-            strain_energy = assemble_scalar(fem.form(obj_strain_energy(mu, lmbda, phi, u_sol, u_sol)))
             print(f"Iter: {iter}, v_max : {V_max} using dt: {dt}, Volume Fraction: {vol_frac:.4f}, Strain Energy: {strain_energy:.4f}")
-            xdmf.write_function(phi, t=iter + 1)        
+            xdmf.write_function(phi, t=iter + 1)
             
-            V_TARGET = 0.6  # 60% of initial volume
-            if vol_frac < V_TARGET:
-                print("Volume fraction target reached. Stopping optimization.") 
-                break
-    
+                
 if __name__ == "__main__": 
     main()
