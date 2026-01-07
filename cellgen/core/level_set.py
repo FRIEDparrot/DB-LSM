@@ -34,16 +34,19 @@ Level set Topology optimization solver
 class LevelSetOptimization:
     pass
 
-mat_prop = MaterialProperty(E=200e9, nu=0.3)
+E = 200e9
+mat_prop = MaterialProperty(E=E, nu=0.3)
 mu, lmbda = mat_prop.mu, mat_prop.lmbda
+E_min = 1e-6  # minimum Young's modulus for void region 
 
-cx, cy = 0.5, 0.0
-hx, hy = 0.5, 0.15
-elx, ely = 100, 40
+cx, cy = 0.25, 0.0
+hx, hy = 0.25, 0.15
+elx, ely = 60, 30
+
 # Create mesh
 msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])
-f = fem.Constant(msh, (0.0, -1000.0)) # body force = density * gravity  
-traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  
+f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity  
+traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6
 # Locate boundary facets for load application
 tdim = msh.topology.dim
 fdim = tdim - 1
@@ -52,7 +55,7 @@ V = fem.functionspace(msh, ("Lagrange", 1, (msh.topology.dim, ))) # function spa
 V_phi = fem.functionspace(msh, ("Lagrange", 1))  # function space for level set phi and V_n 
 
 def load_domain_expr(x, Delta):
-    x_at_range = np.logical_and(x[0] >= 0.9, x[0] <= 1.0)
+    x_at_range = np.logical_and(x[0] >= 0.4, x[0] <= 0.5)
     y_at_range = np.isclose(x[1], cy - hy, atol=Delta)
     in_region = np.logical_and(x_at_range, y_at_range)
     return in_region.astype(np.float64) 
@@ -60,12 +63,15 @@ def load_domain_expr(x, Delta):
 def load_domain(Delta):
     chi = fem.Function(V_phi) 
     def chi_expr(x):
-        x_at_range = np.logical_and(x[0] >= 0.9, x[0] <= 1.0)
+        x_at_range = np.logical_and(x[0] >= 0.4, x[0] <= 0.5)
         y_at_range = np.isclose(x[1], cy - hy, atol=Delta)
         in_region = np.logical_and(x_at_range, y_at_range)
         return in_region.astype(np.float64)
     chi.interpolate(chi_expr)
     return chi
+
+def fixed_end(x):
+    return np.isclose(x[0], cx-hx, atol=1e-8)
 
 def beam_sdf(x):
     """
@@ -165,9 +171,6 @@ def initialize_sdf_field(mesh, hole_centers, hole_radii):
     coords = mesh.geometry.x  # (num_nodes, 2)
     return combined_sdf(coords, hole_centers, hole_radii)
 
-def fixed_end(x):
-    return np.isclose(x[0], cx-hx, atol=1e-8)
-
 def construct_fem_system(u, v, phi, Delta, bcs: List[Any]):
     r"""Construct the FEM system for linear elasticity.
     
@@ -175,9 +178,13 @@ def construct_fem_system(u, v, phi, Delta, bcs: List[Any]):
         a(u, v , phi) = L(v, phi) 
         \sigma (u) : \epsilon(v) * H(\Phi(x)) d\Omega = \int_{\Omega} f \cdot v d\Omega + \int_{\Gamma_N} t \cdot v 
     """
+    E_ratio = E_min + heaviside_cubic(phi, Delta) * (1.0 - E_min)
+    mu_eff = E_ratio * mu 
+    lmbda_eff = E_ratio * lmbda
+    
     epsilon_u = strain(u)
     epsilon_v = strain(v)
-    sigma_u = 2 * mu * epsilon_u + lmbda * ufl.tr(epsilon_u) * ufl.Identity(len(u))
+    sigma_u = 2 * mu_eff * epsilon_u + lmbda_eff * ufl.tr(epsilon_u) * ufl.Identity(len(u))
     
     # a should have no 0.5 coefficient 
     a = inner(sigma_u, epsilon_v) * heaviside_cubic(phi, Delta) * ufl.dx
@@ -189,7 +196,7 @@ def construct_fem_system(u, v, phi, Delta, bcs: List[Any]):
     L = inner(f, v) * heaviside_cubic(phi, Delta) * ufl.dx \
         + chi * inner(traction, v) * delta_phi * nom_grad_phi * dx 
     return a, L 
-    
+
 def construct_adjoint_system(w, v, u, phi, Delta, bcs: List[Any]):
     r"""
     Solve the adjoint displacement field w.
@@ -206,35 +213,19 @@ def construct_adjoint_system(w, v, u, phi, Delta, bcs: List[Any]):
     delta_phi = dirac_delta_cubic_plus(phi, Delta)
     chi = load_domain(Delta)
     
-    a_adj = obj_strain_energy(mu, lmbda, phi, Delta, v, w)
+    E_ratio = E_min + heaviside_cubic(phi, Delta) * (1.0 - E_min)
+    mu_eff = E_ratio * mu
+    lmbda_eff = E_ratio * lmbda
+    
+    epsilon_v = strain(v)
+    epsilon_w = strain(w)
+    sigma_v = 2.0 * mu_eff * epsilon_v + lmbda_eff * div(v) * ufl.Identity(len(v)) 
+    
+    a_adj = inner(sigma_v, epsilon_w) * heaviside_cubic(phi, Delta) * ufl.dx
     L_adj = inner(f, v) * heaviside_cubic(phi, Delta) * ufl.dx \
         + chi * inner(traction, v) * delta_phi * nom_grad_phi * dx
     return a_adj, L_adj
 
-def obj_strain_energy(mu, lmbda,
-                      phi:Function,
-                      Delta:float,
-                      u:Function,
-                      v:Function):
-    r"""
-    Compute the strain energy objective function. 
-    (on the region where phi > 0)
-    
-    J = \int_{\Omega} \sigma(u) : \epsilon(u) * H(\Phi(x)) d\Omega
-
-    :param phi: Level set function.
-    :param u: Displacement field.
-    :param material_model: Material model.
-    :param body_force: Body force (optional).
-    :param traction: Traction force (optional).
-    :return: Strain energy functional.
-    """
-    epsilon_u = strain(u)
-    epsilon_v = strain(v)
-    sigma_u = 2.0 * mu * epsilon_u + lmbda * div(u) * ufl.Identity(len(u)) 
-    W = inner(sigma_u, epsilon_v) * heaviside_cubic(phi, Delta) * ufl.dx
-    return W
-    
 def level_set_from_sdf(sdf:Function, phi_value=0.0, inverse=True):
     """
     Create an isosurface level set function from a signed distance function.
@@ -267,12 +258,32 @@ def volume_fraction(domain: mesh.Mesh, phi: Function, Delta: float):
     volume_all = fem.assemble_scalar(fem.form(1.0 * ufl.dx(domain)))
     return volume_material / volume_all
 
+def compute_effective_stress(u_sol: Function, phi: Function, Delta: float):
+    r"""
+    Compute the effective stress tensor as an interpolated function.
+    
+    :param u_sol: Displacement solution.
+    :param phi: Level set function.
+    :param Delta: Smoothing parameter.
+    :return: Stress tensor as a tensor function.
+    """
+    E_ratio = E_min + heaviside_cubic(phi, Delta) * (1.0 - E_min)
+    mu_eff = E_ratio * mu
+    lmbda_eff = E_ratio * lmbda
+    
+    epsilon_u = strain(u_sol)
+    sigma_u = 2 * mu_eff * epsilon_u + lmbda_eff * ufl.tr(epsilon_u) * ufl.Identity(len(u_sol))
+    
+    return sigma_u
+
 def compute_level_set_opt(
     V: FunctionSpace, 
     phi: Function, 
     Delta: float,
-    u_sol: Function, 
+    u_sol: Function,
     w_sol: Function,
+    fixed_dofs:List[int]=None,
+    penalty = 1e3,
     vol_target: float=0.5):
     r"""
     Compute the sensitivity (beta) of the objective function with respect to the level set.
@@ -295,17 +306,12 @@ def compute_level_set_opt(
     grad_phi = ufl.grad(phi)
     nom_grad_phi = ufl.sqrt(inner(grad_phi, grad_phi) + 1e-8)
     
-    # compute sensitivity beta
+    # compute sensitivity beta using interpolated stress
     epsilon_u = strain(u_sol)
-    epsilon_w = strain(w_sol)
-    sigma_u = 2 * mu * epsilon_u + lmbda * ufl.tr(epsilon_u) * ufl.Identity(len(u_sol))
+    sigma_u = compute_effective_stress(u_sol, phi, Delta)
     
-    chi = load_domain(Delta)
-    curvature = div(grad(phi)/nom_grad_phi)  # curvature of \Phi 
-    
-    # Fu is F(u), integration in compliance term 
-    Fu = inner(sigma_u, epsilon_u)  
-    beta = Fu + inner(f, w_sol) - chi * inner(traction, w_sol) * curvature  - inner(sigma_u, epsilon_u)
+    # Maximize Stiffness (Minimize Strain energy)
+    beta = -inner(sigma_u, epsilon_u)  # boundary sensitivity only
     
     nom_grad_phi = ufl.sqrt(inner(grad(phi), grad(phi)) + 1e-8)
     delta_phi = dirac_delta_cubic_plus(phi, Delta)
@@ -319,22 +325,19 @@ def compute_level_set_opt(
     lmbda_lsm_den = assemble_scalar(fem.form(
         (1.0  / mu_lsm**2) * delta_phi * nom_grad_phi * dx
     ))
-    lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8)
+    lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8)  # calculate lmbda 
     
-    # apply volume constraint only when active
-    vol_frac = volume_fraction(msh, phi, Delta)
-    if vol_frac > vol_target + 1e-3:
-        # lmbda = max [0, lmbda]
-        lmbda_lsm = max(0.0, lmbda_lsm)
-    else:
-        pass
+    # apply volume constraint only when active (**PENAL LAMBDA**)
+    vol_frac = volume_fraction(msh, phi, Delta)  
+    lmbda_lsm += penalty * (vol_frac - vol_target)  
     
     # compute the LSM update function for Velocity field  
     a_lsm = inner(mu_lsm**2 * V_n, psi) * dx
-    L_lsm = -inner((beta  + lmbda_lsm) * dirac_delta_cubic_plus(phi, Delta), psi) * dx
+    L_lsm = - inner((beta  + lmbda_lsm) * dirac_delta_cubic_plus(phi, Delta), psi) * dx
+    bc = fem.dirichletbc(0.0, fixed_dofs, V)
     
     # for V_n there are no boundary condition (hold for any function psi) 
-    problem_v = LinearProblem(a_lsm, L_lsm, bcs=[])
+    problem_v = LinearProblem(a_lsm, L_lsm, bcs=[bc])
     V_n = problem_v.solve()
     return V_n
 
@@ -398,10 +401,33 @@ def check_convergence(phi: Function, Delta, V_n, tol=1e-3):
     return Gamma < tol 
 #endregion 
 
+def obj_strain_energy(mu, lmbda,
+                      phi:Function,
+                      Delta:float,
+                      u:Function,
+                      v:Function):
+    r"""
+    Compute the strain energy objective function. 
+    (on the region where phi > 0)
+    
+    J = \int_{\Omega} \sigma(u) : \epsilon(u) * H(\Phi(x)) d\Omega
 
+    :param phi: Level set function.
+    :param u: Displacement field.
+    :param material_model: Material model.
+    :param body_force: Body force (optional).
+    :param traction: Traction force (optional).
+    :return: Strain energy functional.
+    """
+    epsilon_v = strain(v)
+    sigma_u = compute_effective_stress(u, phi, Delta)
+    
+    W = inner(sigma_u, epsilon_v) * heaviside_cubic(phi, Delta)
+    return W 
+    
 def main():
-    V_TARGET = 0.7  # 80% of initial volume fraction
-    iterations = 20 # 10 its for testing purpose 
+    V_TARGET = 0.6  # 80% of initial volume fraction
+    iterations = 40 # 10 its for testing purpose 
     
     # caution : DOFs belongs to V_phi, not V, for boundary load, we need to preserve the level set function at the boundary points
     fixed_dofs_v = fem.locate_dofs_geometrical(V, fixed_end)
@@ -412,7 +438,7 @@ def main():
     # Create a uniform distribution of holes across the beam
     # 8 holes in x-direction, 3 holes in y-direction with reduced radius to avoid overlap
     sdf = fem.Function(V_phi)
-    centers, radii = place_holes_grid(6, 2, radius=0.03, margin=0.12)
+    centers, radii = place_holes_grid(4, 1, radius=0.03, margin=0.075)
     sdf_values = initialize_sdf_field(msh, centers, radii)
     sdf.x.array[:] = sdf_values[:]
     phi = level_set_from_sdf(sdf, phi_value=0.0)
@@ -437,21 +463,23 @@ def main():
             h_expr = ufl.CellDiameter(msh) 
             h.interpolate(fem.Expression(h_expr, V_phi.element.interpolation_points())) 
             h_min = np.min(h.x.array)
-            Delta = 2.5 * h_min   # smoothing range for Heaviside and Dirac delta function  
+            Delta = 2.0 * h_min   # smoothing range for Heaviside and Dirac delta function  
             
             # --- Solve primal and adjoint problem --- 
             a, L = construct_fem_system(u, v, phi=phi, Delta=Delta, bcs=bcs)
             fem_problem = LinearProblem(a, L, bcs=bcs)
             u_sol = fem_problem.solve()     # displacement solution
-                        
+            
             a_adj, L_adj = construct_adjoint_system(w, v, u_sol, phi, Delta=Delta, bcs=bcs) 
             fem_problem_adj = LinearProblem(a_adj, L_adj, bcs=bcs)
             w_sol = fem_problem_adj.solve()  # solve the adjoint problem   
             
-            V_n = compute_level_set_opt(V_phi, phi, Delta, u_sol, w_sol, vol_target=V_TARGET)
+            fixed_dofs_phi = fem.locate_dofs_geometrical(V_phi, lambda x : np.logical_or(fixed_end(x), load_domain_expr(x, Delta=Delta)))
+            # --- Compute level set velocity field V_n --- 
+            V_n = compute_level_set_opt(V_phi, phi, Delta, u_sol, w_sol, fixed_dofs=fixed_dofs_phi, vol_target=V_TARGET)
             V_max = np.max(np.abs(V_n.x.array)) + 1e-8 
             #  CFL condition for time step 
-            dt = h_min /(2.0 * V_max + 1e-8)  # regularize the velocity term 
+            dt = h_min /(0.5 * V_max + 1e-8)  # regularize the velocity term 
             
             # ============ write the u_sol to file ================= 
             phi.name = "level_set"
@@ -460,29 +488,30 @@ def main():
             V_n.name = "level_set_velocity"
             xdmf.write_function(phi, t=iter)
             xdmf.write_function(u_sol, t=iter)
-            xdmf.write_function(w_sol, t=iter)  
-            xdmf.write_function(V_n, t=iter)  # write the velocity field 
             
             # ============ update the level set function ================= 
-            fixed_dofs_phi = fem.locate_dofs_geometrical(V_phi, lambda x : np.logical_or(fixed_end(x), load_domain_expr(x, Delta=Delta)))
             phi_new = update_level_set(phi, V_n, fixed_dofs=fixed_dofs_phi, dt=dt) 
             phi_new, _ = reinitialize_level_set(phi_new, nsteps=100, verbose=False)
             phi.x.array[:] = phi_new.x.array[:] # update the level set function 
             
             # check convergence 
-            strain_energy = assemble_scalar(fem.form(obj_strain_energy(mu, lmbda, phi, Delta, u_sol, u_sol)))
+            strain_e = obj_strain_energy(mu, lmbda, phi, Delta, u_sol, u_sol)
+            strain_e_func = fem.Function(V_phi)
+            strain_e_func.interpolate(fem.Expression(strain_e, V_phi.element.interpolation_points()))
+            strain_e_func.name = "strain_energy_density"
+            xdmf.write_function(strain_e_func, t=iter)
+            strain_energy = assemble_scalar(fem.form(strain_e * dx)) 
             
             # save intermediate results
             vol_frac = volume_fraction(msh, phi, Delta)
-            print(f"Iter: {iter}, v_max : {V_max} using dt: {dt}, Volume Fraction: {vol_frac:.4f}, Strain Energy: {strain_energy:.4f}")
+            print(f"Iter: {iter}, v_max : {V_max} using dt: {dt}, Volume Fraction: {vol_frac:.4f}, Strain Energy: {strain_energy:.4f}  ")  
             if check_convergence(phi, Delta, V_n, tol=1e-3):
                 print("Converged!")
                 break
-    
+            
         # write the final level set function
         xdmf.write_function(phi, t=iterations)
         xdmf.write_function(u_sol, t=iterations)
-        xdmf.write_function(w_sol, t=iterations)
         
                 
 if __name__ == "__main__": 
