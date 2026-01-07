@@ -30,10 +30,6 @@ os.chdir(os.path.dirname(__file__))
 Level set Topology optimization solver 
 """
 
-
-class LevelSetOptimization:
-    pass
-
 E = 200e9
 mat_prop = MaterialProperty(E=E, nu=0.3)
 mu, lmbda = mat_prop.mu, mat_prop.lmbda
@@ -41,7 +37,7 @@ E_min = 1e-6  # minimum Young's modulus for void region
 
 cx, cy = 0.25, 0.0
 hx, hy = 0.25, 0.15
-elx, ely = 60, 30
+elx, ely = 70, 40
 
 # Create mesh
 msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])
@@ -122,7 +118,7 @@ def place_holes_grid(x_holes, y_holes, radius=None, margin=0.05):
     dy = ys[1] - ys[0] if y_holes > 1 else (2 * (hy - margin))
     if radius is None:
         radius = 0.4 * min(dx, dy) * 0.5  # conservative
-
+    
     radii = np.full(len(centers), radius)
     return centers, radii
 
@@ -283,7 +279,7 @@ def compute_level_set_opt(
     u_sol: Function,
     w_sol: Function,
     fixed_dofs:List[int]=None,
-    penalty = 1e3,
+    penalty = 1e2,
     vol_target: float=0.5):
     r"""
     Compute the sensitivity (beta) of the objective function with respect to the level set.
@@ -325,11 +321,13 @@ def compute_level_set_opt(
     lmbda_lsm_den = assemble_scalar(fem.form(
         (1.0  / mu_lsm**2) * delta_phi * nom_grad_phi * dx
     ))
-    lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8)  # calculate lmbda 
+    lmbda_lsm = -lmbda_lsm_num / (lmbda_lsm_den + 1e-8)  # calculate lmbda 
     
     # apply volume constraint only when active (**PENAL LAMBDA**)
     vol_frac = volume_fraction(msh, phi, Delta)  
-    lmbda_lsm += penalty * (vol_frac - vol_target)  
+    lmbda_lsm += penalty * (vol_frac - vol_target) 
+    if vol_frac <= vol_target + 1e-3:
+        lmbda_lsm = 0.0  # add material only when below target volume fraction 
     
     # compute the LSM update function for Velocity field  
     a_lsm = inner(mu_lsm**2 * V_n, psi) * dx
@@ -381,7 +379,7 @@ def update_level_set(
     phi_new.interpolate(fem.Expression(expr_update, V.element.interpolation_points()))
     return phi_new
 
-def check_convergence(phi: Function, Delta, V_n, tol=1e-3):
+def check_convergence(phi: Function, Delta, V_n):
     r"""
     Check convergence of the level set function update.
     
@@ -398,7 +396,7 @@ def check_convergence(phi: Function, Delta, V_n, tol=1e-3):
     rel_change_expr = V_n_abs * delta_phi * nom_grad_phi * dx
     
     Gamma = assemble_scalar(fem.form(rel_change_expr))
-    return Gamma < tol 
+    return Gamma
 #endregion 
 
 def obj_strain_energy(mu, lmbda,
@@ -421,13 +419,13 @@ def obj_strain_energy(mu, lmbda,
     """
     epsilon_v = strain(v)
     sigma_u = compute_effective_stress(u, phi, Delta)
-    
     W = inner(sigma_u, epsilon_v) * heaviside_cubic(phi, Delta)
     return W 
-    
+
+
 def main():
-    V_TARGET = 0.6  # 80% of initial volume fraction
-    iterations = 40 # 10 its for testing purpose 
+    V_TARGET = 0.6   # 45% of initial volume fraction
+    iterations = 200 # 10 its for testing purpose 
     
     # caution : DOFs belongs to V_phi, not V, for boundary load, we need to preserve the level set function at the boundary points
     fixed_dofs_v = fem.locate_dofs_geometrical(V, fixed_end)
@@ -436,9 +434,9 @@ def main():
     
     # initialize level set function from SDF
     # Create a uniform distribution of holes across the beam
-    # 8 holes in x-direction, 3 holes in y-direction with reduced radius to avoid overlap
+    # 4 holes in x-direction, 2 holes in y-direction with reduced radius to avoid overlap
     sdf = fem.Function(V_phi)
-    centers, radii = place_holes_grid(4, 1, radius=0.03, margin=0.075)
+    centers, radii = place_holes_grid(4, 2, radius=0.01, margin=0.1)
     sdf_values = initialize_sdf_field(msh, centers, radii)
     sdf.x.array[:] = sdf_values[:]
     phi = level_set_from_sdf(sdf, phi_value=0.0)
@@ -449,7 +447,7 @@ def main():
     
     # create output directory
     if not os.path.exists("./output"):
-        os.mkdir("./output") 
+        os.mkdir("./output")
     
     with io.XDMFFile(MPI.COMM_WORLD, f"./output/level_set_evolution.xdmf", "w") as xdmf:
         # write the initial level set function 
@@ -463,7 +461,7 @@ def main():
             h_expr = ufl.CellDiameter(msh) 
             h.interpolate(fem.Expression(h_expr, V_phi.element.interpolation_points())) 
             h_min = np.min(h.x.array)
-            Delta = 2.0 * h_min   # smoothing range for Heaviside and Dirac delta function  
+            Delta = 1.0 * h_min   # smoothing range for Heaviside and Dirac delta function  
             
             # --- Solve primal and adjoint problem --- 
             a, L = construct_fem_system(u, v, phi=phi, Delta=Delta, bcs=bcs)
@@ -478,8 +476,9 @@ def main():
             # --- Compute level set velocity field V_n --- 
             V_n = compute_level_set_opt(V_phi, phi, Delta, u_sol, w_sol, fixed_dofs=fixed_dofs_phi, vol_target=V_TARGET)
             V_max = np.max(np.abs(V_n.x.array)) + 1e-8 
-            #  CFL condition for time step 
-            dt = h_min /(0.5 * V_max + 1e-8)  # regularize the velocity term 
+            
+            # ---   CFL condition for time step -----------
+            dt = h_min /(1.0 * V_max + 1e-8)  # regularize the velocity term 
             
             # ============ write the u_sol to file ================= 
             phi.name = "level_set"
@@ -487,7 +486,6 @@ def main():
             w_sol.name = "adjoint_displacement"
             V_n.name = "level_set_velocity"
             xdmf.write_function(phi, t=iter)
-            xdmf.write_function(u_sol, t=iter)
             
             # ============ update the level set function ================= 
             phi_new = update_level_set(phi, V_n, fixed_dofs=fixed_dofs_phi, dt=dt) 
@@ -505,14 +503,16 @@ def main():
             # save intermediate results
             vol_frac = volume_fraction(msh, phi, Delta)
             print(f"Iter: {iter}, v_max : {V_max} using dt: {dt}, Volume Fraction: {vol_frac:.4f}, Strain Energy: {strain_energy:.4f}  ")  
-            if check_convergence(phi, Delta, V_n, tol=1e-3):
+            tol =  check_convergence(phi, Delta, V_n)
+            if tol < 1e-3:
                 print("Converged!")
                 break
+            else:
+                print("tol =", tol)
             
         # write the final level set function
         xdmf.write_function(phi, t=iterations)
-        xdmf.write_function(u_sol, t=iterations)
-        
+         
                 
 if __name__ == "__main__": 
     main()
