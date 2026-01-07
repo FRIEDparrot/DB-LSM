@@ -14,6 +14,7 @@ from dolfinx.fem.petsc import LinearProblem
 from typing import List, Any
 from mpi4py import MPI
 from petsc4py import PETSc
+from cellgen.utils.utils_functions import dirac_delta
 import numpy as np
 
 # Change to script directory for output
@@ -117,16 +118,6 @@ def heaviside(phi, epsilon=0.05):
             ufl.lt(phi, -epsilon), 0.0,
             0.5 * (1.0 + phi/epsilon + ufl.sin(pi*phi/epsilon)/pi)
         )
-    )
-
-def dirac_delta(phi, epsilon=0.05):
-    """
-    Smoothed Dirac delta function (derivative of Heaviside).
-    δ(φ) ≈ (1/2ε)(1 + cos(πφ/ε)) if |φ| ≤ ε, else 0
-    """
-    return ufl.conditional(
-        ufl.gt(ufl.sqrt(phi**2), epsilon), 0.0,
-        0.5 * (1.0 + ufl.cos(pi * phi / epsilon)) / epsilon
     )
 
 def volume_fraction(phi: Function):

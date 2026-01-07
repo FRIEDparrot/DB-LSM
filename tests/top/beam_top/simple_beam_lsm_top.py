@@ -5,7 +5,7 @@ from mpi4py import MPI
 from petsc4py import PETSc
 from cellgen.core.material import MaterialProperty
 from cellgen.core.level_set import (
-    control_fun_from_sdf,
+    level_set_from_sdf,
     spread_velocity,
 )
 from cellgen.core.mechanical import (
@@ -107,7 +107,7 @@ def initalize_sdf(V: fem.FunctionSpace, msh: mesh.Mesh):
     
     sdf = fem.Function(V)
     sdf.interpolate(beam_sdf)
-    phi = control_fun_from_sdf(sdf)  
+    phi = level_set_from_sdf(sdf)  
     return sdf, phi
 
 def main():
