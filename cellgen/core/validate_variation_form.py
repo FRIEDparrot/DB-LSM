@@ -1,8 +1,8 @@
 from dolfinx import mesh, fem, io
 from cellgen.plot.save_files import save_function_to_file
-from cellgen.utils.utils_functions import dirac_delta_cubic_plus, heaviside_cubic
-from cellgen.core.mechanical import strain, stress 
-from cellgen.core.material import MaterialProperty
+from cellgen.utils.util_functions import dirac_delta_cp, heaviside_cubic
+from cellgen.mechanics import strain, stress
+from cellgen.material import MaterialProperty
 from cellgen.utils.level_set_helper import reinitialize_level_set
 import ufl
 import numpy as np 
@@ -32,8 +32,6 @@ h_expr = ufl.CellDiameter(msh)
 h.interpolate(fem.Expression(h_expr, V0.element.interpolation_points())) 
 h_min = np.min(h.x.array)
 Delta = 2.0 * h_min  # Slightly larger regularization width
-print(f"Using Delta = {Delta:.4e} for regularized Heaviside and Dirac delta functions.")
-
 f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity  
 traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  
 
@@ -115,7 +113,7 @@ def construct_fem_by_delta(u, v, phi):
     norm_grad_phi = ufl.sqrt(ufl.dot(grad_phi, grad_phi) + 1e-12) 
         
     # Use smoother delta function (cubic instead of basic)
-    delta_phi = dirac_delta_cubic_plus(phi, Delta)
+    delta_phi = dirac_delta_cp(phi, Delta)
     
     # The traction should be applied in the normal direction at the boundary
     L = ufl.inner(f, v) * heaviside_cubic(phi, Delta) * ufl.dx \

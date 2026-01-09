@@ -8,8 +8,8 @@ from firedrake import (
     FunctionSpace,
 )
 import firedrake.adjoint  as fa
-from cellgen.core.material import MaterialProperty
-from cellgen.core.mechanical import (
+from cellgen.material import MaterialProperty
+from cellgen.mechanics.mechanical import (
     strain, strain_energy, stress, mises_stress, mises_strain
 )
 os.chdir(os.path.dirname(os.path.abspath(__file__)))

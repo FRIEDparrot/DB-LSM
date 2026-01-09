@@ -10,7 +10,7 @@ from cell_generation import (
     BACK_SYM_FACES,
     OTHER_FACES,
 )
-from cellgen.core.material import MaterialProperty
+from cellgen.material import MaterialProperty
 
 os.chdir(os.path.dirname(__file__))
 

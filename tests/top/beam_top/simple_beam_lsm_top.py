@@ -3,12 +3,12 @@ from dolfinx import fem, mesh, io
 import ufl
 from mpi4py import MPI 
 from petsc4py import PETSc
-from cellgen.core.material import MaterialProperty
-from cellgen.core.level_set import (
+from cellgen.material import MaterialProperty
+from cellgen.core.level_set_example import (
     level_set_from_sdf,
     spread_velocity,
 )
-from cellgen.core.mechanical import (
+from cellgen.mechanics import (
     mises_stress, strain_energy, strain, stress
 )
 import basix

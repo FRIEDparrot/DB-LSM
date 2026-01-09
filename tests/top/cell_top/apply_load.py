@@ -22,12 +22,12 @@ from dolfinx.mesh import (
 import ufl
 import numpy as np
 from petsc4py import PETSc
-from cellgen.core.material import MaterialProperty
+from cellgen.material import MaterialProperty
 from dolfinx_mpc import (
     MultiPointConstraint, 
     LinearProblem as MPCLinearProblem,
     )
-import cellgen.core.mechanical as mech
+import cellgen.mechanics as mech
 import os 
 from dolfinx.fem import (
     assemble_matrix,

@@ -57,9 +57,7 @@ def load_mesh_from_file(mesh_file: str) -> tuple[trimesh.Trimesh, dict]:
         'volume': mesh.volume if mesh.is_watertight else None,
         'bounds': mesh.bounds
     }
-    
     gmsh.finalize()
-    
     return mesh, info
 
 

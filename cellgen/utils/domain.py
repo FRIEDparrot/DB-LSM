@@ -19,25 +19,40 @@ class Domain:
         Domain([xmin, xmax], [ymin, ymax], [zmin, zmax]) -> three lists/tuples
         """
         self.dim = dim
-        if len(args) == 0:
-            # Default domain
-            self.bounds = (-1., -1., -1., 1., 1., 1.)
-        elif len(args) == 1:
-            # Single tuple/list of 6 values
-            bounds = args[0]
-            if len(bounds) != 6:
-                raise ValueError(f"Domain bounds must have 6 values, got {len(bounds)}")
-            self.bounds = tuple(bounds)
-        elif len(args) == 3:
-            # Three [min, max] pairs
-            x_bounds, y_bounds, z_bounds = args
-            self.bounds = (x_bounds[0], y_bounds[0], z_bounds[0],
-                          x_bounds[1], y_bounds[1], z_bounds[1])
-        elif len(args) == 6:
-            # Six individual values
-            self.bounds = tuple(args)
-        else:
-            raise ValueError(f"Invalid number of arguments: {len(args)}")
+        if dim not in (2, 3):
+            raise ValueError(f"Invalid dimension: {dim}, only 2 or 3 are supported")
+
+        if dim == 2:
+            if len(args) == 0:
+                self.bounds = (0., 0., 1., 1.)
+            elif len(args) == 1:
+                bounds = args[0]
+                if len(bounds) != 4:
+                    raise ValueError(f"2D domain bounds must have 4 values, got {len(bounds)}")
+                self.bounds = tuple(bounds)
+            elif len(args) == 2:
+                x_bounds, y_bounds = args
+                self.bounds = (x_bounds[0], y_bounds[0], x_bounds[1], y_bounds[1])
+            elif len(args) == 4:
+                self.bounds = tuple(args)
+            else:
+                raise ValueError(f"Invalid number of arguments for 2D domain: {len(args)}")
+        else:  # dim == 3
+            if len(args) == 0:
+                self.bounds = (0., 0., 0., 1., 1., 1.)
+            elif len(args) == 1:
+                bounds = args[0]
+                if len(bounds) != 6:
+                    raise ValueError(f"3D domain bounds must have 6 values, got {len(bounds)}")
+                self.bounds = tuple(bounds)
+            elif len(args) == 3:
+                x_bounds, y_bounds, z_bounds = args
+                self.bounds = (x_bounds[0], y_bounds[0], z_bounds[0],
+                               x_bounds[1], y_bounds[1], z_bounds[1])
+            elif len(args) == 6:
+                self.bounds = tuple(args)
+            else:
+                raise ValueError(f"Invalid number of arguments for 3D domain: {len(args)}")
 
     @property
     def xmin(self):
@@ -49,18 +64,22 @@ class Domain:
 
     @property
     def zmin(self):
+        if self.dim == 2:
+            return 0.0
         return self.bounds[2]
 
     @property
     def xmax(self):
-        return self.bounds[3]
+        return self.bounds[2] if self.dim == 2 else self.bounds[3]
 
     @property
     def ymax(self):
-        return self.bounds[4]
+        return self.bounds[3] if self.dim == 2 else self.bounds[4]
 
     @property
     def zmax(self):
+        if self.dim == 2:
+            return 0.0
         return self.bounds[5]
 
     @property
@@ -75,27 +94,39 @@ class Domain:
 
     @property
     def dz(self):
-        """Width in z direction"""
+        if self.dim == 2:
+            return 0.0
         return self.zmax - self.zmin
     
     @property
     def deltas(self):
-        """Return (dx, dy, dz) as a numpy array"""
+        if self.dim == 2:
+            return np.array([self.dx, self.dy])
         return np.array([self.dx, self.dy, self.dz])
     
     @property
     def cornors(self):
-        """Return the cornor point as 2 tuples"""
+        if self.dim == 2:
+            return np.array([self.xmin, self.ymin]), np.array([self.xmax, self.ymax])
         return np.array([self.xmin, self.ymin, self.zmin]), np.array([self.xmax, self.ymax, self.zmax])
-    
+
+    @property
+    def corners(self):
+        """Alias for cornors (spelling correction)."""
+        return self.cornors
+
     @property
     def center(self):
-        """Return center point (x, y, z)"""
+        if self.dim == 2:
+            return ((self.xmin + self.xmax) / 2,
+                    (self.ymin + self.ymax) / 2)
         return ((self.xmin + self.xmax) / 2,
                 (self.ymin + self.ymax) / 2,
                 (self.zmin + self.zmax) / 2)
     
     def to_tuple(self) -> tuple:
+        if self.dim == 2:
+            return (self.xmin, self.ymin, self.xmax, self.ymax)
         return (self.xmin, self.ymin, self.zmin, self.xmax, self.ymax, self.zmax) 
     
     def to_array(self):
@@ -113,6 +144,8 @@ class Domain:
         """
         x = np.linspace(self.xmin, self.xmax, resolution)
         y = np.linspace(self.ymin, self.ymax, resolution)
+        if self.dim == 2:
+            return x, y
         z = np.linspace(self.zmin, self.zmax, resolution)
         return x, y, z
 
@@ -123,16 +156,16 @@ class Domain:
         :param resolution: Number of points in each dimension
         :return: (X, Y, Z) meshgrid arrays
         """
+        if self.dim == 2:
+            x, y = self.linspace(resolution)
+            return np.meshgrid(x, y, indexing="ij")
         x, y, z = self.linspace(resolution)
         return np.meshgrid(x, y, z, indexing="ij")
 
     def __repr__(self):
+        if self.dim == 2:
+            return f"Domain(x=[{self.xmin}, {self.xmax}], y=[{self.ymin}, {self.ymax}])"
         return f"Domain(x=[{self.xmin}, {self.xmax}], y=[{self.ymin}, {self.ymax}], z=[{self.zmin}, {self.zmax}])"
-
-    def __iter__(self):
-        """Allow unpacking: xmin, ymin, zmin, xmax, ymax, zmax = domain"""
-        return iter(self.bounds)
-
 
 def transform_domain_points(
     points: np.array,
@@ -156,4 +189,3 @@ def transform_domain_points(
         scale_factors = domain2.deltas / domain1.deltas
         new_points = domain2.cornors[0] + (points - domain1.cornors[0]) * scale_factors
         return new_points
-    

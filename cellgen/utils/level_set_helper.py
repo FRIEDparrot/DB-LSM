@@ -353,7 +353,6 @@ def validate_sdf_property(phi, tolerance=0.1, verbose=True):
     
     return passed, diag
 
-
 # Backward compatibility aliases
 def reinitialize_phi(phi, **kwargs):
     """Alias for reinitialize_level_set (phi = -SDF convention)."""

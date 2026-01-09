@@ -4,7 +4,7 @@ Test script for refactored mesh_sdf.py using gmsh
 import sys
 sys.path.insert(0, '.')
 
-from cellgen.core.mesh_sdf import load_mesh_from_file, compute_sdf_by_mesh
+from cellgen.sdf.mesh_sdf import load_mesh_from_file, compute_sdf_by_mesh
 import numpy as np
 
 # Test loading mesh from .msh file

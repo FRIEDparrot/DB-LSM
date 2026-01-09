@@ -1,0 +1,432 @@
+from abc import abstractmethod, ABC
+import warnings
+from dolfinx import mesh, fem, io
+from streamlit import progress
+import ufl 
+from typing import List, Tuple, Callable
+from dolfinx.fem import (
+    assemble_scalar,
+)
+from dolfinx.fem.petsc import (
+    LinearProblem,
+)
+from dataclasses import dataclass, field
+from tqdm import tqdm
+import numpy as np
+import os 
+
+
+from cellgen.material import MaterialProperty
+from cellgen.mechanics import (
+    strain, stress, effective_stress, effective_strain_energy
+)
+from cellgen.plot.save_files import save_expr_to_file
+from cellgen.utils import (
+    dirac_delta_cp,
+    reinitialize_level_set,
+    volume_fraction,
+    min_mesh_size,
+)
+
+"""
+Level set Topology Optimization Solver Module
+"""
+def use_material_params(func):
+    """
+    Just a marker decorator to indicate using material settings.
+    
+    Functions decorated with this will use material properties defined in MaterialProperty,
+        and can be overridden by user-defined parameters.
+    """
+    def wrapper(*args, **kwargs):
+        return func(*args, **kwargs)
+    return wrapper
+
+@dataclass
+class LevelSetConfig:
+    """Configuration parameters for level set topology optimization.
+    """
+    target_volume: float = field(
+        default=0.5, 
+        metadata={"doc": "Target volume fraction for the optimization."}
+    )  # target volume fraction
+    max_iterations: int = field(
+        default=100, 
+        metadata={"doc": "Maximum number of optimization iterations."}
+    )
+    tol: float = field(
+        default=1e-3, 
+        metadata={"doc": "Tolerance for convergence."}
+    )
+    volume_penalty: float = field(
+        default=100.0,
+        metadata={"doc": "Volume punishment parameter for level set update."}
+    )
+    result_dir: str = field(
+        default="level_set_optim_results",
+        metadata={"doc": "Path to save optimization results."}
+    )
+    save_all_iterations: bool = field(
+        default=True,
+        metadata={"doc": "If True, save results for all iterations. If False, only save the last iteration."}
+    )
+    mu_lsm: float = field(
+        default=100.0,
+        metadata={"doc": "Regularization parameter mu for level set method for calculation of V_n."}
+    )
+    save_frequency: int = field(
+        default=1,
+        metadata={"doc": "Save results every N iterations (only used if save_all_iterations=True)."}
+    )
+    ksp_type: str = field(
+        default="cg",
+        metadata={"doc": "KSP solver type for linear problems."}
+    )
+    pc_type: str = field(
+        default="ilu",
+        metadata={"doc": "Preconditioner type for linear problems."}
+    )
+    
+
+class LevelSetOptimProblem(ABC):
+    """
+    Abstract base class for level set topology optimization problems.
+    
+    This class provides the framework for solving topology optimization problems
+    using the level set method.  Subclasses must implement problem-specific
+    methods for computing structural displacement and shape sensitivity.
+    
+    Global Attributes
+    ----------
+    config : LevelSetConfig
+        Configuration parameters for the optimization solver. 
+    mat : MaterialProperty
+        Material properties (Young's modulus, Poisson's ratio, etc.).
+    msh : mesh.Mesh
+        The computational domain mesh.
+    sdf : fem.Function
+        Initial signed distance function representing the level set
+        (including initial holes/voids).
+    V0 : fem.FunctionSpace
+        Scalar function space (P1 Lagrange) for level set function φ,
+        velocity field V_n, and other scalar fields.
+    V1 : fem.FunctionSpace
+        Vector function space (P1 Lagrange) for displacement field u
+        and other vector fields.  Dimension matches mesh topology dimension.
+    phi : fem.Function, optional
+        Current level set function (initialized during solve).
+    h_min : float, optional
+        Minimum mesh size (computed during initialization).
+    Delta : float, optional
+        Smoothing parameter for Heaviside and Dirac delta functions
+        (typically Delta = delta_multiplier * h_min).
+    
+    Examples
+    --------
+    Define a custom topology optimization problem:
+    
+    >>> class MyProblem(LevelSetOptimProblem):
+    ...     def create_sdf(self):
+    ...         # Create initial signed distance function here
+    ...         return sdf
+    ...     def compute_structural_displacement(self, phi):
+    ...         # Solve your structural problem here
+    ...         u = self.solve_elasticity(phi, Delta)
+    ...         return u
+    """
+    
+    def __init__(self,
+                 mat: MaterialProperty,
+                 msh: mesh.Mesh,
+                 V0: fem.FunctionSpace,
+                 fixed_dofs:List[int]=None,
+                 config: LevelSetConfig=LevelSetConfig(),
+        ):
+        self.config = config
+        self.mat = mat
+        self.msh = msh
+        self.V0 = V0   # V0 for scalar fields, V1 for vector fields (but we dont use V1 here)
+        self.fixed_dofs = fixed_dofs   # fixed dofs for level set (on V0)
+        self.sdf = self.create_sdf()
+        self.h_min = min_mesh_size(msh)
+        self.phi = level_set_from_sdf(self.sdf, phi_value=0.0) 
+        self.Delta = 1.0 * self.h_min  # smoothing parameter for dirac delta and heaviside functions 
+        
+    @abstractmethod
+    def create_sdf(self) -> fem.Function:
+        r"""
+        Create the initial signed distance function representing the level set.
+        
+        This method should be implemented by subclasses to define the initial geometry.
+        
+        :return: Signed distance function sdf.
+        """
+        raise NotImplementedError(
+            "Method to create signed distance function should be implemented by subclasses."
+        )
+    
+    @abstractmethod
+    def compute_structural_displacement(
+        self, 
+        phi: fem.Function,
+        *args, **kwargs,
+    ) -> fem.Function:
+        r"""
+        Compute the structural displacement field for given level set function.
+        
+        :param phi: Current function phi (> 0 for material)
+        :return: Structural displacement field u.
+        """
+        raise NotImplementedError(
+            "Method to compute structural displacement should be implemented by subclasses."
+        )
+    
+    @use_material_params
+    def compute_shape_sensitivity( 
+        self,
+        u: fem.Function,
+        phi: fem.Function
+    ) :
+        r"""
+        Compute the shape sensitivity for level set update.
+        
+        .. math::
+            \beta(x) = - \sigma(u) : \epsilon(u)
+        
+        Override this method in subclasses if not use default sensitivity computation.
+        
+        :param u: Structural displacement field.
+        :param phi: Current level set function.
+        :return: Normal velocity field V_n for level set update.
+        """
+        epsilon_u = strain(u)
+        mu, lmbda = self.mat.mu, self.mat.lmbda
+        sigma_u = effective_stress(mu, lmbda, u, phi)
+        beta = -ufl.inner(sigma_u, epsilon_u)
+        return beta
+    
+    def compute_velocity_function(
+        self, 
+        phi: fem.Function,
+        beta: fem.Function,
+    ) -> fem.Function:
+        r"""
+        Compute the normal velocity field V_n for level set update.
+        
+        ..math::
+            V_{n}(x) = - \mu^{-2} \lambda_{lsm} + \beta(x)
+        
+        or in weak form:
+        ..math::
+            \int \mu^{2} V_{n} \Psi(x) d \Omega 
+            = \int - (\beta + \lambda) \delta (\Phi) \Psi d \Omega 
+
+        :return: Normal velocity field V_n.
+        """
+        cfg = self.config
+        mu_lsm = fem.Constant(self.msh, cfg.mu_lsm)   # regularization parameter for level set method
+        
+        V_n = ufl.TrialFunction(self.V0)
+        psi = ufl.TestFunction(self.V0)
+        grad_phi = ufl.grad(phi)
+        nom_grad_phi = ufl.sqrt(ufl.inner(grad_phi, grad_phi) + 1e-8) 
+        delta_phi = dirac_delta_cp(phi, self.Delta)
+        
+        lmbda_lsm_num = assemble_scalar(fem.form((1.0 / mu_lsm**2) * beta * delta_phi * nom_grad_phi * ufl.dx))
+        lmbda_lsm_den = assemble_scalar(fem.form((1.0  / mu_lsm**2) * delta_phi * nom_grad_phi * ufl.dx))
+        lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8)  # calculate lmbda
+        
+        vol_frac = volume_fraction(self.msh, phi) 
+        lmbda_lsm = lmbda_lsm + cfg.volume_penalty * (vol_frac - cfg.target_volume)
+        
+        if vol_frac < cfg.target_volume:
+            lmbda_lsm = 0.0
+        
+        a = ufl.inner(mu_lsm ** 2 * V_n, psi) * ufl.dx
+        L = - ufl.inner((beta + lmbda_lsm) * dirac_delta_cp(phi, self.Delta), psi) * ufl.dx
+        
+        bcs = [fem.dirichletbc(0.0, self.fixed_dofs, self.V0)] if self.fixed_dofs is not None else []
+        problem = LinearProblem(
+            a, L, bcs=bcs,
+            petsc_options={"ksp_type": cfg.ksp_type, "pc_type": cfg.pc_type}
+        )
+        V_n = problem.solve()
+        return V_n
+        
+    def _initlialize_solver(self):
+        """
+        automatically called before solving the equations. 
+        """ 
+        # set up result directory
+        result_dir = self.config.result_dir
+        if result_dir is not None:
+            if not os.path.exists(result_dir):
+                os.makedirs(result_dir)
+            os.chdir(result_dir)
+        # else use current directory
+        
+    def solve(self):
+        r"""
+        Solve the level set topology optimization problem.
+        
+        This method should be implemented by subclasses to define the optimization loop.
+        """
+        cfg = self.config
+        self._initlialize_solver()
+        progress_bar = tqdm(total=cfg.max_iterations, desc="Level Set Optimization")
+        
+        # construct phi from self.phi
+        phi, _ = reinitialize_level_set(self.phi, nsteps=200, verbose=False) 
+        xdmf = io.XDMFFile(self.msh.comm, "level_set_optimization_results.xdmf", "w")
+        xdmf.write_mesh(self.msh)
+        for iter in range(cfg.max_iterations):
+            # 1. Compute structural displacement
+            u = self.compute_structural_displacement(phi)
+            
+            # 2. Compute sensitivity field
+            beta = self.compute_shape_sensitivity(u, phi)
+            
+            # 3. Compute normal velocity field 
+            V_n = self.compute_velocity_function(phi, beta)
+            V_max = np.max(np.abs(V_n.x.array))
+            
+            # 4. compute dt by CFL condition 
+            dt = self.h_min /(1.0 * V_max + 1e-8)
+            
+            # 5. Update level set function
+            phi_new = update_level_set(
+                phi, V_n, w=0.0, g=None, fixed_dofs=self.fixed_dofs, dt=dt
+            )
+            phi_new, _ = reinitialize_level_set(phi_new, nsteps=200, verbose=False)
+            phi.x.array[:] = phi_new.x.array[:] 
+            
+            # 6. Check convergence
+            Gamma = self._check_convergence(self.phi, self.Delta, V_n)
+            self.post_processing(xdmf, progress_bar, self.phi, u, iter, Gamma)    
+            if Gamma < cfg.tol:
+                print("Convergence achieved.")
+                break
+        xdmf.close()
+    
+    @use_material_params
+    def post_processing(self, 
+                        xdmf, 
+                        progress_bar,
+                        phi:fem.Function, 
+                        u:fem.Function, 
+                        iter:int, gamma:float):
+        r"""
+        Post-processing after each optimization iteration.
+        
+        Users can override this method to add custom plotting, analysis, or additional fields.
+        All results are saved to a single XDMF file with time steps.
+        
+        :param xdmf: Open XDMF file handle for writing.
+        :param phi: Current level set function.
+        :param u: Current structural displacement field.
+        :param iter: Current iteration number.
+        
+        Example override:
+        ----------------
+        def post_processing(self, xdmf, phi, u, iter):
+            # Compute additional fields
+            stress_field = self.compute_stress(u, phi)
+            
+            # Write to file
+            phi.name = "level_set"
+            u.name = "displacement"
+            stress_field.name = "von_mises_stress"
+            
+            xdmf.write_function(phi, iter)
+            xdmf.write_function(u, iter)
+            xdmf.write_function(stress_field, iter)
+            
+            # Optional: Create plots
+            if iter % 10 == 0:
+                self.plot_results(phi, u, iter)
+        """
+        # Example: Save level set function and displacement to XDMF files
+        
+        phi.name = "level_set"
+        u.name = "displacement"
+        xdmf.write_function(phi, iter)
+        xdmf.write_function(u, iter)
+        
+        volume_frac = volume_fraction(self.msh, self.phi)
+        strain_energy = assemble_scalar(fem.form(effective_strain_energy(self.mat.mu, self.mat.lmbda, phi, u, u)))
+        progress_bar.set_postfix({"Volume Fraction": f"{volume_frac:.4f}", "Strain Energy": f"{strain_energy:.4e}", "Gamma": f"{gamma:.4e}"})
+        progress_bar.update(1)
+        
+    @staticmethod
+    def _check_convergence(phi: fem.Function, Delta, V_n):
+        r"""
+        Check convergence of the level set function update.
+        
+        :param phi_old: Previous level set function.
+        :param phi_new: Updated level set function.
+        :param tol: Tolerance for convergence.
+        :return: Boolean indicating convergence.
+        """
+        V_n_abs = ufl.sqrt(V_n ** 2)
+        nom_grad_phi = ufl.sqrt(ufl.inner(ufl.grad(phi), ufl.grad(phi)) + 1e-8) 
+        delta_phi = dirac_delta_cp(phi, Delta)
+        rel_change_expr = V_n_abs * delta_phi * nom_grad_phi * ufl.dx
+        Gamma = assemble_scalar(fem.form(rel_change_expr))
+        return Gamma
+
+def update_level_set(
+    phi0: fem.Function,
+    V_n: fem.Function,
+    w: float=0.0,
+    g: fem.Function = None,
+    fixed_dofs: List[int]=None,
+    dt: float=1e-5
+) -> fem.Function:
+    r"""
+    Spread the velocity field defined on the level set to the entire domain.
+    This function solves the Hamilton-Jacobi equation for level set update.
+    
+    .. math::
+        \frac{ \partial \Phi }{ \partial t } = V_{n}(x) \left| \nabla \Phi \right| - w g(x)
+        
+    boundary conditions:
+        V_n(x) = 0 on fixed dofs. 
+    
+    :param phi0: Initial level set function.
+    :param V_n: Velocity field on the level set.
+    :param dofs_fixed: Fixed degrees of freedom. 
+    :param dt: Time step.
+    :return: Updated level set function.
+    """
+    V = phi0.function_space
+    phi_new = fem.Function(V)
+    grad_phi_nom = ufl.sqrt(ufl.inner(ufl.grad(phi0), ufl.grad(phi0)) + 1e-8) 
+    
+    # enforce the V_n = 0 on fixed boundary
+    if fixed_dofs is not None:
+        V_n.x.array[fixed_dofs] = 0.0
+    
+    if g is None:
+        g = fem.Function(V)
+        g.x.array[:] = 0.0
+    
+    expr_update = phi0 + dt * (V_n * grad_phi_nom - w * g)
+    phi_new.interpolate(fem.Expression(expr_update, V.element.interpolation_points()))
+    return phi_new
+
+def level_set_from_sdf(sdf:fem.Function, phi_value=0.0, inverse=True):
+    """
+    Create an isosurface level set function from a signed distance function.
+
+    :param sdf: Signed distance function.
+    :param iso_value: Isovalue for the level set.
+    :return: Level set function. (ufl expression)
+    """
+    V = sdf.function_space
+    if inverse:
+        iso_expr = -sdf + phi_value 
+    else:
+        iso_expr = sdf - phi_value
+    phi = fem.Function(V)
+    phi.interpolate(fem.Expression(iso_expr, V.element.interpolation_points()))
+    return phi

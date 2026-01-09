@@ -1,8 +1,8 @@
-from cellgen.core.level_set import update_level_set
 from dolfinx import fem, mesh, io
 import numpy as np 
 from mpi4py import MPI 
 import os 
+from cellgen.core.level_set_example import update_level_set
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 

@@ -1,5 +1,5 @@
 import mesh_to_sdf
-from cellgen.core.mesh_sdf import compute_sdf_by_mesh, load_mesh_from_file
+from cellgen.sdf.mesh_sdf import compute_sdf_by_mesh, load_mesh_from_file
 import microgen
 from microgen import (
     Rve,

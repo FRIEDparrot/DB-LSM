@@ -1,1 +1,1 @@
-from .material import MaterialProperty
+from ..material import MaterialProperty
