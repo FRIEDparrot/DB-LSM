@@ -15,13 +15,15 @@ import numpy as np
 import os
 from typing import List, Any, Tuple
 
-from cellgen.core.material import MaterialProperty
-from cellgen.core.mechanical import mises_stress, strain, strain_energy, stress
+from cellgen.material import MaterialProperty
+from cellgen.mechanics import (
+    mises_stress, strain, strain_energy, stress, effective_stress
+)
 from cellgen.plot.save_files import save_expr_to_file, save_function_to_file
 from cellgen.utils.level_set_helper import reinitialize_level_set
-from cellgen.utils.utils_functions import (
+from cellgen.utils.util_functions import (
     heaviside_cubic, 
-    dirac_delta_cubic_plus,
+    dirac_delta_cp,
 )
 
 os.chdir(os.path.dirname(__file__)) 
@@ -193,7 +195,7 @@ def construct_fem_system(u, v, phi, Delta, bcs: List[Any]):
     a = inner(sigma_u, epsilon_v) * heaviside_cubic(phi, Delta) * ufl.dx
     
     nom_grad_phi = ufl.sqrt(inner(grad(phi), grad(phi)) + 1e-12)
-    delta_phi = dirac_delta_cubic_plus(phi, Delta)
+    delta_phi = dirac_delta_cp(phi, Delta)
     chi = load_domain(Delta)
     
     L = inner(f, v) * heaviside_cubic(phi, Delta) * ufl.dx \
@@ -206,7 +208,7 @@ def construct_adjoint_system(w, v, u, phi, Delta, bcs: List[Any]):
     FIXED: Corrected bilinear form to be symmetric in w and v
     """
     nom_grad_phi = ufl.sqrt(inner(grad(phi), grad(phi)) + 1e-8)
-    delta_phi = dirac_delta_cubic_plus(phi, Delta)
+    delta_phi = dirac_delta_cp(phi, Delta)
     chi = load_domain(Delta)
     
     # FIX: Use symmetric form σ(w):ε(v)
@@ -280,7 +282,7 @@ def compute_level_set_opt(
     beta = Fu + inner(f, w_sol) - chi * inner(traction, w_sol) * curvature \
            - inner(sigma_u, epsilon_w)
     
-    delta_phi = dirac_delta_cubic_plus(phi, Delta)
+    delta_phi = dirac_delta_cp(phi, Delta)
     
     # Lagrange multiplier calculation
     mu_lsm = fem.Constant(msh, 1.0)
@@ -378,7 +380,7 @@ def check_convergence(phi: Function, Delta, V_n, tol=1e-3):
     r"""Check convergence of the level set function update."""
     V_n_abs = ufl.sqrt(V_n ** 2)  
     nom_grad_phi = ufl.sqrt(inner(grad(phi), grad(phi)) + 1e-8) 
-    delta_phi = dirac_delta_cubic_plus(phi, Delta)
+    delta_phi = dirac_delta_cp(phi, Delta)
     rel_change_expr = V_n_abs * delta_phi * nom_grad_phi * dx
     Gamma = assemble_scalar(fem.form(rel_change_expr))
     return Gamma < tol 

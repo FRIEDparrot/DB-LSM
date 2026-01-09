@@ -6,6 +6,19 @@ import numpy as np
 
 @dataclass
 class MaterialProperty:
+    """
+    Class to represent isotropic material properties and compute derived elastic constants.
+    
+    Attributes:
+        E (float, optional): Young's modulus (Pa).
+        nu (float, optional): Poisson's ratio.
+        rho (float, optional): Density (kg/m^3).
+        lmbda (float, optional): Lamé's first parameter (Pa).
+        mu (float, optional): Lamé's second parameter: Shear modulus (Pa).
+    
+    We can initialize with any two of the following properties: E, nu | lmbda, mu.
+        and then get the others computed properties directly.
+    """
     E: Optional[float] = None      # Young's modulus (Pa)
     nu: Optional[float] = None     # Poisson's ratio
     rho: Optional[float] = None    # Density (kg/m^3)
