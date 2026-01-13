@@ -2,8 +2,8 @@
     "python-envs.pythonProjects": [
         {
             "path": "cellgen/tests/other_tests/results_stress_strain",
-            "envManager": "ms-python.python:conda",
-            "packageManager": "ms-python.python:conda"
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
         }
     ],
     "remote.extensionKind": {
@@ -22,6 +22,6 @@
         "-p",
         "test_*.py"
     ],
-    "python-envs.defaultEnvManager": "ms-python.python:conda",
-    "python-envs.defaultPackageManager": "ms-python.python:conda"
+    "python-envs.defaultEnvManager": "ms-python.python:venv",
+    "python-envs.defaultPackageManager": "ms-python.python:pip"
 }

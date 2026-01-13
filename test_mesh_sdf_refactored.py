@@ -4,7 +4,7 @@ Test script for refactored mesh_sdf.py using gmsh
 import sys
 sys.path.insert(0, '.')
 
-from cellgen.sdf.mesh_sdf import load_mesh_from_file, compute_sdf_by_mesh
+from cellgen.sdf.mesh_sdf import load_mesh_from_file, sdf_grid_from_mesh
 import numpy as np
 
 # Test loading mesh from .msh file
@@ -22,7 +22,7 @@ print(f"Volume: {info['volume']}")
 print(f"Bounds: {info['bounds']}")
 
 print("\n=== Computing SDF ===")
-sdf_volume, sdf_info = compute_sdf_by_mesh(mesh, resolution=32, padding=0.01)
+sdf_volume, sdf_info = sdf_grid_from_mesh(mesh, resolution=32, padding=0.01)
 
 print(f"SDF shape: {sdf_volume.shape}")
 print(f"SDF min: {sdf_volume.min():.4f}")

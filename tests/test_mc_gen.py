@@ -1,5 +1,5 @@
 import mesh_to_sdf
-from cellgen.sdf.mesh_sdf import compute_sdf_by_mesh, load_mesh_from_file
+from cellgen.sdf.mesh_sdf import sdf_grid_from_mesh, load_mesh_from_file
 import microgen
 from microgen import (
     Rve,
@@ -52,4 +52,4 @@ print("Mesh saved to schwarzP_lattice.msh")
 gmsh.open("schwarzP_lattice.msh")
 
 mesh, _ = load_mesh_from_file("schwarzP_lattice.msh")
-compute_sdf_by_mesh(mesh, resolution=32)
+sdf_grid_from_mesh(mesh, resolution=32)

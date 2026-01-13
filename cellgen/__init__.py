@@ -1,5 +1,4 @@
-from .core import MaterialProperty
-
+from .material import MaterialProperty
 from .mechanics import (
     strain, 
     stress,

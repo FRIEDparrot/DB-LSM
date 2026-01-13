@@ -89,26 +89,27 @@ def place_holes_grid(region: Domain, x_holes, y_holes, z_holes=None, radius=None
     return centers, radii
 
 
-def place_holes_by_spacing(region: Domain, target_spacing, radius=None, margin=0.05):
+def place_holes_spacing(region: Domain, spacing, radius=None, margin=0.05):
     """
     Place holes on a grid derived from desired spacing inside the region.
     - target_spacing: scalar or sequence of length = dim
     - radius: if None, set to 20% of the minimum spacing
     - margin: clearance from region boundary
     """
-    if np.isscalar(target_spacing):
-        spacing_vals = [float(target_spacing)] * region.dim
+    if np.isscalar(spacing):
+        spacing_vals = [float(spacing)] * region.dim
     else:
-        if len(target_spacing) != region.dim:
+        if len(spacing) != region.dim:
             raise ValueError(f"target_spacing must have length {region.dim}")
-        spacing_vals = [float(s) for s in target_spacing]
+        spacing_vals = [float(s) for s in spacing]
 
     widths = [region.dx - 2 * margin, region.dy - 2 * margin]
     if region.dim == 3:
         widths.append(region.dz - 2 * margin)
     if any(w <= 0 for w in widths):
-        raise ValueError("margin too large for the region.")
-
+        max_margin = min(region.dx, region.dy) / 2 if region.dim == 2 else min(region.dx, region.dy, region.dz) / 2 
+        raise ValueError(f"margin too large for the region. Max margin is: {max_margin}")
+        
     x_holes = max(1, int(np.floor(widths[0] / spacing_vals[0])))
     y_holes = max(1, int(np.floor(widths[1] / spacing_vals[1])))
     if region.dim == 2:

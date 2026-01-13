@@ -22,7 +22,7 @@ from dolfinx.mesh import (
 import ufl
 import numpy as np
 from petsc4py import PETSc
-from cellgen.material import MaterialProperty
+from cellgen.materials.material import MaterialProperty
 from dolfinx_mpc import (
     MultiPointConstraint, 
     LinearProblem as MPCLinearProblem,

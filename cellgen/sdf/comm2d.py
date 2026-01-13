@@ -1,26 +1,14 @@
 from abc import ABC, abstractmethod
 import numpy as np
 
-
-
 def rectangle_cornor(x, corner: np.ndarray, size: np.ndarray):
     r"""
     Signed Euclidean distance function for the rectangle
     """
-    cx, cy = corner
-    w, h = size
-    x_arr = np.asarray(x)
-    if x_arr.ndim == 1:
-        qx = x_arr[0] - cx - w
-        qy = x_arr[1] - cy - h
-    else:
-        qx = x_arr[:, 0] - cx - w
-        qy = x_arr[:, 1] - cy - h 
-    # Outside distance (Euclidean)
-    outside = np.sqrt(np.maximum(qx, 0.0)**2 + np.maximum(qy, 0.0)**2)
-    # Inside distance (negative)
-    inside = np.minimum(np.maximum(qx, qy), 0.0)
-    return outside + inside
+    cornor = np.asarray(corner)
+    size = np.asarray(size)
+    center = corner + size / 2
+    return rectangle_center(x, center=center, size=size)
     
 def rectangle_center(x, center: np.ndarray, size: np.ndarray):
     r"""

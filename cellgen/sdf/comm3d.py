@@ -9,18 +9,8 @@ def box_corner(x, corner: np.ndarray, size: np.ndarray):
     corner = np.asarray(corner)
     size = np.asarray(size)
     assert corner.shape == (3,) and size.shape == (3,), "corner/size must be length-3."
-    x_arr = np.asarray(x)
-    if x_arr.ndim == 1:
-        qx = x_arr[0] - corner[0] - size[0]
-        qy = x_arr[1] - corner[1] - size[1]
-        qz = x_arr[2] - corner[2] - size[2]
-    else:
-        qx = x_arr[:, 0] - corner[0] - size[0]
-        qy = x_arr[:, 1] - corner[1] - size[1]
-        qz = x_arr[:, 2] - corner[2] - size[2]
-    outside = np.sqrt(np.maximum(qx, 0.0)**2 + np.maximum(qy, 0.0)**2 + np.maximum(qz, 0.0)**2)
-    inside = np.minimum(np.maximum.reduce([qx, qy, qz]), 0.0)
-    return outside + inside
+    center = corner + size / 2
+    return box_center(x, center=center, size=size)
 
 def box_center(x, center: np.ndarray, size: np.ndarray):
     r"""
