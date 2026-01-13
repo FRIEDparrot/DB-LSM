@@ -1,6 +1,6 @@
 from abc import abstractmethod, ABC
 import warnings
-from dolfinx import mesh, fem, io
+from dolfinx import mesh, fem, io, plot
 from streamlit import progress
 import ufl 
 from typing import List, Tuple, Callable
@@ -14,13 +14,16 @@ from dataclasses import dataclass, field
 from tqdm import tqdm
 import numpy as np
 import os 
+import pyvista as pv
+import csv
+import matplotlib.pyplot as plt
 
 
 from cellgen.material import MaterialProperty
 from cellgen.mechanics import (
     strain, stress, effective_stress, effective_strain_energy
 )
-from cellgen.plot.save_files import save_expr_to_file
+from cellgen.plot.save_files import save_expr_to_file, save_function_to_file
 from cellgen.utils import (
     dirac_delta_cp,
     reinitialize_level_set,
@@ -51,7 +54,7 @@ class LevelSetConfig:
         metadata={"doc": "Target volume fraction for the optimization."}
     )  # target volume fraction
     max_iterations: int = field(
-        default=100, 
+        default=200, 
         metadata={"doc": "Maximum number of optimization iterations."}
     )
     tol: float = field(
@@ -74,8 +77,12 @@ class LevelSetConfig:
         default=100.0,
         metadata={"doc": "Regularization parameter mu for level set method for calculation of V_n."}
     )
+    velocity_factor: float = field(
+        default=1.0,
+        metadata={"doc": "Factor to scale the dt on V_n."}
+    )
     save_frequency: int = field(
-        default=1,
+        default=20,
         metadata={"doc": "Save results every N iterations (only used if save_all_iterations=True)."}
     )
     ksp_type: str = field(
@@ -146,11 +153,12 @@ class LevelSetOptimProblem(ABC):
         self.mat = mat
         self.msh = msh
         self.V0 = V0   # V0 for scalar fields, V1 for vector fields (but we dont use V1 here)
-        self.fixed_dofs = fixed_dofs   # fixed dofs for level set (on V0)
         self.sdf = self.create_sdf()
         self.h_min = min_mesh_size(msh)
         self.phi = level_set_from_sdf(self.sdf, phi_value=0.0) 
-        self.Delta = 1.0 * self.h_min  # smoothing parameter for dirac delta and heaviside functions 
+        self._fixed_dofs = fixed_dofs   # fixed dofs for level set (on V0)
+        self._Delta = 1.0 * self.h_min  # smoothing parameter for dirac delta and heaviside functions 
+        self.result_dir = config.result_dir
         
     @abstractmethod
     def create_sdf(self) -> fem.Function:
@@ -230,7 +238,7 @@ class LevelSetOptimProblem(ABC):
         psi = ufl.TestFunction(self.V0)
         grad_phi = ufl.grad(phi)
         nom_grad_phi = ufl.sqrt(ufl.inner(grad_phi, grad_phi) + 1e-8) 
-        delta_phi = dirac_delta_cp(phi, self.Delta)
+        delta_phi = dirac_delta_cp(phi, self._Delta)
         
         lmbda_lsm_num = assemble_scalar(fem.form((1.0 / mu_lsm**2) * beta * delta_phi * nom_grad_phi * ufl.dx))
         lmbda_lsm_den = assemble_scalar(fem.form((1.0  / mu_lsm**2) * delta_phi * nom_grad_phi * ufl.dx))
@@ -243,9 +251,9 @@ class LevelSetOptimProblem(ABC):
             lmbda_lsm = 0.0
         
         a = ufl.inner(mu_lsm ** 2 * V_n, psi) * ufl.dx
-        L = - ufl.inner((beta + lmbda_lsm) * dirac_delta_cp(phi, self.Delta), psi) * ufl.dx
+        L = - ufl.inner((beta + lmbda_lsm) * dirac_delta_cp(phi, self._Delta), psi) * ufl.dx
         
-        bcs = [fem.dirichletbc(0.0, self.fixed_dofs, self.V0)] if self.fixed_dofs is not None else []
+        bcs = [fem.dirichletbc(0.0, self._fixed_dofs, self.V0)] if self._fixed_dofs is not None else []
         problem = LinearProblem(
             a, L, bcs=bcs,
             petsc_options={"ksp_type": cfg.ksp_type, "pc_type": cfg.pc_type}
@@ -262,8 +270,12 @@ class LevelSetOptimProblem(ABC):
         if result_dir is not None:
             if not os.path.exists(result_dir):
                 os.makedirs(result_dir)
-            os.chdir(result_dir)
-        # else use current directory
+        # plot a figure of initial level set
+        save_function_to_file(
+            self.phi, 
+            os.path.join(self.result_dir, "initial_level_set.xdmf"), 
+            "initial_level_set"
+        )
         
     def solve(self):
         r"""
@@ -277,8 +289,23 @@ class LevelSetOptimProblem(ABC):
         
         # construct phi from self.phi
         phi, _ = reinitialize_level_set(self.phi, nsteps=200, verbose=False) 
-        xdmf = io.XDMFFile(self.msh.comm, "level_set_optimization_results.xdmf", "w")
+        xdmf = io.XDMFFile(
+            self.msh.comm, 
+            os.path.join(self.result_dir, "level_set_optimization_results.xdmf"), 
+            "w"
+        )
         xdmf.write_mesh(self.msh)
+        
+        self.history = {
+            "iter": [],
+            "volume": [],
+            "energy": [],
+            "gamma": []
+        }
+        self.log_file = open(os.path.join(self.result_dir, "convergence.csv"), "w", newline="")
+        self.logger = csv.writer(self.log_file)
+        self.logger.writerow(["iter", "volume_fraction", "strain_energy", "gamma"])
+                
         for iter in range(cfg.max_iterations):
             # 1. Compute structural displacement
             u = self.compute_structural_displacement(phi)
@@ -291,23 +318,23 @@ class LevelSetOptimProblem(ABC):
             V_max = np.max(np.abs(V_n.x.array))
             
             # 4. compute dt by CFL condition 
-            dt = self.h_min /(1.0 * V_max + 1e-8)
+            dt = self.h_min /(1.0 * V_max + 1e-8) * cfg.velocity_factor
             
             # 5. Update level set function
             phi_new = update_level_set(
-                phi, V_n, w=0.0, g=None, fixed_dofs=self.fixed_dofs, dt=dt
+                phi, V_n, w=0.0, g=None, fixed_dofs=self._fixed_dofs, dt=dt
             )
             phi_new, _ = reinitialize_level_set(phi_new, nsteps=200, verbose=False)
             phi.x.array[:] = phi_new.x.array[:] 
             
             # 6. Check convergence
-            Gamma = self._check_convergence(self.phi, self.Delta, V_n)
+            Gamma = self._check_convergence(self.phi, self._Delta, V_n)
             self.post_processing(xdmf, progress_bar, self.phi, u, iter, Gamma)    
             if Gamma < cfg.tol:
                 print("Convergence achieved.")
                 break
         xdmf.close()
-    
+        
     @use_material_params
     def post_processing(self, 
                         xdmf, 
@@ -346,15 +373,60 @@ class LevelSetOptimProblem(ABC):
                 self.plot_results(phi, u, iter)
         """
         # Example: Save level set function and displacement to XDMF files
-        
         phi.name = "level_set"
         u.name = "displacement"
         xdmf.write_function(phi, iter)
         xdmf.write_function(u, iter)
-        
-        volume_frac = volume_fraction(self.msh, self.phi)
-        strain_energy = assemble_scalar(fem.form(effective_strain_energy(self.mat.mu, self.mat.lmbda, phi, u, u)))
-        progress_bar.set_postfix({"Volume Fraction": f"{volume_frac:.4f}", "Strain Energy": f"{strain_energy:.4e}", "Gamma": f"{gamma:.4e}"})
+
+        volume_frac = volume_fraction(self.msh, phi)
+        strain_energy = assemble_scalar(
+            fem.form(effective_strain_energy(self.mat.mu, self.mat.lmbda, phi, u, u))
+        )
+
+        # ---- store history ----
+        self.history["iter"].append(iter)
+        self.history["volume"].append(volume_frac)
+        self.history["energy"].append(strain_energy)
+        self.history["gamma"].append(gamma)
+
+        # ---- write CSV log ----
+        self.logger.writerow([iter, volume_frac, strain_energy, gamma])
+        self.log_file.flush()
+
+        # ---- save PNG snapshot every N steps ----
+        if iter % self.config.save_frequency == 0:
+            topology, cell_types, geometry = plot.vtk_mesh(self.msh)
+            grid = pv.UnstructuredGrid(topology, cell_types, geometry) 
+            grid["phi"] = phi.x.array.real
+            
+            plotter = pv.Plotter(off_screen=True)
+            plotter.add_mesh(grid.contour([0.0]), color="white")
+            plotter.view_xy()
+            plotter.set_background("black")
+            plotter.screenshot(os.path.join(self.result_dir, f"iter_{iter:04d}.png"))
+            plotter.close()
+
+        # ---- update live plot of convergence ----
+        if iter > 0 and iter % self.config.save_frequency == 0:
+            plt.figure(figsize=(8, 4))
+            plt.subplot(1, 2, 1)
+            plt.plot(self.history["iter"], self.history["volume"], label="Volume")
+            plt.axhline(self.config.target_volume, ls="--")
+            plt.xlabel("Iteration"); plt.ylabel("Volume fraction")
+
+            plt.subplot(1, 2, 2)
+            plt.plot(self.history["iter"], self.history["energy"], label="Energy")
+            plt.xlabel("Iteration"); plt.ylabel("Strain energy")
+
+            plt.tight_layout()
+            plt.savefig(os.path.join(self.result_dir, "convergence.png"))
+            plt.close()
+
+        progress_bar.set_postfix({
+            "Volume": f"{volume_frac:.4f}",
+            "Energy": f"{strain_energy:.4e}",
+            "Gamma": f"{gamma:.2e}"
+        })
         progress_bar.update(1)
         
     @staticmethod
@@ -410,7 +482,7 @@ def update_level_set(
         g = fem.Function(V)
         g.x.array[:] = 0.0
     
-    expr_update = phi0 + dt * (V_n * grad_phi_nom - w * g)
+    expr_update = phi0 + dt * (V_n * grad_phi_nom + w * g)
     phi_new.interpolate(fem.Expression(expr_update, V.element.interpolation_points()))
     return phi_new
 

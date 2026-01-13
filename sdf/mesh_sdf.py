@@ -6,6 +6,9 @@ import time
 import mesh_to_sdf
 import gmsh
 
+"""
+IO module, loading mesh from gmsh file and computing SDF.
+"""
 
 def load_mesh_from_file(mesh_file: str) -> tuple[trimesh.Trimesh, dict]:
     """
@@ -96,15 +99,18 @@ def get_mesh_samples(mesh: trimesh.Trimesh, resolution: int = 32, points_padding
     """
     min_xyz, max_xyz = get_mesh_bounds(mesh, mesh_padding)
     
-    xs = np.linspace(min_xyz[0], max_xyz[0], resolution + 2 * points_padding)
-    ys = np.linspace(min_xyz[1], max_xyz[1], resolution + 2 * points_padding)
-    zs = np.linspace(min_xyz[2], max_xyz[2], resolution + 2 * points_padding)
+    if isinstance(resolution, int):
+        resolution = tuple([resolution] * 3)
+    assert len(resolution) == 3, "Resolution must be an int or a tuple of three ints."
+    xs = np.linspace(min_xyz[0], max_xyz[0], resolution[0] + 2 * points_padding)
+    ys = np.linspace(min_xyz[1], max_xyz[1], resolution[1] + 2 * points_padding)
+    zs = np.linspace(min_xyz[2], max_xyz[2], resolution[2] + 2 * points_padding)
     grid_x, grid_y, grid_z = np.meshgrid(xs, ys, zs, indexing='ij')
     query_points = np.vstack([grid_x.ravel(), grid_y.ravel(), grid_z.ravel()]).T  # (N,3)
     return query_points
 
 
-def compute_sdf_by_mesh(mesh: trimesh.Trimesh,
+def sdf_grid_from_mesh(mesh: trimesh.Trimesh,
                        resolution: int = 32,
                        padding: float = 0.01) -> tuple[np.array, dict]:
     """

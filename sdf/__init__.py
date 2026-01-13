@@ -12,5 +12,11 @@ from.comm3d import (
 )
 from .msc import (
     dig_holes_2d, 
-    dig_holes_3d
+    dig_holes_3d, 
+    place_holes_grid,
+    place_holes_spacing,
+)
+from .mesh_sdf import (
+    load_mesh_from_file,
+    sdf_grid_from_mesh,
 )
