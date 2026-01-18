@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt
 
 from cellgen.material import MaterialProperty
 from cellgen.mechanics import (
-    strain, stress, effective_stress, effective_strain_energy
+    strain, effective_stress, effective_strain_energy
 )
 from cellgen.plot.save_files import save_expr_to_file, save_function_to_file
 from cellgen.utils import (

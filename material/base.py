@@ -39,10 +39,7 @@ class MaterialProperty:
     @property
     def elasticity_tensor_viogt(self) -> np.ndarray:
         """Compute the elasticity tensor for isotropic materials."""
-        elastic_props = self.get_elastic_properties()
-        mu = elastic_props["mu"]
-        lmbda = elastic_props["lmbda"]
-
+        mu, lmbda = self.mu, self.lmbda
         C11 = lmbda + 2 * mu
         C12 = lmbda
         C44 = mu
@@ -60,8 +57,7 @@ class MaterialProperty:
     def elasticity_tensor_c4(self) -> np.ndarray:
         """Compute the elasticity tensor in C44 notation for isotropic materials."""
         elastic_props = self.get_elastic_properties()
-        mu = elastic_props["mu"]
-        lmbda = elastic_props["lmbda"]
+        mu, lmbda = elastic_props["mu"], elastic_props["lmbda"]
 
         C11 = lmbda + 2 * mu
         C12 = lmbda
@@ -92,12 +88,13 @@ class MaterialProperty:
     
     @property
     def stiffness_matrix(self) -> np.ndarray:
-        """
+        r"""
         K_e = \int_{\Omega_{e}}  B^{T} C B d \Omega = \lambda \int_{\Omega_{e}}  B^{T} (I\otimes I) B d \Omega  + 2 \mu  \int B^{T} I_{s} B d \Omega 
         
         where B is the strain-displacement matrix and C is the elasticity tensor.
         """
-
+        return None
+    
     def _compute_consistent_set(self):
         if self.E is not None and self.nu is not None:
             return self._from_E_nu(self.E, self.nu)
