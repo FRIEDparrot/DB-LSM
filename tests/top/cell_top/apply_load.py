@@ -124,7 +124,7 @@ def apply_compression_simulation(
     epsilon_v = mech.strain(v)
     
     # Correct bilinear form using stress-strain relationship
-    sigma_u = mech.stress(mu, lmbda, u)
+    sigma_u = mech.stress_u(mu, lmbda, u)
     a = ufl.inner(sigma_u, epsilon_v) * ufl.dx
     
     # Create measure for top face
@@ -150,7 +150,7 @@ def apply_compression_simulation(
     W_stress = fem.functionspace(msh, ("CG", 1))  # use CG, 1 for scalar fields 
     
     # Compute von Mises stress
-    sigma = mech.stress(mu, lmbda, uh)
+    sigma = mech.stress_u(mu, lmbda, uh)
     sigma_vm_expr = mech.mises_stress(sigma)
     
     sigma_vm = fem.Function(W_stress, name="von_Mises_stress")

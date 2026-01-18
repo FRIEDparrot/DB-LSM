@@ -1,7 +1,7 @@
 from dolfinx import mesh, fem, io
 from cellgen.plot.save_files import save_function_to_file
 from cellgen.utils.util_functions import dirac_delta_cp, heaviside_cubic
-from cellgen.mechanics import strain, stress
+from cellgen.mechanics import strain, stress_u
 from cellgen.material import MaterialProperty
 from cellgen.utils.level_set_helper import reinitialize_level_set
 import ufl
@@ -101,7 +101,7 @@ def construct_fem_system(u, v, phi):
         a(u, v , phi) = L(v, phi) 
         \sigma (u) : \epsilon(v) * H(\Phi(x)) d\Omega = \int_{\Omega} f \cdot v d\Omega + \int_{\Gamma_N} t \cdot v * ds
     """
-    sigma_u = stress(mu, lmbda, u)
+    sigma_u = stress_u(lmbda, mu, u)
     epsilon_v = strain(v)
     
     # a should have no 0.5 coefficient, this is very essential !!!  
@@ -126,7 +126,7 @@ def construct_fem_by_delta(u, v, phi):
     where t is extended from the boundary into a volumetric field.
     """
     epsilon_v = strain(v)
-    sigma_u = stress(mu, lmbda, u)
+    sigma_u = stress_u(mu, lmbda, u)
     a = ufl.inner(sigma_u, epsilon_v) * heaviside_cubic(phi, Delta) * ufl.dx  
     grad_phi = ufl.grad(phi)
     norm_grad_phi = ufl.sqrt(ufl.dot(grad_phi, grad_phi) + 1e-12) 

@@ -9,7 +9,7 @@ from cellgen.core.level_set_example import (
     spread_velocity,
 )
 from cellgen.mechanics import (
-    mises_stress, strain_energy, strain, stress
+    mises_stress, strain_energy, strain, stress_u
 )
 import basix
 import numpy as np

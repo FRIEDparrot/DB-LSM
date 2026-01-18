@@ -17,7 +17,7 @@ from typing import List, Any, Tuple
 
 from cellgen.materials.material import MaterialProperty
 from cellgen.mechanics import (
-    mises_stress, strain, strain_energy, stress, effective_stress
+    mises_stress, strain, strain_energy, stress_u, effective_stress
 )
 from cellgen.plot.save_files import save_expr_to_file, save_function_to_file
 from cellgen.utils.level_set_helper import reinitialize_level_set

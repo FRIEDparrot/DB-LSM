@@ -1,7 +1,7 @@
 from .material import MaterialProperty
 from .mechanics import (
     strain, 
-    stress,
+    stress_u,
     strain_energy_density,
     strain_energy,
     deviatoric_stress,

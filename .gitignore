@@ -1,6 +1,10 @@
 microgen
 pyadjoint-2025.10.1
 fenitop-main
+Irksome
+firedrake-ts
+firedrake-examples
+letop
 
 **/*.pyc
 **/*.vtu
