@@ -66,15 +66,7 @@ class LatticeGenerator:
              ) + t[2]
         F_stack = np.stack([F1, F2, F3], axis=0)
         F = np.tensordot(np.array(alpha), F_stack, axes=([0], [0]))
-
-        # # Trigonometric surface
-        # F4 = (np.sin(X) * np.sin(Y) * np.sin(Z) +
-        #       np.sin(X) * np.cos(Y) * np.cos(Z) +
-        #       np.cos(X) * np.sin(Y) * np.cos(Z) +
-        #       np.cos(X) * np.cos(Y) * np.sin(Z)) + t[3]
-        #
-        # # Gyroid
-        # 
+        
         return F, (x, y, z)
 
     def generateTRUSS(self, num_types=None, diameters=None, seed=None):

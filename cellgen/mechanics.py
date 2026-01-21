@@ -5,7 +5,7 @@ from ufl import (
 import ufl
 import dolfinx as dfx
 from dolfinx import fem
-from cellgen.utils.util_functions import heaviside
+from cellgen.utils.integrate_functions import heaviside
 
 # =============== BASIC  FUNCTIONS ===================== 
 # basic mechanics functions for linear elasticity 

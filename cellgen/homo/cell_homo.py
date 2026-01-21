@@ -9,12 +9,13 @@ from cellgen.material import MaterialProperty
 from cellgen.mechanics import strain, stress_u, stress_e, unit_strain_tensors
 from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
 from cellgen.homo.homo_visual_toolkit import HomogenizationVisualizer
+from cellgen.utils.domain import Domain
 import os
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 class CellHomogenization:
-    def __init__(self, filename, E, nu, dim=3):
+    def __init__(self, filename, E, nu, loc:Domain=None, dim=3):
         """
         Reading .msh file and making homogenization of cells
         """
@@ -23,17 +24,21 @@ class CellHomogenization:
         mat = MaterialProperty(E=E, nu=nu)
         self.dim = dim
         self.lmbda, self.mu = mat.lmbda, mat.mu
-        self.C_voigt = mat.elasticity_tensor_viogt 
         
         msh, _, _ = gmshio.read_from_msh(filename, MPI.COMM_WORLD, gdim=3)
-        self.domain = msh
-        self.vx = 1.0
-        self.vy = 1.0
-        self.vz = 1.0
+        self.msh = msh
+        
+        if loc is None:
+            if dim == 3:
+                loc = Domain([0., 0., 0., 1., 1., 1.], dim=3)
+            elif dim == 2:
+                loc = Domain([0., 0., 1., 1.], dim=2)
+        self.vx, self.vy, self.vz = loc.dx, loc.dy, loc.dz
         self.vol = self.vx * self.vy * self.vz  # Volume of the domain
         
         # define the function space 
-        self.V = functionspace(self.domain, ("CG", 2, (self.dim,)))  
+        self.V = functionspace(self.msh, ("CG", 2, (self.dim,)))  
+        self.loc = loc 
         
     @staticmethod
     def _periodic_indicator(x, direction=0, master=0.0, slave=1.0):
@@ -74,13 +79,12 @@ class CellHomogenization:
         mpc.finalize()  # finalize creation of MPC constraints
         return mpc
 
-    @staticmethod
-    def close_to_center(x):
+    def close_to_center(self, x):
         """
         :param x:
         :return:
         """
-        return np.all(np.isclose(x, 0.5, atol=1e-6),  axis=0)
+        return np.all(np.isclose(x, self.loc.center, atol=1e-6),  axis=0)
 
     def solve_homogenization(self):
         r"""
@@ -107,11 +111,11 @@ class CellHomogenization:
         # solve the homogenization problem for each directional load case 
         for i in range(l) :
             # get the unit strain tensor eps0_ij
-            eps0 = fem.Constant(self.domain, eps0_group[i]) # 3x3 strain tensor
+            eps0 = fem.Constant(self.msh, eps0_group[i]) # 3x3 strain tensor
             eps = strain(uh)
             # Define variational problem
-            a = ufl.inner(stress_e(self.lmbda, self.mu, eps), strain(v)) * ufl.dx(self.domain)
-            L = ufl.inner(stress_e(self.lmbda, self.mu, eps0), strain(v)) * ufl.dx(self.domain)
+            a = ufl.inner(stress_e(self.lmbda, self.mu, eps), strain(v)) * ufl.dx(self.msh)
+            L = ufl.inner(stress_e(self.lmbda, self.mu, eps0), strain(v)) * ufl.dx(self.msh)
             
             # Dirichlet boundary condition at center point
             dofs = dfx.fem.locate_dofs_geometrical(V, marker=self.close_to_center)
@@ -128,10 +132,10 @@ class CellHomogenization:
         # do integration over the domain to get the effective stiffness tensor
         C_H = np.zeros((l, l))  # effective stiffness tensor in voigt notation 
         for I in range(l):
-            eps0_I = fem.Constant(self.domain, eps0_group[I])  # strain tensor
+            eps0_I = fem.Constant(self.msh, eps0_group[I])  # strain tensor
             u_I =  u_solu[I]
             for J in range(I, l):
-                eps0_J = fem.Constant(self.domain, eps0_group[J])  # strain tensor
+                eps0_J = fem.Constant(self.msh, eps0_group[J])  # strain tensor
                 u_J = u_solu[J]  # u^{ij} (x,y,z) and u^{kl} (x,y,z)
 
                 # calculate the strain tensor field over the domain (3x3 tensor field) 
@@ -139,26 +143,8 @@ class CellHomogenization:
                 eps_J = strain(u_J) - eps0_J   # kl,  J is voigt notation of load case
                 sig_I = stress_e(self.lmbda, self.mu, eps_I) # stress field corresponding to eps_I 
                  
-                integral = 1.0 * ufl.inner(sig_I, eps_J) * ufl.dx(self.domain)
+                integral = 1.0 * ufl.inner(sig_I, eps_J) * ufl.dx(self.msh)
                 C_H[I, J] = dfx.fem.assemble_scalar(dfx.fem.form(integral)) / self.vol
                 C_H[J, I] = C_H[I, J]  # Symmetric matrix
         return C_H
-
-def main():
-    import os  
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    # only use cube cell for test
-    filename  = "./star_cube.msh"
-    E = 200e9 # Young's modulus in Pa
-    nu = 0.3  # Poisson's ratio
-    homo = CellHomogenization(filename, E, nu)
-    print("begin solving homogenization")
-    C_H = homo.solve_homogenization()
-    print(C_H)  # Effective stiffness tensor (in GPa)
-    
-    visualizer = HomogenizationVisualizer(C_H)
-    visualizer.plot_directional_young_modulus_3d(resolution=100)
-
-if __name__ == "__main__":
-    main()
 

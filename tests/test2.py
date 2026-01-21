@@ -21,7 +21,7 @@ from cellgen.mechanics import (
 )
 from cellgen.plot.save_files import save_expr_to_file, save_function_to_file
 from cellgen.utils.level_set_helper import reinitialize_level_set
-from cellgen.utils.util_functions import (
+from cellgen.utils.integrate_functions import (
     heaviside_cubic, 
     dirac_delta_cp,
 )

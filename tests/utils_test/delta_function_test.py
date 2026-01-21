@@ -1,4 +1,4 @@
-from cellgen.utils.util_functions import (
+from cellgen.utils.integrate_functions import (
     dirac_delta, 
     heaviside,
     heaviside_cubic,

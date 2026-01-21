@@ -14,7 +14,7 @@ from dolfinx.fem.petsc import LinearProblem
 from typing import List, Any
 from mpi4py import MPI
 from petsc4py import PETSc
-from cellgen.utils.util_functions import dirac_delta
+from cellgen.utils.integrate_functions import dirac_delta
 import numpy as np
 
 # Change to script directory for output

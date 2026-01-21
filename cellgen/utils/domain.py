@@ -4,7 +4,7 @@ class Domain:
     """
     A class to represent and manage 2D or 3D spatial domains.
     
-    Define a Cube-shaped domain at the 3D space
+    Define a Cube-shaped / Rectangle-shaped domain at the space
     
     Create a Domain from various input formats:
         - Domain() -> default (-1, -1, -1, 1, 1, 1)
