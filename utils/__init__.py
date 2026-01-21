@@ -1,6 +1,6 @@
 from .domain import Domain, transform_domain_points
 from .gmsh_helper import build_affine_mat
-from .util_functions import (
+from .integrate_functions import (
     heaviside,
     heaviside_smooth,
     heaviside_cubic,

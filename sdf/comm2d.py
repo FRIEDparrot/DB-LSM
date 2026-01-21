@@ -1,7 +1,22 @@
 from abc import ABC, abstractmethod
 import numpy as np
 
-def rectangle_cornor(x, corner: np.ndarray, size: np.ndarray):
+"""
+example code for visualization:
+n = 20
+L = 10.0
+x = np.linspace(-L, L, n)
+y = np.linspace(-L, L, n)
+X, Y = np.meshgrid(x, y) 
+
+coords = np.stack([X.flatten(), Y.flatten()], axis=-1)
+# Base SDFs (intentionally non-overlapping initially)
+sdf1 = circle(coords, center=(0.0, 0.0), radius=3.0).reshape(n, n) 
+plt.imshow(sdf1)
+plt.show() 
+"""
+
+def rectangle_cornor(x, corner: np.ndarray=[0.0, 0.0], size: np.ndarray=[1.0, 1.0]):
     r"""
     Signed Euclidean distance function for the rectangle
     """
@@ -10,7 +25,7 @@ def rectangle_cornor(x, corner: np.ndarray, size: np.ndarray):
     center = corner + size / 2
     return rectangle_center(x, center=center, size=size)
     
-def rectangle_center(x, center: np.ndarray, size: np.ndarray):
+def rectangle_center(x, center: np.ndarray=[0.0, 0.0], size: np.ndarray=[1.0, 1.0]):
     r"""
     Signed Euclidean distance function for the rectangle
     Negative inside, positive outside.
@@ -32,7 +47,7 @@ def rectangle_center(x, center: np.ndarray, size: np.ndarray):
     
     return outside + inside
 
-def circle(x, center, radius):
+def circle(x, center=(0.0, 0.0), radius=1.0):
     r"""
     Signed distance to a circle (negative inside).
     """

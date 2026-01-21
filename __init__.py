@@ -9,7 +9,7 @@ from .mechanics import (
     mises_strain,
     effective_stress,
 )
-from .utils.util_functions import (
+from .utils.integrate_functions import (
     heaviside,
     heaviside_cubic,
     dirac_delta,

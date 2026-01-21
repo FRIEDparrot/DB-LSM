@@ -1,5 +1,5 @@
 from dolfinx import fem, mesh
-from cellgen.utils.util_functions import heaviside
+from cellgen.utils.integrate_functions import heaviside
 import ufl
 import numpy as np
 
