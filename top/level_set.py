@@ -18,15 +18,14 @@ import pyvista as pv
 import csv
 import matplotlib.pyplot as plt
 
-
 from cellgen.material import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_stress, effective_strain_energy
 )
+from cellgen.sdf import reinitialize_level_set
 from cellgen.plot.save_files import save_expr_to_file, save_function_to_file
 from cellgen.utils import (
     dirac_delta_cp,
-    reinitialize_level_set,
     volume_fraction,
     min_mesh_size,
 )
@@ -248,7 +247,7 @@ class LevelSetOptimProblem(ABC):
         lmbda_lsm = lmbda_lsm + cfg.volume_penalty * (vol_frac - cfg.target_volume)
         
         if vol_frac < cfg.target_volume:
-            lmbda_lsm = 0.0
+            lmbda_lsm = 0.0 # ufl.max_value(lmbda_lsm, 0.0)
         
         a = ufl.inner(mu_lsm ** 2 * V_n, psi) * ufl.dx
         L = - ufl.inner((beta + lmbda_lsm) * dirac_delta_cp(phi, self._Delta), psi) * ufl.dx
@@ -285,10 +284,10 @@ class LevelSetOptimProblem(ABC):
         """
         cfg = self.config
         self._initlialize_solver()
-        progress_bar = tqdm(total=cfg.max_iterations, desc="Level Set Optimization")
+        progress_bar = tqdm(total=cfg.max_iterations, desc="LS iteration:")
         
-        # construct phi from self.phi
-        phi, _ = reinitialize_level_set(self.phi, nsteps=200, verbose=False) 
+        # construct phi from self.phi (self.phi is only used for initialization)
+        phi = reinitialize_level_set(self.phi) 
         xdmf = io.XDMFFile(
             self.msh.comm, 
             os.path.join(self.result_dir, "level_set_optimization_results.xdmf"), 
@@ -324,12 +323,12 @@ class LevelSetOptimProblem(ABC):
             phi_new = update_level_set(
                 phi, V_n, w=0.0, g=None, fixed_dofs=self._fixed_dofs, dt=dt
             )
-            phi_new, _ = reinitialize_level_set(phi_new, nsteps=200, verbose=False)
-            phi.x.array[:] = phi_new.x.array[:] 
+            phi_reinit = reinitialize_level_set(phi_new)
+            phi.x.array[:] = phi_reinit.x.array[:]
             
             # 6. Check convergence
-            Gamma = self._check_convergence(self.phi, self._Delta, V_n)
-            self.post_processing(xdmf, progress_bar, self.phi, u, iter, Gamma)    
+            Gamma = self._check_convergence(phi, self._Delta, V_n)
+            self.post_processing(xdmf, progress_bar, phi, u, iter, Gamma)    
             if Gamma < cfg.tol:
                 print("Convergence achieved.")
                 break

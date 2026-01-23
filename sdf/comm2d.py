@@ -66,3 +66,4 @@ def square_center(x, center, edge: float):
     """
     size = np.asarray([edge, edge])
     return rectangle_center(x, center=center, size=size)
+

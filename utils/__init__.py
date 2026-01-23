@@ -9,11 +9,7 @@ from .integrate_functions import (
     dirac_delta_cp,
     dirac_delta_cubic,
     dirac_delta_gaussian,
-)
-from .level_set_helper import (
-    reinitialize_level_set, 
-    reinitialize_sdf,
-    reinitialize_phi,
+    smoothed_sign_function,
 )
 from .ufl_functions import (
     volume_fraction,

@@ -3,7 +3,7 @@ from cellgen.plot.save_files import save_function_to_file
 from cellgen.utils.integrate_functions import dirac_delta_cp, heaviside_cubic
 from cellgen.mechanics import strain, stress_u
 from cellgen.material import MaterialProperty
-from cellgen.utils.level_set_helper import reinitialize_level_set
+from cellgen.sdf import reinitialize_level_set
 import ufl
 import numpy as np 
 from mpi4py import MPI
@@ -11,7 +11,7 @@ from typing import List, Any
 from dolfinx.fem.petsc import LinearProblem
 import os 
 
-"""
+r"""
 This file solutes simple cantile beam under traction load in face case 
     in different variation forms. 
     
@@ -39,8 +39,8 @@ elx, ely = 200, 80  # Increase mesh resolution for better delta function approxi
 # Create mesh
 msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])
 
-V0 = fem.functionspace(msh, ("CG", 2))
-V1 = fem.functionspace(msh, ("CG", 2, (msh.topology.dim,)))
+V0 = fem.functionspace(msh, ("CG", 1))
+V1 = fem.functionspace(msh, ("CG", 1, (msh.topology.dim,)))
 
 # Add CG1 function space for output
 V1_output = fem.functionspace(msh, ("CG", 1, (msh.topology.dim,)))
@@ -155,7 +155,7 @@ print(f"  Max: {np.max(grad_phi_norm.x.array):.6f}")
 print(f"  Mean: {np.mean(grad_phi_norm.x.array):.6f}") 
 
 
-phi, _ = reinitialize_level_set(phi, nsteps=200, verbose=False)  # More reinit steps for better SDF
+phi = reinitialize_level_set(phi)  # More reinit steps for better SDF
 a, L = construct_fem_system(u, v, phi)
 problem = LinearProblem(a, L, bcs=bcs, petsc_options={"pc_type": "lu"})
 u_sol = problem.solve()
