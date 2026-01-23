@@ -199,5 +199,12 @@ def dirac_delta_cm(x: fem.Function, Delta: float):
         (3.0 / (2.0 * Delta)) * (1.0 - x**2 / Delta**2)
     )
 
-
-
+def smoothed_sign_function(x: fem.Function, epsilon=1e-6):
+    """
+    Compute a smoothed sign function for the input array x.
+    
+    used for sdf re-initialize, given by https://doi.org/10.1006/jcph.1994.1155 
+    """
+    V = x.function_space
+    eps = fem.Constant(V, epsilon)
+    return x / ufl.sqrt(x**2 + eps**2)

@@ -41,7 +41,7 @@ Delta = 0.05   # depend on mesh size
 
 def left_bottom_cornor(x):
     xtol = Delta  # just set to mesh size
-    ytol = 0.1 * H  # load at range
+    ytol = 0.25 * H  # load at range
     return np.logical_and(np.isclose(x[0], 0.0, atol=xtol), np.isclose(x[1], 0.0, atol=ytol))
 
 def right_bottom_cornor(x):
@@ -54,7 +54,7 @@ def load_band(x):
     Since point load is complex and need to reconstruct the matrix, use band load instead
     """
     return np.logical_and(np.isclose(x[0], L / 2, atol=0.05*L), np.isclose(x[1], H, atol=Delta))
-
+    
 class MBBProblem(LevelSetOptimProblem):
     def __init__(self, 
                  msh:mesh.Mesh,
@@ -93,7 +93,7 @@ class MBBProblem(LevelSetOptimProblem):
         domain = Domain((0.15, 0.05, L-0.15, H-0.05), dim=2)
         
         # you may try different hole placement strategies here 
-        centers, radii = place_holes_spacing(domain, spacing=0.06, radius=0.025, margin=0.03) 
+        centers, radii = place_holes_spacing(domain, spacing=0.12, radius=0.015, margin=0.09) 
         sdf_array = dig_holes_2d(x, base_rect, centers, radii)
         sdf = fem.Function(self.V0)
         sdf.x.array[:] = sdf_array
@@ -171,11 +171,11 @@ class MBBProblem(LevelSetOptimProblem):
         
 def main():
     config = LevelSetConfig(
-        target_volume=0.4,
-        max_iterations=400,
+        target_volume=0.35,
+        max_iterations=250,
         mu_lsm=10.0,
-        velocity_factor=0.5,
-        volume_penalty=1000.0,
+        velocity_factor=0.25,
+        volume_penalty=100.0,
     )
     # 1mm mesh size
     msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0.0, 0.0], [L, H]], [100, 30])

@@ -1,0 +1,203 @@
+from re import M
+import ufl
+from mpi4py import MPI
+from cellgen.utils import smoothed_sign_function, min_mesh_size
+import warnings
+from dolfinx import fem, io, mesh
+from dolfinx.fem.petsc import LinearProblem
+import numpy as np 
+import skfmm 
+from scipy.interpolate import RegularGridInterpolator
+
+"""
+This file includes the SDF operation functions, including: 
+
+Fast marching sdf reinitialization 
+Sussman's sdf reinitialization 
+Helomoltz smoothing function 
+"""
+
+def dof_array_to_grid(func:fem.Function, dim=2):
+    """
+    convert the fem function in rectangle mesh to structured grid array
+    
+    Convert DOF array to structured grid using lexicographic sorting
+    
+    grid[i][j][k] corresponds to coordinate (x_coords[i], y_coords[j], z_coords[k])
+    """
+    V = func.function_space
+    msh = V.mesh 
+    x = msh.geometry.x 
+    
+    # Get unique coordinates (sorted) with rounding to avoid floating noise
+    dof_coords = V.tabulate_dof_coordinates()
+    coords_rounded = np.round(dof_coords, decimals=12)
+    x_coords = np.unique(coords_rounded[:, 0])
+    y_coords = np.unique(coords_rounded[:, 1])
+    z_coords = np.unique(coords_rounded[:, 2]) if dim == 3 else None
+    nx, ny = len(x_coords), len(y_coords) 
+    nz = len(z_coords) if dim == 3 else 1
+    
+    # Verify it's a structured grid
+    if (dim == 2 and len(x) != nx * ny) or (dim == 3 and len(x) != nx * ny * len(z_coords)):
+        raise ValueError(f"Mesh is not structured (only rectangle grid is supported): {len(x)} vertices != {nx}×{ny}")
+    
+    values = func.x.array
+    
+    if dim == 2:
+        grid = np.empty((nx, ny))
+        x_to_i = {v: i for i, v in enumerate(x_coords)}
+        y_to_j = {v: j for j, v in enumerate(y_coords)}
+        for coord, val in zip(coords_rounded, values):
+            i = x_to_i[coord[0]]
+            j = y_to_j[coord[1]]
+            grid[i, j] = val
+        return grid, x_coords, y_coords
+    else:
+        grid = np.empty((nx, ny, nz))
+        x_to_i = {v: i for i, v in enumerate(x_coords)}
+        y_to_j = {v: j for j, v in enumerate(y_coords)}
+        z_to_k = {v: k for k, v in enumerate(z_coords)}
+        for coord, val in zip(coords_rounded, values):
+            i = x_to_i[coord[0]]
+            j = y_to_j[coord[1]]
+            k = z_to_k[coord[2]]
+            grid[i, j, k] = val
+        return grid, x_coords, y_coords, z_coords
+
+def reinitialize_sdf(sdf0: fem.Function):
+    r"""
+    Reinitialize the signed distance function using the fast marching method  
+    
+    sdf is initialized on mesh.geometry.x 
+    
+    Must used only on regular grid or structured mesh. (rectangular mesh)
+    
+    returns: 
+        sdf_res: fem.Function, reinitialized signed distance function
+    """
+    V = sdf0.function_space
+    msh = V.mesh
+    dim = msh.topology.dim
+    
+    sdf_res = fem.Function(V)
+    dof_coords = V.tabulate_dof_coordinates()
+    if dim == 2:
+        grid, x_coords, y_coords = dof_array_to_grid(sdf0, dim=2)
+        dx = np.max(np.diff(x_coords))
+        dy = np.max(np.diff(y_coords))
+        sdf_grid = skfmm.distance(grid, dx=[dx,dy])    
+        interpolator = RegularGridInterpolator(
+            (x_coords, y_coords), sdf_grid, bounds_error=False, fill_value=None
+        )
+        sdf_values = interpolator(dof_coords[:, :2])
+    elif dim == 3:
+        grid, x_coords, y_coords, z_coords = dof_array_to_grid(sdf0, dim=3)
+        dx = np.min(np.diff(x_coords))
+        dy = np.min(np.diff(y_coords))
+        dz = np.min(np.diff(z_coords))
+        sdf_grid = skfmm.distance(grid, dx=[dx,dy,dz])
+        
+        # interpolate back to function
+        sdf_res = fem.Function(V)
+        interpolator = RegularGridInterpolator(
+            (x_coords, y_coords, z_coords), sdf_grid, bounds_error=False, fill_value=None
+        )
+        sdf_values = interpolator(dof_coords[:, :3])
+    sdf_res.x.array[:] = sdf_values
+    sdf_res.x.scatter_forward()
+    return sdf_res
+
+def reinitialize_level_set(
+    phi0:fem.Function
+    ):
+    r"""
+    Reinitialize the level-set function using the fast marching method
+    
+    Note: sdf function is \phi < 0 inside the cell, > 0 outside the cell.
+        so to re-initialize the sdf, we first negate the sdf function, 
+        re-initialize it, then negate it back. 
+    """
+    phi_neg = phi0.copy()
+    phi_neg.x.array[:] = -phi0.x.array[:]
+    phi_neg.x. scatter_forward()
+    
+    sdf = reinitialize_sdf(phi_neg)
+    phi_res = sdf.copy()
+    phi_res.x.array[:] = -sdf.x.array[:]
+    phi_res.x.scatter_forward()
+    return phi_res
+
+# def reinitialize_sdf_fast(
+#     phi0:fem.Function,
+#     tolerance=1.0e-3, 
+#     max_iterations=500, 
+#     verbose=False, 
+#     writefile=None):
+#     r"""
+#     Reinitialize the level-se function using Sussman's method
+#         given by https://doi.org/10.1006/jcph.1994.1155
+#     Note: the level-set function is \phi > 0 inside the cell, < 0 outside the cell.
+#         so to re-initialize the sdf, use 
+    
+#     make iteration by solving the variational problem
+#     """
+#     V0  = phi0.function_space
+#     msh = V0.mesh
+#     h_min = min_mesh_size(msh)
+    
+#     # smoothed sign function (should use better epsilon value)
+#     S = smoothed_sign_function(phi0, epsilon=1.5 * h_min) 
+#     dtau = 0.3 * h_min  # time step size  
+    
+#     phi = phi0.copy() # current sdf function
+#     if writefile is not None:
+#         xdmf = io.XDMFFile(MPI.COMM_WORLD, writefile, "w")
+#         xdmf.write_mesh(msh)
+#         xdmf.write_function(phi, 0.0)
+    
+#     # for DG0, grad is zero inside each element, so we use DG1 space to compute grad 
+#     grad_phi = ufl.grad(phi)
+#     norm_grad_phi = ufl.sqrt(ufl.dot(grad_phi, grad_phi) + 1e-6**2)  # add small number to avoid zero division
+    
+#     # use u as the solution for the next time step, sdf as the current sdf
+#     for iters in range(max_iterations):
+#         phi_old = phi.copy()
+#         phi.x.array[:] = phi_old.x.array[:] + dtau * S.x.array[:] * (1.0 - norm_grad_phi.x.array)
+#         phi.x.scatter_forward()
+        
+#         # compute the max change
+#         dev = max_deviation(phi)
+#         max_change = np.max(np.abs(phi.x.array - phi_old.x.array))
+#         if verbose:
+#             print(f"iteration: {iters}, max change: {max_change}, deviation: {dev}")
+                
+#         if writefile is not None:
+#             phi_res.interpolate(phi)
+#             xdmf.write_function(phi_res, (iters + 1) * dtau)
+        
+#         if max_change < tolerance:
+#             break
+#     if iters + 1 == max_iterations:
+#         print("Reinitialization did not converge within the maximum number of iterations. difference: {}".format(max_change))
+    
+#     phi_res = fem.Function(V0)
+#     phi_res.interpolate(phi) # map back to original function space  
+#     return phi_res
+
+def max_deviation(sdf: fem.Function):
+    """
+    return the max deviation of |grad(sdf)| from 1 
+    """
+    V = fem.functionspace(sdf.function_space.mesh, ("CG", 1))
+    sdf_ = fem.Function(V)
+    sdf_.interpolate(sdf)   # interpolate to CG space for gradient calculation 
+    sdf_grad = fem.Function(V)
+    
+    eps = fem.Constant(sdf.function_space.mesh, 1e-6)
+    grad_norm = ufl.sqrt(ufl.dot(ufl.grad(sdf_), ufl.grad(sdf_)) + eps**2)  # gradient on original sdf 
+    norm_grad_sdf = fem.Expression(grad_norm, V.element.interpolation_points()) 
+    
+    sdf_grad.interpolate(norm_grad_sdf)
+    dev = np.max(np.abs(sdf_grad.x.array - 1.0))
+    return dev

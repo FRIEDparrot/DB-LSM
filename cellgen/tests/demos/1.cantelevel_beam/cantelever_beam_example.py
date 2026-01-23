@@ -57,7 +57,7 @@ class CantilevelBeamProblem(LevelSetOptimProblem):
         fixed_bnd_dofs = fem.locate_dofs_geometrical(self.V1, fixed_end)
         fixed_bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0)), fixed_bnd_dofs, self.V1)
         self.fixed_bcs = [fixed_bc]
-    
+
     def create_sdf(self):
         holes_domain = Domain([cx-hx, cy-hy, cx+hx, cy+hy],  dim=2)
         centers, radii = place_holes_spacing(holes_domain, spacing=0.05, radius=0.01, margin=0.05)
@@ -109,7 +109,7 @@ def main():
     msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])    
     config = LevelSetConfig(
         target_volume=0.5,
-        max_iterations=150,
+        max_iterations=100,
         mu_lsm=10.0,
         velocity_factor=1.0,
     )
