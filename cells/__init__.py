@@ -1,4 +1,4 @@
-from .base_cell import BaseCell3D, CellSectionType
+from .base_cell import BaseCell, CellSectionType
 from .strut_cell import StrutCell 
 from .tpms_cell import TPMSCell
 
