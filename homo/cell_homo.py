@@ -9,13 +9,13 @@ from cellgen.material import MaterialProperty
 from cellgen.mechanics import strain, stress_u, stress_e, unit_strain_tensors
 from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
 from cellgen.homo.homo_visual_toolkit import HomogenizationVisualizer
-from cellgen.utils.domain import Domain
+from cellgen.utils.region import Region
 import os
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 class CellHomogenization:
-    def __init__(self, filename, E, nu, loc:Domain=None, dim=3):
+    def __init__(self, filename, E, nu, loc:Region=None, dim=3):
         """
         Reading .msh file and making homogenization of cells
         """
@@ -30,9 +30,9 @@ class CellHomogenization:
         
         if loc is None:
             if dim == 3:
-                loc = Domain([0., 0., 0., 1., 1., 1.], dim=3)
+                loc = Region([0., 0., 0., 1., 1., 1.], dim=3)
             elif dim == 2:
-                loc = Domain([0., 0., 1., 1.], dim=2)
+                loc = Region([0., 0., 1., 1.], dim=2)
         self.vx, self.vy, self.vz = loc.dx, loc.dy, loc.dz
         self.vol = self.vx * self.vy * self.vz  # Volume of the domain
         

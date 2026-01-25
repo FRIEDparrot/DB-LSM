@@ -1,11 +1,11 @@
 import numpy as np 
-from ..utils.domain import Domain
+from .region import Region
 
 """
 Convert a TPMS cell function to an SDF representation. 
 """
 
-def cell_func_to_sdf(cell_func, domain:Domain, resolution:int=64):
+def cell_func_to_sdf(cell_func, domain:Region, resolution:int=64):
     """
     Convert a TPMS cell function to an SDF representation.
 

@@ -12,7 +12,7 @@ from cellgen.material import StructuralSteel
 from cellgen.mechanics import strain, effective_stress, mises_stress
 from cellgen.sdf import load_mesh_from_file, dig_holes_2d, place_holes_spacing
 from cellgen.top import LevelSetConfig, LevelSetOptimProblem
-from cellgen.utils import Domain, dirac_delta_cp
+from cellgen.utils import Region, dirac_delta_cp
 from mpi4py import MPI
 import os 
 
@@ -97,7 +97,7 @@ class CellConnProblem2D(LevelSetOptimProblem):
         base_sdf = compute_sdf_from_samples(x, boundary_samples)
         gmsh.finalize()
         x_2d = x[:, :2]
-        hole_domain = Domain([-transition_region/2, 0, transition_region/2, 1], dim=2)
+        hole_domain = Region([-transition_region/2, 0, transition_region/2, 1], dim=2)
         centers, radii = place_holes_spacing(hole_domain, spacing=0.2, radius=0.02, margin=0.15)
         sdf_array = dig_holes_2d(x_2d, base_sdf, centers, radii) 
         

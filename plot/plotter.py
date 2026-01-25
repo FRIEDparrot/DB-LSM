@@ -1,6 +1,6 @@
 import pyvista as pv
 import numpy as np
-from cellgen.utils.domain import Domain
+from cellgen.utils.region import Region
 
 """
 Plotter for the implicit body and surface extraction using PyVista.
@@ -15,11 +15,11 @@ class ImplicitPlotter:
         :param domain: Domain object or tuple defining spatial bounds
         """
         if domain is None:
-            self.domain = Domain()
-        elif isinstance(domain, Domain):
+            self.domain = Region()
+        elif isinstance(domain, Region):
             self.domain = domain
         else:
-            self.domain = Domain(domain)
+            self.domain = Region(domain)
         self.resolution = resolution
 
     def create_grid(self):

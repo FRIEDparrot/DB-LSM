@@ -3,7 +3,7 @@ import numpy as np
 import gmsh
 from abc import ABC, abstractmethod
 from enum import Enum
-from ..utils import Domain
+from ..utils import Region
 from typing import Tuple
 
 class CellSectionType(Enum):
@@ -16,11 +16,11 @@ geo = gmsh.model.geo   # short write
 
 EPS = 1e-3
 
-class BaseCell(ABC):
+class BaseCell3D(ABC):
     """
     3D cell type definition 
     """
-    def __init__(self, domain: Domain):
+    def __init__(self, domain: Region):
         self.domain = domain
         gmsh.initialize()    # initialize gmsh
         gmsh.model.add("Cell")   # add a new model
