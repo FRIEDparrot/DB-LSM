@@ -10,7 +10,7 @@ dom1 = Region([0, 0, 0, 1, 1, 1])
 dom2  = Region([-1,-1, -1, 1, 1, 1])
 
 cell1 = StrutCell(dom1, points, grid, CellSectionType.CIRCLE, d)
-file_path, metadata = cell1.create(mesh_size=0.2, domain=dom2)
+file_path, metadata = cell1.create(mesh_size=0.2, region=dom2)
 print("generated cell mesh path :", file_path)
 
 

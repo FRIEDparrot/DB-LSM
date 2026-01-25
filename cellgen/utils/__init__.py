@@ -15,3 +15,4 @@ from .ufl_functions import (
     volume_fraction,
     min_mesh_size,
 )
+from .scale_mesh import scale_mesh, scale_mesh_to_unit, unit_scales

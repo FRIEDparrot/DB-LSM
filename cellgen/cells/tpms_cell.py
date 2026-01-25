@@ -27,7 +27,7 @@ class TPMSCell(BaseCell3D):
         domain = Region(
             [0, 0, 0, 2*np.pi, 2*np.pi, 2*np.pi]
         )
-        super().__init__(domain=domain)
+        super().__init__(region=domain)
         self.resolution = resolution
         self.F = F   # cell function 
         self.other_params = kwargs
@@ -53,7 +53,7 @@ class TPMSCell(BaseCell3D):
             (file_path, metadata): Mesh file and generation info
         """
         if domain is None: 
-            domain = self.domain
+            domain = self.region
         
         # Initialize gmsh
         gmsh.model.add("tpms")
@@ -78,9 +78,9 @@ class TPMSCell(BaseCell3D):
         node_coords = node_coords.reshape(-1, 3)
         
         # Map coordinates to function domain for evaluation
-        if domain != self.domain:
-            scale = (self.domain.cornors[1] - self.domain.cornors[0]) / (domain.cornors[1] - domain.cornors[0])
-            eval_coords = (node_coords - domain.cornors[0]) * scale + self.domain.cornors[0]
+        if domain != self.region:
+            scale = (self.region.cornors[1] - self.region.cornors[0]) / (domain.cornors[1] - domain.cornors[0])
+            eval_coords = (node_coords - domain.cornors[0]) * scale + self.region.cornors[0]
         else:
             eval_coords = node_coords
         
