@@ -3,12 +3,12 @@ from typing import Callable, Tuple
 import numpy as np
 
 from cellgen.utils import Region
-from cellgen.cells.base_cell import BaseCell3D
+from cellgen.cells.base_cell import BaseCell
 from pathlib import Path
 
 occ = gmsh.model.occ 
 
-class TPMSCell(BaseCell3D):
+class TPMSCell(BaseCell):
     def __init__(self,
                  F: Callable,
                  resolution=64,
@@ -24,10 +24,10 @@ class TPMSCell(BaseCell3D):
             resolution (int): Number of grid points per axis.
             **kwargs: Additional parameters for F.
         """
-        domain = Region(
+        region = Region(
             [0, 0, 0, 2*np.pi, 2*np.pi, 2*np.pi]
         )
-        super().__init__(region=domain)
+        super().__init__(region=region, gdim=region.dim)
         self.resolution = resolution
         self.F = F   # cell function 
         self.other_params = kwargs
@@ -52,6 +52,7 @@ class TPMSCell(BaseCell3D):
         Returns:
             (file_path, metadata): Mesh file and generation info
         """
+        self.initialize_gmsh()
         if domain is None: 
             domain = self.region
         
