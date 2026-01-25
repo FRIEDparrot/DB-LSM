@@ -1,14 +1,12 @@
-from ast import Call
-from matplotlib.pylab import spacing
 import numpy as np
 import gmsh
-from .base_cell import BaseCell3D, CellSectionType
-from ..utils.region import Region, transform_domain_points
-from ..utils.file_path import get_next_filename
-import os
-from typing import Tuple, Callable
+from typing import Tuple, Callable, List 
 from pathlib import Path 
 from skimage.measure import marching_cubes
+import os 
+
+from .base_cell import BaseCell3D, CellSectionType, check_valid_strut
+from ..utils.region import Region, transform_domain_points
 
 """
 Convert a strut-based or implicit cell definition to a volumetric mesh using gmsh.
@@ -19,54 +17,38 @@ NOTE : We can use microgen instead to
         generate the 3D cell as CAD format and make mesh now.
 """
 
-EPS = 1e-3 
-
 occ = gmsh.model.occ   # short write
 geo = gmsh.model.geo   # short write
 
 class StrutCell(BaseCell3D):
+    """
+    Class for generating 3D strut-based cell structures.
+    """
     def __init__(self,
-                 domain : Region,
+                 region : Region,
                  points : np.ndarray,
-                 grid: np.ndarray,
-                 section: CellSectionType = CellSectionType.CIRCLE,
-                 diameter: float = 0.2):
+                 grid: np.ndarray):
         """
         Initialize a StrutCell object.
-
+        
         Args:
-            domain (Domain): The spatial domain for the cell.
+            domain (Domain): The spatial define domain for the cell.
             points (np.ndarray): (n, 3) array of 3D points.
             grid (np.ndarray): (m, 2) array defining connections between points.
-            section (CellSectionType): Cross-section type of struts.
-            diameter (float): Diameter of the struts.
+            
         """
-        super().__init__(domain=domain) 
+        super().__init__(region=region) 
         
         self.n = len(points)
-        self.diameter = diameter
         self.points = points
         self.grid = grid
-        self.section = section
-        self._check_valid()
+        self.dim = self.region.dim
+        check_valid_strut(self.points, self.grid, dim=self.dim)
         
-    def _check_valid(self):
-        """
-        Perform basic validation on the grid and points.
-        Raises AssertionError if invalid.
-        """
-        assert self.diameter > 0, "diameter should be positive and less than 1"
-        assert self.points.ndim == 2 and self.points.shape[1] == 3, "points should be n x 3 array"
-        assert self.grid.ndim == 2 and self.grid.shape[1] == 2, "grid should be an array with each row containing two integers"
-        assert len(self.points) == len(np.unique(self.points, axis=0)), \
-            "some points are duplicated"
-        assert np.all(np.sort(np.unique(self.grid.reshape(-1))) == np.arange(self.n)), \
-            "Invalid grid, some points are floating or out of range"
-        assert len(np.unique(self.grid, axis=0)) == len(self.grid), \
-            "Invalid grid, some connections are duplicated"
-    
-    def create(self, 
-            domain: Region = None, 
+    def create(self,
+            region: Region,
+            diameters: float | List[float],
+            section: CellSectionType = CellSectionType.CIRCLE,
             mesh_size: float = None,
             file_name: str = None,
             add_vertex: bool = True,
@@ -79,35 +61,38 @@ class StrutCell(BaseCell3D):
             mesh_size (float, optional): Mesh size for gmsh. Defaults to r/2.
             file_name (str, optional): Output mesh filename. If None, auto-generated.
             add_vertex (bool, optional): Whether to add spheres at vertices.
-
+            section (CellSectionType): Cross-section type of struts.
+            diameter (float): Diameter of the struts. | List of diameters for each strut.
+        
         Returns:
             Tuple[str, dict]: (mesh file path, mesh metadata)
         """
-        if domain is None:
-            domain = self.domain
-        p0, p1 = domain.cornors
-        r = self.diameter / 2.0
+        if region is None:
+            region = self.region
+        p0, p1 = region.cornors
+        diameters = np.full(len(self.grid), diameters) if isinstance(diameters, (int, float)) else np.array(diameters)
+        assert len(diameters) == len(self.grid), "diameters length should match grid length"
         
         object_volumes = []  # list of (3, tag) to record the volume tags
         if mesh_size is None:
-            mesh_size = r / 2.0 
+            mesh_size = min(diameters) / 2.0 
         
         # transform the points into a new domain
-        points = transform_domain_points(self.points, self.domain, domain)
+        points = transform_domain_points(self.points, self.region, region)
         # create main struct of the cell
         for i,j in self.grid :
-            if self.section == CellSectionType.CIRCLE:
+            if section == CellSectionType.CIRCLE:
                 start = points[i].astype(float)
                 vec   = (points[j] - points[i]).astype(float)
-                cyl_tag = occ.addCylinder(*start, *vec, r=r)
+                cyl_tag = occ.addCylinder(*start, *vec, r=diameters[i]/2)
                 object_volumes.append((3, cyl_tag))
-            elif self.section == CellSectionType.SQUARE:
+            elif section == CellSectionType.SQUARE:
                 raise NotImplementedError
-            elif self.section == CellSectionType.CUSTOM:
+            elif section == CellSectionType.CUSTOM:
                 raise NotImplementedError
         
         if add_vertex :
-            vertex_diameter = self.diameter
+            vertex_diameter = max(diameters)
             vertices_tag = [occ.addSphere(*p, vertex_diameter/2) for p in points]
         
             for v_tag in vertices_tag:
@@ -128,15 +113,10 @@ class StrutCell(BaseCell3D):
         
         occ.removeAllDuplicates()  # remove duplicates
         occ.synchronize()
-        
-        # ---- generate mesh for the file ---- 
-        
-        save_base_dir = Path(__file__).parent / "data" / "strut_cells"
-        if file_name is None:
-            file_name = get_next_filename(save_base_dir, "cell", ext=".step")
-        file_path = str(save_base_dir / file_name)
-        
+                
         tags = [dimTag[1] for dimTag in vol_res]
-        metadata = self._generate_mesh(tags, domain, file_path=file_path, mesh_size=mesh_size, enforce_periodic=True)
-        
+        if file_name is None:
+            file_name = f"strut_cell_{region.size[0]:.3f}_{region.size[1]:.3f}_{region.size[2]:.3f}.msh"
+        metadata = self._generate_mesh(tags, region, file_path=file_name, mesh_size=mesh_size, enforce_periodic=True)
+        file_path = os.path.abspath(file_name)
         return file_path, metadata

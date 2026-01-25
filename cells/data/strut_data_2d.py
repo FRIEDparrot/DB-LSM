@@ -21,3 +21,25 @@ def get_cell_strut_data(t=1/3):
         [mp[1], mp[1]],
         [mp[0], mp[1]],
     ])
+    
+    conns = np.array([
+        [0, 8],
+        [1, 9],
+        [2, 9],
+        [3, 10],
+        [4, 10],
+        [5, 11],
+        [6, 11],
+        [7, 8],
+        [8, 9],
+        [9, 10],
+        [10, 11],
+        [11, 8],
+    ])
+    
+    return points, conns
+
+if __name__ == "__main__":
+    pts, conns = get_cell_strut_data(t=0.2)
+    print("Points:\n", pts)
+    print("Connections:\n", conns)

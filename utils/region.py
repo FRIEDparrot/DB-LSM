@@ -130,6 +130,14 @@ class Region:
                 (self.ymin + self.ymax) / 2,
                 (self.zmin + self.zmax) / 2)
     
+    def scale_by(self, scale: float):
+        """Scale the region by a factor around its center
+        
+        Args:
+            scale (float): scaling factor
+        """
+        self.bounds = tuple([b * scale for b in self.bounds])
+    
     def to_tuple(self) -> tuple:
         if self.dim == 2:
             return (self.xmin, self.ymin, self.xmax, self.ymax)

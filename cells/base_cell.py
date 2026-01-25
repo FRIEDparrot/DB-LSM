@@ -14,15 +14,23 @@ class CellSectionType(Enum):
 occ = gmsh.model.occ   # short write
 geo = gmsh.model.geo   # short write
 
-EPS = 1e-3
+EPS = 1e-6
 
+def check_valid_strut(points: np.ndarray, grid: np.ndarray, dim: int=2):
+    assert points.ndim == 2 and points.shape[1] == dim, "Points must be 2D coordinates"
+    assert grid.ndim == 2 and grid.shape[1] == 2, "Grid must be 2D indices"
+    assert np.all(np.sort(np.unique(grid.reshape(-1)))) == np.arange(len(points)), \
+        "Invalid grid, some points are floating or out of range"
+    assert len(np.unique(grid, axis=0)) == len(grid), \
+        "Invalid grid, some connections are duplicated"
+        
 class BaseCell3D(ABC):
     """
     3D cell type definition 
     """
-    def __init__(self, domain: Region):
-        self.domain = domain
-        gmsh.initialize()    # initialize gmsh
+    def __init__(self, region: Region):
+        self.region = region
+        gmsh.initialize()        # initialize gmsh
         gmsh.model.add("Cell")   # add a new model
         gmsh.option.setNumber("Geometry.Tolerance", EPS)
         gmsh.option.setNumber("Geometry.ToleranceBoolean", EPS)
@@ -79,21 +87,6 @@ class BaseCell3D(ABC):
             dtype=np.float64
         )
         return affine_mat.reshape(-1)
-
-    @abstractmethod
-    def create(self, 
-               domain=None,
-               mesh_size: float = None,
-               save_path: str = None, 
-               **kwargs) -> str:
-        """
-        Abstract method for children to implement geometry building.
-        Should return the mesh and volume tag of the cell.
-        
-        domain : the region to create cell (may create cell resized into different domain)
-        mesh_size : mesh size control 
-        """
-        raise NotImplementedError()
 
     def _generate_mesh(self, 
                       tags,

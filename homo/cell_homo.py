@@ -9,15 +9,26 @@ from cellgen.material import MaterialProperty
 from cellgen.mechanics import strain, stress_u, stress_e, unit_strain_tensors
 from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
 from cellgen.homo.homo_visual_toolkit import HomogenizationVisualizer
-from cellgen.utils.region import Region
+from cellgen.utils import Region, scale_mesh_to_unit, unit_scales
+import tqdm
 import os
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 class CellHomogenization:
-    def __init__(self, filename, E, nu, loc:Region=None, dim=3):
+    def __init__(self, 
+                 filename, 
+                 E, nu, 
+                 region:Region=None, dim=3, 
+                 unit_scale='mm'):
         """
         Reading .msh file and making homogenization of cells
+        
+        Args:
+            filename: 
+            
+            unit_scale: unit when we read from the mesh to calculate the homogenization.
+            
         """
         self.E = E
         self.nu = nu
@@ -25,20 +36,23 @@ class CellHomogenization:
         self.dim = dim
         self.lmbda, self.mu = mat.lmbda, mat.mu
         
-        msh, _, _ = gmshio.read_from_msh(filename, MPI.COMM_WORLD, gdim=3)
+        msh, _, _ = gmshio.read_from_msh(filename, MPI.COMM_WORLD, gdim=dim)
+        msh = scale_mesh_to_unit(msh, unit_scale)
         self.msh = msh
         
-        if loc is None:
+        if region is None:
             if dim == 3:
-                loc = Region([0., 0., 0., 1., 1., 1.], dim=3)
+                region = Region(np.array([0., 0., 0., 1., 1., 1.]), dim=3)
             elif dim == 2:
-                loc = Region([0., 0., 1., 1.], dim=2)
-        self.vx, self.vy, self.vz = loc.dx, loc.dy, loc.dz
+                region = Region(np.array([0., 0., 1., 1.]), dim=2)
+        region.scale_by(unit_scales[unit_scale])
+        self.loc = region
+        self.vx, self.vy, self.vz = region.dx, region.dy, region.dz
         self.vol = self.vx * self.vy * self.vz  # Volume of the domain
         
         # define the function space 
         self.V = functionspace(self.msh, ("CG", 2, (self.dim,)))  
-        self.loc = loc 
+        
         
     @staticmethod
     def _periodic_indicator(x, direction=0, master=0.0, slave=1.0):
@@ -66,10 +80,12 @@ class CellHomogenization:
         out_x[direction] = x[direction] + master - slave # from slave surface to master surface
         return out_x
     
-    def apply_periodic_bc(self, V, bcs, master=0.0, slave=1.0):
+    def apply_periodic_bc(self, V, bcs, masters=(0.0, 0.0, 0.0), slaves=(1.0, 1.0, 1.0)):
         # Define boundary conditions -> periodic boundary conditions
         mpc = MultiPointConstraint(V = V)  # Define MPC object
         for direction in range(self.dim):
+            master = masters[direction]
+            slave = slaves[direction]
             mpc.create_periodic_constraint_geometrical(
                 V,
                 lambda x, d=direction:self._periodic_indicator(x, d, master, slave),
@@ -84,7 +100,8 @@ class CellHomogenization:
         :param x:
         :return:
         """
-        return np.all(np.isclose(x, self.loc.center, atol=1e-6),  axis=0)
+        center = np.array(self.loc.center).reshape(self.dim, 1) # reshape to (dim, 1) 
+        return np.all(np.isclose(x, center, atol=1e-6),  axis=0)
 
     def solve_homogenization(self):
         r"""
@@ -109,6 +126,7 @@ class CellHomogenization:
         eps0_group = unit_strain_tensors(dim=self.dim) # unit strain tensor function  
         l = len(eps0_group)
         # solve the homogenization problem for each directional load case 
+        progress_bar = tqdm.tqdm(total=l, desc="Solving homogenization problems")
         for i in range(l) :
             # get the unit strain tensor eps0_ij
             eps0 = fem.Constant(self.msh, eps0_group[i]) # 3x3 strain tensor
@@ -122,14 +140,18 @@ class CellHomogenization:
             bc = dfx.fem.dirichletbc(value=np.zeros(3), dofs=dofs, V=V)
             bcs = [bc]
             
-            mpc = self.apply_periodic_bc(V, bcs)
+            cord_min, cord_max = self.loc.corners
+            mpc = self.apply_periodic_bc(V, bcs, masters=cord_min, slaves=cord_max)
             PETSC_OPTIONS = {"ksp_type": "cg", "pc_type": "hypre"}
             problem = MPCProblem(a, L, mpc, bcs, petsc_options=PETSC_OPTIONS)
 
             u_sol = problem.solve() # Solve problem
             u_solu.append(u_sol)    # get 6 u solutions at each load case
-            
+            progress_bar.update(1)
+        progress_bar.close()
+        
         # do integration over the domain to get the effective stiffness tensor
+        progress_bar = tqdm.tqdm(total=l*l, desc="Calculating effective stiffness tensor")
         C_H = np.zeros((l, l))  # effective stiffness tensor in voigt notation 
         for I in range(l):
             eps0_I = fem.Constant(self.msh, eps0_group[I])  # strain tensor
@@ -142,9 +164,11 @@ class CellHomogenization:
                 eps_I = strain(u_I) - eps0_I   # ij,  I is voigt notation of load case
                 eps_J = strain(u_J) - eps0_J   # kl,  J is voigt notation of load case
                 sig_I = stress_e(self.lmbda, self.mu, eps_I) # stress field corresponding to eps_I 
-                 
+                
                 integral = 1.0 * ufl.inner(sig_I, eps_J) * ufl.dx(self.msh)
                 C_H[I, J] = dfx.fem.assemble_scalar(dfx.fem.form(integral)) / self.vol
                 C_H[J, I] = C_H[I, J]  # Symmetric matrix
+                progress_bar.update(1)
+        progress_bar.close()
         return C_H
 

@@ -21,7 +21,7 @@ def get_cube_data():
         [4, 5], [4, 6], [5, 7], [6, 7]
     ], dtype=np.int64)
 
-    return points, grid, 0.3
+    return points, grid
 
 def get_octahedron_data():
     """
@@ -42,7 +42,7 @@ def get_octahedron_data():
         [5, 1], [5, 2], [5, 3], [5, 4]
     ])
 
-    return points, grid, 0.3
+    return points, grid
 
 def get_octet_truss_data():
     """
@@ -74,7 +74,7 @@ def get_octet_truss_data():
         [5, 2], [5, 3], [5, 12], [5, 13]
     ])
 
-    return points, grid, 0.2
+    return points, grid
 
 def get_tetrahedron_data():
     """
@@ -93,7 +93,7 @@ def get_tetrahedron_data():
         [0, 3], [1, 3], [2, 3]
     ])
 
-    return points, grid, 0.25
+    return points, grid
 
 def get_cross_lattice_data():
     """
@@ -112,7 +112,7 @@ def get_cross_lattice_data():
         [2, 3]
     ])
 
-    return points, grid, 0.15
+    return points, grid
 
 def get_star_cube_data():
     """
@@ -136,7 +136,7 @@ def get_star_cube_data():
         [5, 1], [1, 6], [7, 1], [1, 8]
     ])
 
-    return points, grid, 0.2
+    return points, grid
 
 def get_enhanced_voxel_data():
     """
@@ -170,7 +170,7 @@ def get_enhanced_voxel_data():
         [7, 14], [14, 2], [9, 14], [14, 4]
     ])
 
-    return points, grid, 0.15
+    return points, grid
 
 def get_tesseract_data():
     """
@@ -204,7 +204,7 @@ def get_tesseract_data():
         [1, 13], [13, 14], [12, 14]
     ], dtype=np.int64)
 
-    return points, grid, 0.1
+    return points, grid
 
 def get_vintiles_data():
     """
@@ -230,7 +230,7 @@ def get_vintiles_data():
         [16, 27], [16, 26]
     ], dtype=np.int64)
 
-    return points, grid, 0.2
+    return points, grid
 
 def get_face_centered_cubic_data():
     """
@@ -294,7 +294,7 @@ def get_face_centered_cubic_data():
         [9, 11]   # STRUT 36
     ], dtype=np.int64)
 
-    return points, grid, 0.15
+    return points, grid
 
 def get_volume_center_data():
     """
@@ -319,4 +319,4 @@ def get_volume_center_data():
         [1, 8], [1, 7], [7, 5], [8, 5]
     ], dtype=np.int32)
 
-    return points, grid, 0.2
+    return points, grid
