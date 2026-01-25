@@ -3,7 +3,7 @@ print(os.getcwd())
 
 from cellgen.cells.cell_generation import LatticeGenerator
 from cellgen.plot.plotter import ImplicitPlotter
-from cellgen.utils.domain import Domain
+from cellgen.utils.region import Region
 
 """
 Demo: generateTRUSS - Random Mixed Truss Lattice Generation
@@ -76,7 +76,7 @@ def demo_custom_domain():
     print("DEMO 5: TRUSS in Custom Domain [0,2]³")
     print("=" * 60)
 
-    custom_domain = Domain((0, 0, 0, 2, 2, 2))
+    custom_domain = Region((0, 0, 0, 2, 2, 2))
     gen = LatticeGenerator(domain=custom_domain, resolution=50)
     print(f"Domain: {gen.domain}")
     F, _ = gen.generateTRUSS(num_types=3, seed=321)

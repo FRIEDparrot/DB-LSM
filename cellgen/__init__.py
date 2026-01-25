@@ -18,4 +18,4 @@ from .utils.integrate_functions import (
     dirac_delta_cp,
     dirac_delta_cm,
 )
-from .utils.domain import Domain
+from .utils.region import Region

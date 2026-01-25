@@ -1,7 +1,7 @@
 import numpy as np
 from .comm2d import circle
 from .comm3d import sphere
-from ..utils.domain import Domain
+from ..utils.region import Region
 from typing import Any
 
 def dig_holes_2d(x, sdf, hole_centers, hole_radii) -> np.ndarray:
@@ -39,7 +39,7 @@ def dig_holes_3d(x, sdf, hole_centers, hole_radii) -> np.ndarray:
     return np.maximum(sdf, -sdf_holes_union)
 
 
-def place_holes_grid(region: Domain, x_holes, y_holes, z_holes=None, radius=None, margin=0.05):
+def place_holes_grid(region: Region, x_holes, y_holes, z_holes=None, radius=None, margin=0.05):
     """
     Place holes on a uniform grid inside the region.
     - region: Domain (2D or 3D)
@@ -89,7 +89,7 @@ def place_holes_grid(region: Domain, x_holes, y_holes, z_holes=None, radius=None
     return centers, radii
 
 
-def place_holes_spacing(region: Domain, spacing, radius=None, margin=0.05):
+def place_holes_spacing(region: Region, spacing, radius=None, margin=0.05):
     """
     Place holes on a grid derived from desired spacing inside the region.
     - target_spacing: scalar or sequence of length = dim

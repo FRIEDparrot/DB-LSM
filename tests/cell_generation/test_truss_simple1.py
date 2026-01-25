@@ -1,7 +1,7 @@
 """Test TRUSS generation functionality"""
-from cellgen.generator.cell_generation import LatticeGenerator
+from cellgen import LatticeGenerator
 from cellgen.plot.plotter import ImplicitPlotter
-from cellgen.utils.domain import Domain
+from cellgen.utils.region import Region
 
 print("=== Testing TRUSS Generation ===\n")
 
@@ -40,7 +40,7 @@ print(f"   Field range: [{F4.min():.3f}, {F4.max():.3f}]\n")
 
 # Test 5: Generate with custom domain
 print("5. Generate TRUSS with custom domain:")
-custom_domain = Domain((0, 0, 0, 2, 2, 2))
+custom_domain = Region((0, 0, 0, 2, 2, 2))
 gen5 = LatticeGenerator(domain=custom_domain, resolution=40)
 F5, _ = gen5.generateTRUSS(num_types=3, seed=321)
 print(f"   Domain: {gen5.domain}")

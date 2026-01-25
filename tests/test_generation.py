@@ -1,6 +1,6 @@
 """Test LatticeGenerator and TPMS generation"""
 from cellgen.cells import LatticeGenerator
-from cellgen.utils.domain import Domain
+from cellgen.utils.region import Region
 
 print("=== Testing LatticeGenerator ===")
 
@@ -17,7 +17,7 @@ print(f"   Domain: {gen2.domain}")
 
 # Test 3: Custom domain as Domain object
 print("\n3. Create generator with Domain object:")
-custom_domain = Domain([0, 1], [0, 1], [0, 1])
+custom_domain = Region([0, 1], [0, 1], [0, 1])
 gen3 = LatticeGenerator(domain=custom_domain, resolution=10)
 print(f"   Domain: {gen3.domain}")
 

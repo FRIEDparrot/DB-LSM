@@ -13,6 +13,7 @@ letop
 **/*.h5
 **/*.xdmf
 **/*.step
+**/*.stl
 
 cellgen/bak
 __pycache__/

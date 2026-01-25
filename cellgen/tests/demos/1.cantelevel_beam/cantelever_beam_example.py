@@ -14,7 +14,7 @@ from cellgen.sdf import rectangle_center, dig_holes_2d
 from cellgen.mechanics import effective_stress, strain
 from cellgen.sdf.msc import place_holes_spacing
 from cellgen.utils import (
-    Domain,
+    Region,
     heaviside, 
     dirac_delta_cp,
     min_mesh_size,
@@ -59,7 +59,7 @@ class CantilevelBeamProblem(LevelSetOptimProblem):
         self.fixed_bcs = [fixed_bc]
 
     def create_sdf(self):
-        holes_domain = Domain([cx-hx, cy-hy, cx+hx, cy+hy],  dim=2)
+        holes_domain = Region([cx-hx, cy-hy, cx+hx, cy+hy],  dim=2)
         centers, radii = place_holes_spacing(holes_domain, spacing=0.05, radius=0.01, margin=0.05)
         # get the coordinates of mesh to evaluate SDF
         x = self.msh.geometry.x

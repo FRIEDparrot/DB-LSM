@@ -1,4 +1,4 @@
-from cellgen import Domain
+from cellgen import Region
 from cellgen.generator.cell_generation import LatticeGenerator
 from contextlib import ContextDecorator
 
@@ -19,7 +19,7 @@ class test_decorator(ContextDecorator):
 
 @test_decorator()
 def generate_boundary_cells(resolution=64):
-    generator = LatticeGenerator(domain=Domain((0, 0, 0, 1, 1, 1)), resolution=resolution)
+    generator = LatticeGenerator(domain=Region((0, 0, 0, 1, 1, 1)), resolution=resolution)
     # generate the truss cells for left and right boundaries
     cell_left = generator.generateTRUSS()
     cell_right = generator.generateTRUSS()

@@ -15,7 +15,7 @@ from cellgen.top import (
     LevelSetOptimProblem, 
 )
 from cellgen.utils import (
-    Domain,
+    Region,
     heaviside,
     dirac_delta_cp
 )
@@ -90,7 +90,7 @@ class MBBProblem(LevelSetOptimProblem):
         x = self.msh.geometry.x
         base_rect = rectangle_cornor(x, (0.0, 0.0), (L, H))
         # ------- Define the domain to dig holes ------------- 
-        domain = Domain((0.15, 0.05, L-0.15, H-0.05), dim=2)
+        domain = Region((0.15, 0.05, L-0.15, H-0.05), dim=2)
         
         # you may try different hole placement strategies here 
         centers, radii = place_holes_spacing(domain, spacing=0.12, radius=0.015, margin=0.09) 
