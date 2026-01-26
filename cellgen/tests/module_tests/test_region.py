@@ -1,7 +1,7 @@
 """Tests for Region utilities."""
 import numpy as np
 
-from cellgen.utils.region import Region, transform_domain_points
+from cellgen.utils.region import Region, transform_region_points
 
 
 def test_region_from_diagonal_points_3d():
@@ -23,6 +23,6 @@ def test_transform_domain_points_with_diagonal_regions():
     domain2 = Region([1, 2, 3], [7, 8, 9])
     points = np.array([2, 3, 4])
 
-    new_coords = transform_domain_points(points, domain1=domain1, domain2=domain2)
+    new_coords = transform_region_points(points, region1=domain1, region2=domain2)
 
     np.testing.assert_array_equal(new_coords, np.array([[3, 4, 5]]))
