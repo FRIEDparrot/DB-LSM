@@ -6,6 +6,17 @@ from cellgen.utils import Region
 from cellgen.cells.base_cell import BaseCell
 from pathlib import Path
 
+"""
+TPMS cell module.
+This module defines a TPMSCell class for generating volumetric meshes of 
+    triply periodic minimal surfaces (TPMS) using implicit functions.
+    
+NOTE : We can use microgen instead to 
+        generate the 3D cell as CAD format and make mesh, 
+      
+      It has a variety of TPMS cells, which doesn't implement in data folder.
+"""
+
 occ = gmsh.model.occ 
 
 class TPMSCell(BaseCell):

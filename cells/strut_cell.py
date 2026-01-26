@@ -15,7 +15,8 @@ This module provides classes for generating 3D cell structures (strut-based or T
 and exporting them as volumetric meshes suitable for simulation or manufacturing.
 
 NOTE : We can use microgen instead to 
-        generate the 3D cell as CAD format and make mesh now.
+        generate the 3D cell as CAD format and make mesh, 
+        it also has various strut cross-section types.
 """
 
 occ = gmsh.model.occ   # short write

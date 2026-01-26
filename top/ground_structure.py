@@ -145,13 +145,13 @@ def create_ground_structure(
         np.ndarray: Array of shape (n, 2) containing pairs of connected node tags.
     """
     assert len(elem) == dim, "Element dimension mismatch."
-    
-    conn_level = create_connection_level(level=level, dim=dim)
-    connections = []
-    
     # map to tags if provided 
     if tag_mapping is None:
         tag_mapping = np.arange(np.prod(elem)).reshape(elem)
+    assert tag_mapping.shape == elem, f"Tag mapping shape mismatch, expect {elem}, got {tag_mapping.shape}"
+    
+    conn_level = create_connection_level(level=level, dim=dim)
+    connections = []
     
     for idx in np.ndindex(elem):
         for delta in conn_level:

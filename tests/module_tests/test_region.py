@@ -1,6 +1,5 @@
 """Tests for Region utilities."""
 import numpy as np
-
 from cellgen.utils.region import Region, transform_region_points
 
 
