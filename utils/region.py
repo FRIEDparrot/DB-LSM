@@ -181,25 +181,27 @@ class Region:
             return f"Domain(x=[{self.xmin}, {self.xmax}], y=[{self.ymin}, {self.ymax}])"
         return f"Domain(x=[{self.xmin}, {self.xmax}], y=[{self.ymin}, {self.ymax}], z=[{self.zmin}, {self.zmax}])"
 
-def transform_domain_points(
+def transform_region_points(
     points: np.array,
-    domain1: Region,
-    domain2: Region) -> np.array:
+    region1: Region,
+    region2: Region
+) -> np.array:
     """Convert point coordinates from one domain to another
-    
+    This will keep the relative position of the points in the two domains the same.
+            
     Args:
         points (np.array): _description_
         domain1 (Domain): _description_
         domain2 (Domain): _description_
     """
-    assert(domain1.dim == domain2.dim), f"dimension of two domains don't match, got {domain1.dim} and {domain2.dim}"
+    assert(region1.dim == region2.dim), f"dimension of two domains don't match, got {region1.dim} and {region2.dim}"
     if len(points.shape) == 1:
         points = points[None]
-    assert len(points.shape) == 2 and points.shape[1] == domain1.dim, \
-        f"point dimension should be (n, {domain1.dim}), but got {points.shape}"
-    if domain1 == domain2:
+    assert len(points.shape) == 2 and points.shape[1] == region1.dim, \
+        f"point dimension should be (n, {region1.dim}), but got {points.shape}"
+    if region1 == region2:
         return points 
     else:
-        scale_factors = domain2.deltas / domain1.deltas
-        new_points = domain2.cornors[0] + (points - domain1.cornors[0]) * scale_factors
+        scale_factors = region2.deltas / region1.deltas
+        new_points = region2.cornors[0] + (points - region1.cornors[0]) * scale_factors
         return new_points

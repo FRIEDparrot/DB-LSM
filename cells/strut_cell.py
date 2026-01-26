@@ -7,7 +7,7 @@ from skimage.measure import marching_cubes
 import os 
 
 from .base_cell import BaseCell, CellSectionType
-from ..utils.region import Region, transform_domain_points
+from ..utils.region import Region, transform_region_points
 
 """
 Convert a strut-based or implicit cell definition to a volumetric mesh using gmsh.
@@ -119,7 +119,7 @@ class StrutCell(BaseCell):
         """
         self.initialize_gmsh()
         gmsh.model.add("Truss")   # add a new model  
-        points = transform_domain_points(self.points, self.region, region)
+        points = transform_region_points(self.points, self.region, region)
         
         if self.dim == 2:
             points = np.hstack([points, np.zeros((points.shape[0], 1))])  # add z=0 for 2D points
@@ -163,7 +163,7 @@ class StrutCell(BaseCell):
             mesh_size = min(diameters) / 2.0
         
         # transform the points into the region to be created
-        points = transform_domain_points(self.points, self.region, region)
+        points = transform_region_points(self.points, self.region, region)
         
         # Create struts as rectangles
         for idx, (i, j) in enumerate(self.grid):
@@ -290,7 +290,7 @@ class StrutCell(BaseCell):
             mesh_size = min(diameters) / 2.0 
 
         # transform the points into the region to be created
-        points = transform_domain_points(self.points, self.region, region)
+        points = transform_region_points(self.points, self.region, region)
         # create main struct of the cell
         for i,j in self.grid :
             if section == CellSectionType.CIRCLE:

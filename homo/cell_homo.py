@@ -20,16 +20,20 @@ class CellHomogenization:
                  filename, 
                  E, nu, 
                  region:Region=None, dim=3, 
-                 unit_scale='mm'):
+                 unit_scale='mm',
+                 degree=1):
         """
         Reading .msh file and making homogenization of cells
         
         Args:
-            filename: 
-            
+            filename: the mesh file for homogenization calculation 
+            E, nu: Elastic Constants 
+            region: region for  definiting homogenization geometry  
             unit_scale: unit when we read from the mesh to calculate the homogenization.
-            
+            degree: degree of function space used for homogenization
         """
+        assert dim == 2 or dim == 3, "only 2d or 3d are supported" 
+        
         self.E = E
         self.nu = nu
         mat = MaterialProperty(E=E, nu=nu)
@@ -48,28 +52,34 @@ class CellHomogenization:
         region.scale_by(unit_scales[unit_scale])
         self.loc = region
         self.vx, self.vy, self.vz = region.dx, region.dy, region.dz
-        self.vol = self.vx * self.vy * self.vz  # Volume of the domain
+        self.vol =  (self.vx * self.vy) if dim == 2 else (self.vx * self.vy * self.vz) # Volume of the domain
         
         # define the function space 
-        self.V = functionspace(self.msh, ("CG", 2, (self.dim,)))  
+        self.V = functionspace(self.msh, ("CG", degree, (self.dim,)))  
         
-        
-    @staticmethod
-    def _periodic_indicator(x, direction=0, master=0.0, slave=1.0):
+    def _periodic_indicator(self, x, direction=0, master=0.0, slave=1.0):
         """
         :param x:
         :param direction:
         :return:
-        """
-        all_axis = set((0, 1, 2)) 
-        all_axis.remove(direction)
-        ax1, ax2 = tuple(all_axis)
-        # remove other axis  
-        at_ax1_edge = np.logical_or(np.isclose(x[ax1],master), np.isclose(x[ax1],slave))
-        at_ax2_edge = np.logical_or(np.isclose(x[ax2],master), np.isclose(x[ax2],slave))
-        at_edge = np.logical_or(at_ax1_edge, at_ax2_edge)
-        return np.logical_and(np.isclose(x[direction], slave), np.logical_not(at_edge))
         
+        """
+        if self.dim == 3:
+            all_axis = set((0, 1, 2)) 
+            # remove other axis
+            all_axis.remove(direction)
+            ax1, ax2 = tuple(all_axis)
+            # set periodic condition at face only, remove edges and corners
+            at_ax1_edge = np.logical_or(np.isclose(x[ax1],master), np.isclose(x[ax1],slave))
+            at_ax2_edge = np.logical_or(np.isclose(x[ax2],master), np.isclose(x[ax2],slave))
+            at_edges = np.logical_or(at_ax1_edge, at_ax2_edge)
+            return np.logical_and(np.isclose(x[direction], slave), np.logical_not(at_edges))
+        else:
+            other_axis = 1 - direction
+            # set periodic condition at slave edge only, remove corner points
+            at_other_edge = np.logical_or(np.isclose(x[other_axis],master), np.isclose(x[other_axis],slave))
+            return np.logical_and(np.isclose(x[direction], slave), np.logical_not(at_other_edge))
+            
     @staticmethod
     def _periodic_relation(x, direction=0, master=0.0, slave=1.0):
         """
@@ -101,8 +111,8 @@ class CellHomogenization:
         :return:
         """
         center = np.array(self.loc.center).reshape(self.dim, 1) # reshape to (dim, 1) 
-        return np.all(np.isclose(x, center, atol=1e-6),  axis=0)
-
+        return np.all(np.isclose(x[:self.dim], center, atol=1e-6),  axis=0)
+        
     def solve_homogenization(self):
         r"""
         1. Solve the displacement under each load case
@@ -137,7 +147,7 @@ class CellHomogenization:
             
             # Dirichlet boundary condition at center point
             dofs = dfx.fem.locate_dofs_geometrical(V, marker=self.close_to_center)
-            bc = dfx.fem.dirichletbc(value=np.zeros(3), dofs=dofs, V=V)
+            bc = dfx.fem.dirichletbc(value=np.zeros(self.dim), dofs=dofs, V=V)
             bcs = [bc]
             
             cord_min, cord_max = self.loc.corners
