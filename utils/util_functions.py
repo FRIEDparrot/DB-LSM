@@ -5,7 +5,7 @@ from dolfinx.fem import assemble_vector
 from cellgen.utils.integrate_functions import heaviside
 from petsc4py import PETSc
 
-def element_volumes(mesh) -> np.ndarray:
+def element_volumes(msh) -> np.ndarray:
     """
     Compute the volume of each element in the mesh.
     
@@ -21,7 +21,7 @@ def element_volumes(mesh) -> np.ndarray:
     """
     # Create DG0 (piecewise constant) space - one DOF per element
     # For DG0 elements, each test function v is constant (value = 1) over its cell and 0 elsewhere
-    DG0 = fem.functionspace(mesh, ("DG", 0))
+    DG0 = fem.functionspace(msh, ("DG", 0))
     
     # Create test function (constant = 1 on each element)
     v = ufl.TestFunction(DG0)
@@ -32,6 +32,37 @@ def element_volumes(mesh) -> np.ndarray:
     
     return volumes_vec.array
 
+def element_centroids(msh) -> np.ndarray:
+    """
+    Compute the centroid of each element in the mesh.
+    
+    Parameters:
+    -----------
+    mesh : dolfinx.mesh.Mesh
+        The computational mesh
+        
+    Returns:
+    --------
+    centroids : np.ndarray
+        Array of element centroids, indexed by cell index
+    """
+    num_cells = msh.topology.index_map(msh.topology.dim).size_local
+    centroids = np.zeros((num_cells, 3))   # always 3D coordinates for centroids
+    
+    try:
+        connectivity = msh.topology.connectivity(msh.topology.dim, 0)
+    except RuntimeError:
+        # Create connectivity if it does not exist 
+        msh.topology.create_connectivity(msh.topology.dim, 0)
+        connectivity = msh.topology.connectivity(msh.topology.dim, 0)
+    
+    x = msh.geometry.x
+    for cell in range(num_cells):
+        cell_entities = connectivity.links(cell)
+        vertices = x[cell_entities]
+        centroids[cell, :] = np.mean(vertices, axis=0)
+    return centroids
+    
 def volume_fraction(domain: mesh.Mesh, phi: fem.Function) -> float:
     r"""
     Compute the volume fraction of the material defined by the level set function.

@@ -4,6 +4,10 @@ from dolfinx.fem import Function, FunctionSpace
 from pathlib import Path 
 from dolfinx.io import XDMFFile, VTKFile
 
+"""
+Quick functions used for test and plotting/saving files.
+"""
+
 def save_expr_to_file(V:FunctionSpace, expr: Any, path: str="expression_output.xdmf", name=None):
     """
     Save a given expression to an XDMF or VTK file for visualization.

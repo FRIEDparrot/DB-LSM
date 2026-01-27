@@ -12,8 +12,9 @@ from .integrate_functions import (
     smoothed_sign_function,
 )
 from .util_functions import (
+    element_volumes,
+    element_centroids,
     volume_fraction,
     min_mesh_size,
-    element_volumes,
 )
 from .scale_mesh import scale_mesh, scale_mesh_to_unit, unit_scales
