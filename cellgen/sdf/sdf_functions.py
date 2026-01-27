@@ -17,6 +17,40 @@ Sussman's sdf reinitialization
 Helomoltz smoothing function 
 """
 
+def compute_max_deviation(sdf: fem.Function):
+    """
+    return the max deviation of |grad(sdf)| from 1 
+    """
+    V = fem.functionspace(sdf.function_space.mesh, ("CG", 1))
+    sdf_ = fem.Function(V)
+    sdf_.interpolate(sdf)   # interpolate to CG space for gradient calculation 
+    sdf_grad = fem.Function(V)
+    
+    eps = fem.Constant(sdf.function_space.mesh, 1e-6)
+    grad_norm = ufl.sqrt(ufl.dot(ufl.grad(sdf_), ufl.grad(sdf_)) + eps**2)  # gradient on original sdf 
+    norm_grad_sdf = fem.Expression(grad_norm, V.element.interpolation_points()) 
+    
+    sdf_grad.interpolate(norm_grad_sdf)
+    dev = np.max(np.abs(sdf_grad.x.array - 1.0))
+    return dev
+
+def compute_gradient_variance(u: fem.Function) -> float:
+    """Compute variance of gradient magnitude as a smoothness metric."""
+    msh = u.function_space.mesh
+    
+    # Compute gradient
+    grad_u = ufl.grad(u)
+    grad_norm = ufl.sqrt(ufl.dot(grad_u, grad_u))
+    
+    # Project to DG0 for evaluation
+    DG0 = fem.functionspace(msh, ("DG", 0))
+    grad_norm_proj = fem.Function(DG0)
+    grad_norm_expr = fem.Expression(grad_norm, DG0.element.interpolation_points())
+    grad_norm_proj.interpolate(grad_norm_expr)
+    
+    # Return variance
+    return np.var(grad_norm_proj.x.array)
+
 def dof_array_to_grid(func:fem.Function, dim=2):
     """
     convert the fem function in rectangle mesh to structured grid array
@@ -64,6 +98,7 @@ def dof_array_to_grid(func:fem.Function, dim=2):
             k = z_to_k[coord[2]]
             grid[i, j, k] = val
         return grid, x_coords, y_coords, z_coords
+
 
 def reinitialize_sdf(sdf0: fem.Function):
     r"""
@@ -185,19 +220,4 @@ def reinitialize_level_set(
 #     phi_res.interpolate(phi) # map back to original function space  
 #     return phi_res
 
-def max_deviation(sdf: fem.Function):
-    """
-    return the max deviation of |grad(sdf)| from 1 
-    """
-    V = fem.functionspace(sdf.function_space.mesh, ("CG", 1))
-    sdf_ = fem.Function(V)
-    sdf_.interpolate(sdf)   # interpolate to CG space for gradient calculation 
-    sdf_grad = fem.Function(V)
-    
-    eps = fem.Constant(sdf.function_space.mesh, 1e-6)
-    grad_norm = ufl.sqrt(ufl.dot(ufl.grad(sdf_), ufl.grad(sdf_)) + eps**2)  # gradient on original sdf 
-    norm_grad_sdf = fem.Expression(grad_norm, V.element.interpolation_points()) 
-    
-    sdf_grad.interpolate(norm_grad_sdf)
-    dev = np.max(np.abs(sdf_grad.x.array - 1.0))
-    return dev
+

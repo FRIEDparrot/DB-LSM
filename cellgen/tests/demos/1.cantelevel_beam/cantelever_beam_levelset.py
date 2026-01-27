@@ -34,8 +34,8 @@ def fixed_end(x):
     return np.isclose(x[0], cx-hx, atol=1e-8)
 
 def load_surface(x, Delta):
-    x_at_range = np.logical_and(x[0] >= 0.4, x[0] <= 0.5)
-    y_at_range = np.isclose(x[1], cy-hy, atol=Delta)
+    x_at_range = np.isclose(x[0], cx+hx, atol=Delta)
+    y_at_range = np.isclose(x[1], cy, atol=Delta)
     in_region = np.logical_and(x_at_range, y_at_range)
     return in_region.astype(np.float64)
 
@@ -108,10 +108,10 @@ def main():
     # Create mesh and SDF function 
     msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])    
     config = LevelSetConfig(
-        target_volume=0.5,
-        max_iterations=100,
+        target_volume=0.4,
+        max_iterations=250,
         mu_lsm=10.0,
-        velocity_factor=1.0,
+        velocity_factor=0.5,
     )
     problem  = CantilevelBeamProblem(mat, msh, config=config)
     problem.solve()
