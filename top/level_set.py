@@ -22,7 +22,8 @@ from cellgen.material import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_stress, effective_strain_energy
 )
-from cellgen.sdf import reinitialize_level_set
+from cellgen.sdf import reinitialize_level_set, HelmholtzFilter
+from cellgen.top.filters import ElementSensitivityFilter
 from cellgen.plot.save_files import save_expr_to_file, save_function_to_file
 from cellgen.utils import (
     dirac_delta_cp,
@@ -63,6 +64,20 @@ class LevelSetConfig:
     volume_penalty: float = field(
         default=100.0,
         metadata={"doc": "Volume punishment parameter for level set update."}
+    )
+    apply_helmholtz_filter: bool = field(
+        # helmholtz filter implemented from https://doi.org/10.1007/s00158-024-03870-3 
+        default=True,
+        metadata={"doc": "If True, use Helmholtz filter for level set function smoothing."}
+    )
+    helmholtz_filter_alpha: float = field(
+        default=1.5,
+        metadata={"doc": "Helmholtz filter parameter alpha (only used if use_helmholtz_filter=True)."}
+    )
+    apply_sensitivity_filter: bool = field(
+        # sensitivity filter from  https://doi.org/10.1007/s00158-014-1194-8
+        default=True,
+        metadata={"doc": "If True, use Helmholtz filter for sensitivity field smoothing."}
     )
     result_dir: str = field(
         default="level_set_optim_results",
@@ -158,6 +173,20 @@ class LevelSetOptimProblem(ABC):
         self._fixed_dofs = fixed_dofs   # fixed dofs for level set (on V0)
         self._Delta = 1.0 * self.h_min  # smoothing parameter for dirac delta and heaviside functions 
         self.result_dir = config.result_dir
+        
+        if config.apply_helmholtz_filter:
+            self.helmholtz_filter = HelmholtzFilter(
+                msh, V0, alpha=config.helmholtz_filter_alpha
+            )
+        else:
+            self.helmholtz_filter = None
+        
+        if config.apply_sensitivity_filter:
+            self.sensitivity_filter = ElementSensitivityFilter(
+                msh, filter_radius=1.5 * self.h_min
+            )
+        else:
+            self.sensitivity_filter = None
         
     @abstractmethod
     def create_sdf(self) -> fem.Function:

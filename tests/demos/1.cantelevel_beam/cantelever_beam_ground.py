@@ -3,10 +3,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pathlib
 import sys
-from cellgen.top.ground_structure import create_ground_structure
 from scipy.optimize import linprog
-import os  
+import os 
 
+from cellgen.top.ground_structure import create_ground_structure 
 os.chdir(pathlib.Path(__file__).parent)
 
 """
@@ -19,18 +19,15 @@ sigma_t = 250e6  # Tensile strength (Pa) - typical for steel
 sigma_c = 250e6  # Compressive strength (Pa) 
 
 # Geometry and mesh 
-elx, ely = 20, 10
-w = 0.5 
-h = 0.3 
+elx, ely = 30, 10
+w = 3
+h = 1 
 x_coords = np.linspace(0, w, elx+1)
 y_coords = np.linspace(0, h, ely+1)
 X, Y = np.meshgrid(x_coords, y_coords, indexing='xy')
-nodes = np.vstack([X.ravel(), Y.ravel()]).T
-
-
-points_tag = np.arange((elx+1)*(ely+1)).reshape((elx+1, ely+1))  # y, x  
+nodes = np.vstack([X.ravel(), Y.ravel()]).T  
 tag_mapping = np.arange(0, (elx+1)*(ely+1)).reshape((ely+1, elx+1)).T  # x, y
-conn = create_ground_structure((elx+1, ely+1), dim=2, level=20, tag_mapping=tag_mapping)
+conn = create_ground_structure((elx+1, ely+1), dim=2, level=10, tag_mapping=tag_mapping)
 
 # number of nodes, elements, dofs
 num_nodes = nodes.shape[0]
@@ -62,7 +59,7 @@ fs[mid_point_tag*2+1] = -1000.0  # downward force
 # define fixed and free dofs
 fixed_state = np.zeros(ndofs, dtype=bool)
 # fix left edge
-for j in [0, ely] : # range(ely+1):
+for j in [0, ely] :  # range(ely+1):  # 
     ntag = tag_mapping[0, j]
     fixed_state[ntag*2] = True
     fixed_state[ntag*2+1] = True
@@ -129,7 +126,7 @@ if result.success:
     print(f"Objective function value: {result.fun:.6e}")
     
     # Filter out members with negligible area
-    area_threshold = 1e-10
+    area_threshold = 1e-8
     active_members = a_total > area_threshold
     num_active = np.sum(active_members)
     
@@ -196,8 +193,8 @@ if result.success:
     plt.xlabel('x (m)')
     plt.ylabel('y (m)')
     plt.tight_layout()
-    plt.savefig('ground_structure_result.png', dpi=300)
-    print("\nVisualization saved to 'ground_structure_result_top_btm.png'")
+    plt.savefig('ground_structure_result_tb.png', dpi=300)
+    print("\nVisualization saved to 'ground_structure_result_top.png'")
     
 else:
     print("\n========== Optimization Failed ==========")
