@@ -1,4 +1,5 @@
 from math import e
+from unittest import result
 import ufl
 from ufl import grad, dx, inner
 from dolfinx import fem, mesh
@@ -6,9 +7,9 @@ from mpi4py import MPI
 import numpy as np
 import os
 from typing import List, Any, Tuple
-from cellgen.top import LevelSetConfig, LevelSetOptimProblem
 from dolfinx.fem.petsc import LinearProblem
 
+from cellgen.top import LevelSetConfig, LevelSetOptimProblem
 from cellgen.material import MaterialProperty
 from cellgen.sdf import rectangle_center, dig_holes_2d
 from cellgen.mechanics import effective_stress, strain
@@ -101,7 +102,7 @@ class CantilevelBeamProblem(LevelSetOptimProblem):
         problem = LinearProblem(a, L, bcs=self.fixed_bcs)
         u_sol = problem.solve()
         return u_sol
-        
+
 def main():
     # define a material property
     mat = MaterialProperty(E=200e9, nu=0.3)
@@ -109,9 +110,12 @@ def main():
     msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])    
     config = LevelSetConfig(
         target_volume=0.4,
-        max_iterations=250,
+        max_iterations=200,
         mu_lsm=10.0,
-        velocity_factor=0.5,
+        velocity_factor=1.0,
+        result_dir="./level_set_optim_results/",
+        apply_helmholtz_filter=False,
+        helmholtz_filter_alpha=0.01,   # depends on the sdf size part
     )
     problem  = CantilevelBeamProblem(mat, msh, config=config)
     problem.solve()

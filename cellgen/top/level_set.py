@@ -58,7 +58,7 @@ class LevelSetConfig:
         metadata={"doc": "Maximum number of optimization iterations."}
     )
     tol: float = field(
-        default=1e-3, 
+        default=1e-5, 
         metadata={"doc": "Tolerance for convergence."}
     )
     volume_penalty: float = field(
@@ -67,15 +67,17 @@ class LevelSetConfig:
     )
     apply_helmholtz_filter: bool = field(
         # helmholtz filter implemented from https://doi.org/10.1007/s00158-024-03870-3 
-        default=True,
+        # this might have bad effect on the result quality, use with caution.
+        default=False,
         metadata={"doc": "If True, use Helmholtz filter for level set function smoothing."}
     )
     helmholtz_filter_alpha: float = field(
-        default=1.5,
+        default=0.01,
         metadata={"doc": "Helmholtz filter parameter alpha (only used if use_helmholtz_filter=True)."}
     )
     apply_sensitivity_filter: bool = field(
         # sensitivity filter from  https://doi.org/10.1007/s00158-014-1194-8
+        # use weight function : e = \frac{ (d_{\max} - d)^{2}}{\sum_{i} (d_{\max} - d_{i})^{2}} 
         default=True,
         metadata={"doc": "If True, use Helmholtz filter for sensitivity field smoothing."}
     )
@@ -176,17 +178,17 @@ class LevelSetOptimProblem(ABC):
         
         if config.apply_helmholtz_filter:
             self.helmholtz_filter = HelmholtzFilter(
-                msh, V0, alpha=config.helmholtz_filter_alpha
+                alpha=config.helmholtz_filter_alpha
             )
         else:
             self.helmholtz_filter = None
         
-        if config.apply_sensitivity_filter:
-            self.sensitivity_filter = ElementSensitivityFilter(
-                msh, filter_radius=1.5 * self.h_min
-            )
-        else:
-            self.sensitivity_filter = None
+        # if config.apply_sensitivity_filter:
+        #     self.sensitivity_filter = ElementSensitivityFilter(
+        #         msh, filter_radius=1.5 * self.h_min
+        #     )
+        # else:
+        self.sensitivity_filter = None
         
     @abstractmethod
     def create_sdf(self) -> fem.Function:
@@ -352,12 +354,15 @@ class LevelSetOptimProblem(ABC):
             phi_new = update_level_set(
                 phi, V_n, w=0.0, g=None, fixed_dofs=self._fixed_dofs, dt=dt
             )
+            # apply helmholtz filter smoothing
+            if self.helmholtz_filter is not None:
+                phi_new = self.helmholtz_filter.apply(phi_new, hmin=self.h_min)
             phi_reinit = reinitialize_level_set(phi_new)
             phi.x.array[:] = phi_reinit.x.array[:]
             
             # 6. Check convergence
             Gamma = self._check_convergence(phi, self._Delta, V_n)
-            self.post_processing(xdmf, progress_bar, phi, u, iter, Gamma)    
+            self.post_processing(xdmf, progress_bar, phi, u, iter, Gamma)
             if Gamma < cfg.tol:
                 print("Convergence achieved.")
                 break

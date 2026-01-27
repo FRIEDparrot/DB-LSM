@@ -1,9 +1,9 @@
 from scipy.sparse import csr_matrix
 import numpy as np
-from dolfinx import mesh, fem
+from dolfinx import fem
 import ufl
 
-from cellgen.utils import element_volumes
+from cellgen.utils import element_volumes, element_centroids
 
 class ElementSensitivityFilter:
     """
@@ -15,7 +15,7 @@ class ElementSensitivityFilter:
     where e_i is a distance-based weight.
     """
     
-    def __init__(self, mesh, filter_radius: float=1.0):
+    def __init__(self, msh, filter_radius: float=1.5):
         """
         Parameters:
         -----------
@@ -24,7 +24,8 @@ class ElementSensitivityFilter:
         filter_radius : float
             Physical radius for filtering (in mesh units)
         """
-        self.mesh = mesh
+        self.msh = msh
+        self.dim = msh.topology.dim
         self.filter_radius = filter_radius
         self.H = None  # Weight matrix
         self.volumes = None
@@ -33,11 +34,11 @@ class ElementSensitivityFilter:
     def _build_filter_matrix(self):
         """Build element-to-element weight matrix based on centroid distances."""
         # Get element centroids
-        centroids = self._compute_element_centroids()
+        centroids = element_centroids(self.msh)
         num_cells = len(centroids)
         
         # Compute element volumes
-        self.volumes = element_volumes(self.mesh)
+        self.volumes = element_volumes(self.msh)
         
         # Build sparse weight matrix
         row_idx = []
@@ -47,12 +48,11 @@ class ElementSensitivityFilter:
         for i in range(num_cells):
             # Compute distances from element i to all other elements
             distances = np.linalg.norm(centroids - centroids[i], axis=1)
-            
             # Find neighbors within radius
             neighbors = np.where(distances <= self.filter_radius)[0]
-            
-            # Compute weights (linear cone filter)
-            w = np.maximum(0, self.filter_radius - distances[neighbors])
+                        
+            # Compute weights (squared tapering)
+            w = np.maximum(0, (self.filter_radius - distances[neighbors]) ** 2)
             
             # Weight by volume
             w_vol = w * self.volumes[neighbors]
@@ -68,28 +68,6 @@ class ElementSensitivityFilter:
         # Create sparse matrix
         self.H = csr_matrix((weights, (row_idx, col_idx)), 
                             shape=(num_cells, num_cells))
-    
-    def _compute_element_centroids(self) -> np.ndarray:
-        """Compute centroid of each element."""
-        tdim = self.mesh.topology.dim
-        num_cells = self.mesh.topology.index_map(tdim).size_local
-        
-        # Get vertex coordinates
-        x = self.mesh.geometry.x
-        
-        # Get cell-to-vertex connectivity
-        self.mesh.topology.create_connectivity(tdim, 0)
-        c_to_v = self.mesh.topology.connectivity(tdim, 0)
-        
-        centroids = np.zeros((num_cells, self.mesh.geometry.dim))
-        
-        for cell_idx in range(num_cells):
-            # Get vertices of this cell
-            vertices = c_to_v.links(cell_idx)
-            # Centroid is average of vertex positions
-            centroids[cell_idx] = np.mean(x[vertices], axis=0)
-        
-        return centroids    
     
     def apply(self, sensitivity: np.ndarray) -> np.ndarray:
         """
@@ -108,7 +86,7 @@ class ElementSensitivityFilter:
         return self.H.dot(sensitivity)
     
     def apply_to_function(
-        self, 
+        self,
         beta_expr: fem.Function,
     ) -> fem.Function:
         """
@@ -126,12 +104,12 @@ class ElementSensitivityFilter:
         """
         V = beta_expr.function_space
         # Project to DG0
-        DG0 = fem.functionspace(self.mesh, ("DG", 0))
+        DG0 = fem.functionspace(self.msh, ("DG", 0))
         beta_dg0 = fem.Function(DG0)
         beta_expr_interpolant = fem.Expression(beta_expr, DG0.element.interpolation_points())
         beta_dg0.interpolate(beta_expr_interpolant)
         
-        # Filter
+        # Filter the DG0 array
         beta_filtered_array = self.apply(beta_dg0.x.array)
         
         # convert to a function on DG0

@@ -9,6 +9,23 @@ from .mechanics import (
     mises_strain,
     effective_stress,
 )
+from .homo import (
+    CellHomogenization,
+    HomogenizationVisualizer,
+)
+from .sdf import (
+    square_center,
+    rectangle_center, 
+    rectangle_cornor, 
+    circle,
+    sphere,
+    cube,
+    box_center,
+    box_corner,
+    HelmholtzFilter,
+    blend_sdf,    
+)
+
 from .utils.integrate_functions import (
     heaviside,
     heaviside_cubic,
@@ -18,4 +35,7 @@ from .utils.integrate_functions import (
     dirac_delta_cp,
     dirac_delta_cm,
 )
-from .utils.region import Region
+from .utils.region import (
+    Region,
+    transform_region_points
+)

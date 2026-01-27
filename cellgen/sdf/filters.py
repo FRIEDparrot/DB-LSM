@@ -1,4 +1,4 @@
-from dolfinx import fem, mesh 
+from dolfinx import fem
 import numpy as np
 import ufl
 from dolfinx.fem.petsc import LinearProblem
@@ -35,6 +35,9 @@ class HelmholtzFilter:
         """
         Applies the Helmoltz filter to the given scalar field.
         
+        For sdf and phi, The Helmoltz filter is linear and symmetric, 
+            so it can work regardless of the sign of the field. 
+            
         Args:
             phi (fem.Function): The scalar field to be smoothed.
             hmin (float): The minimum mesh size used to compute the filter radius.
@@ -48,3 +51,4 @@ class HelmholtzFilter:
         problem = LinearProblem(a, L, bcs=[], petsc_options={"ksp_type": "cg", "pc_type": "ilu"}) 
         phi_smooth = problem.solve()
         return phi_smooth
+        
