@@ -3,7 +3,7 @@ from dolfinx import fem, mesh, io
 import ufl
 from mpi4py import MPI 
 from petsc4py import PETSc
-from cellgen.material import MaterialProperty
+from cellgen.materials import MaterialProperty
 from cellgen.core.level_set_example import (
     level_set_from_sdf,
     spread_velocity,
@@ -114,7 +114,7 @@ def main():
     msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0.0, -0.1], [0.8, 0.1]], [20, 10], mesh.CellType.triangle)
     tdim = msh.topology.dim
     fdim = tdim - 1
-    V = fem.functionspace(msh, ("CG", 1, (tdim,))) # vector function space for displacement 
+    V = fem.functionspace(msh, ("P", 1, (tdim,))) # vector function space for displacement 
 
 
 if __name__ == "__main__":

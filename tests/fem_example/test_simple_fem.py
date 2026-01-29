@@ -103,8 +103,8 @@ def solve_cantever_beam():
     # create the mesh and function space
     mesh_path, face_phys = build_mesh()
     mesh = fd.Mesh(mesh_path)
-    VS = FunctionSpace(mesh, "CG", 1)    # create a scalar function space 
-    VU = fd.VectorFunctionSpace(mesh, "CG", 2)
+    VS = FunctionSpace(mesh, "P", 1)    # create a scalar function space 
+    VU = fd.VectorFunctionSpace(mesh, "P", 2)
     
     # Fix the displcement at z=0 face using the extruded mesh marker
     bottom_marker = face_phys.get("bottom")
@@ -156,7 +156,7 @@ def solve_cantever_beam():
     
     print("FEM analysis completed. Results saved to results_displacement.pvd and results_stress_strain.pvd")
     
-    TS = fd.TensorFunctionSpace(mesh, "CG", 1)
+    TS = fd.TensorFunctionSpace(mesh, "P", 1)
     sigma_func = fd.Function(TS, name="Stress")
 
     sigma_func.interpolate(sigma_sol)

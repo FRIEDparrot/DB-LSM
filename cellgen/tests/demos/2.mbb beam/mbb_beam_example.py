@@ -4,7 +4,7 @@ from mpi4py import MPI
 import numpy as np
 import ufl
 
-from cellgen.material import StructuralSteel
+from cellgen.materials import StructuralSteel
 from cellgen.sdf import (
     rectangle_cornor,
     dig_holes_2d,
@@ -20,7 +20,7 @@ from cellgen.utils import (
     dirac_delta_cp
 )
 from cellgen.mechanics import (
-    effective_strain_energy, strain, stress_u, effective_stress
+    effective_strain_energy, strain, stress_u, effective_stress_phi
 )
 import os
 os.chdir(os.path.dirname(__file__))
@@ -59,8 +59,8 @@ class MBBProblem(LevelSetOptimProblem):
     def __init__(self, 
                  msh:mesh.Mesh,
                  config: LevelSetConfig):
-        V0 = fem.functionspace(msh, ("CG", 1)) 
-        V1 = fem.functionspace(msh, ("CG", 1, (msh.topology.dim, )))
+        V0 = fem.functionspace(msh, ("P", 1)) 
+        V1 = fem.functionspace(msh, ("P", 1, (msh.topology.dim, )))
         self.Delta_f = Delta 
         fixed_phi = fem.locate_dofs_geometrical(V0, lambda x:
             left_bottom_cornor(x).astype(bool) | right_bottom_cornor(x).astype(bool) | load_band(x).astype(bool)
@@ -115,7 +115,7 @@ class MBBProblem(LevelSetOptimProblem):
         v = ufl.TestFunction(self.V1)
         material = StructuralSteel
         mu, lmbda = material.mu, material.lmbda
-        sigma_u =  effective_stress(mu, lmbda, u, phi)
+        sigma_u =  effective_stress_phi(mu, lmbda, u, phi)
         epsilon_v = strain(v)
         
         nom_grad_phi = ufl.sqrt(ufl.inner(ufl.grad(phi), ufl.grad(phi)) + 1e-12)

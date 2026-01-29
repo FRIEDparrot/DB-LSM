@@ -147,7 +147,7 @@ def apply_compression_simulation(
     
     # ============== POST-PROCESSING ============== 
     # Compute stress and strain fields 
-    W_stress = fem.functionspace(msh, ("CG", 1))  # use CG, 1 for scalar fields 
+    W_stress = fem.functionspace(msh, ("P", 1))  # use CG, 1 for scalar fields 
     
     # Compute von Mises stress
     sigma = mech.stress_u(mu, lmbda, uh)

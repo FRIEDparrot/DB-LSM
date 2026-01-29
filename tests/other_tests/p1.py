@@ -15,8 +15,8 @@ class SmecticProblem(object):
         return base
 
     def function_space(self, mesh):
-        U = FunctionSpace(mesh, "CG", 3)
-        V = VectorFunctionSpace(mesh, "CG", 2, dim=2)
+        U = FunctionSpace(mesh, "P", 3)
+        V = VectorFunctionSpace(mesh, "P", 2, dim=2)
         Z  = MixedFunctionSpace([U, V])
 
         print("Z.dim(): %s %s" % (Z.dim(), [Z.sub(i).dim() for i in range(2)]))
@@ -43,8 +43,8 @@ class SmecticProblem(object):
         # the number of locally‑owned dofs in the first block of the mixed global vector. 
         num_density = Z._ises[0].getLocalSize()   # _ises gives local sizes of subspaces
         bs = V.value_size
-        coordU  = VectorFunctionSpace(mesh, "CG", 3, dim=2)
-        coordV  = VectorFunctionSpace(mesh, "CG", 2, dim=2)
+        coordU  = VectorFunctionSpace(mesh, "P", 3, dim=2)
+        coordV  = VectorFunctionSpace(mesh, "P", 2, dim=2)
         X = SpatialCoordinate(mesh)
         XU = Function(coordU).interpolate(X)
         XV = Function(coordV).interpolate(X)
@@ -214,14 +214,14 @@ class SmecticProblem(object):
         #visualize the director
         d0 = d[0]
         d1 = d[1]
-        Q = interpolate(as_tensor([[d0, d1], [d1, -d0]]), TensorFunctionSpace(mesh, "CG", 1))
+        Q = interpolate(as_tensor([[d0, d1], [d1, -d0]]), TensorFunctionSpace(mesh, "P", 1))
         eigs, eigv = np.linalg.eigh(np.array(Q.vector()))
-        s = Function(FunctionSpace(mesh, "CG", 1)).interpolate(2*sqrt(dot(d,d)))
+        s = Function(FunctionSpace(mesh, "P", 1)).interpolate(2*sqrt(dot(d,d)))
         s.rename("order-parameter")
-        s_eig = Function(FunctionSpace(mesh, "CG", 1))
+        s_eig = Function(FunctionSpace(mesh, "P", 1))
         s_eig.vector()[:] = 2*eigs[:,1]
         s_eig.rename("order-parameter-via-eig")
-        n = Function(VectorFunctionSpace(mesh, "CG", 1))
+        n = Function(VectorFunctionSpace(mesh, "P", 1))
         n.vector()[:,:] = eigv[:,:,1]
         n.rename("Director")
 

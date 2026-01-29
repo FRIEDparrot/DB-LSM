@@ -7,7 +7,7 @@ from cellgen.core.level_set_example import update_level_set
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 msh = mesh.create_unit_square(MPI.COMM_WORLD, 10, 10) 
-V = fem.functionspace(msh, ("CG", 1))
+V = fem.functionspace(msh, ("P", 1))
 phi = fem.Function(V)  
 
 r = 0.3

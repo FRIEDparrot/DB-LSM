@@ -100,12 +100,12 @@ def compliance_bridge():
     # create a extruded mesh with 2.5 mm height and 20 layers
     mesh = fd.ExtrudedMesh(mesh, layers=40, layer_height=1.0/40)
     
-    S = fd.VectorFunctionSpace(mesh, "CG", 1)
+    S = fd.VectorFunctionSpace(mesh, "P", 1)
     s = fd.Function(S, name="deform")
     mesh.coordinates.assign(mesh.coordinates + s)
 
     x, y, z = fd.SpatialCoordinate(mesh)
-    PHI = fd.FunctionSpace(mesh, "CG", 1)
+    PHI = fd.FunctionSpace(mesh, "P", 1)
     lx = 1.0
     ly = 2.0
     lz = ly
@@ -119,7 +119,7 @@ def compliance_bridge():
         phi = fd.interpolate(-phi_expr, PHI)
         phi.rename("LevelSet")
 
-    H1 = fd.VectorElement("CG", mesh.ufl_cell(), 1)
+    H1 = fd.VectorElement("P", mesh.ufl_cell(), 1)
     W = fd.FunctionSpace(mesh, H1)
     print(f"DOFS: {W.dim()}")
 

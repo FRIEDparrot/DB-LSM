@@ -29,8 +29,8 @@ def load_mesh():
 
 mesh = load_mesh() 
 
-VS = fd.VectorFunctionSpace(load_mesh(), "CG", 1)
-VU = fd.VectorFunctionSpace(load_mesh(), "CG", 1)
+VS = fd.VectorFunctionSpace(load_mesh(), "P", 1)
+VU = fd.VectorFunctionSpace(load_mesh(), "P", 1)
 periodic_func_x = fd.Function(VU)   # masterslave function x 
 periodic_func_y = fd.Function(VU)   # masterslave function y
 

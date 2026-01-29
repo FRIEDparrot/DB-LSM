@@ -8,8 +8,8 @@ import ufl
 import numpy as np 
 import gmsh
 from scipy.spatial import cKDTree 
-from cellgen.material import StructuralSteel
-from cellgen.mechanics import strain, effective_stress, mises_stress
+from cellgen.materials import StructuralSteel
+from cellgen.mechanics import strain, effective_stress_phi, mises_stress
 from cellgen.sdf import load_mesh_from_file, dig_holes_2d, place_holes_spacing
 from cellgen.top import LevelSetConfig, LevelSetOptimProblem
 from cellgen.utils import Region, dirac_delta_cp
@@ -67,9 +67,9 @@ class CellConnProblem2D(LevelSetOptimProblem):
     def __init__(self, config: LevelSetConfig):
         # Define level set configuration
         msh, _, _ = gmshio.read_from_msh(meshfile, MPI.COMM_WORLD)
-        V0 = fem.functionspace(msh, ("CG", 1))
+        V0 = fem.functionspace(msh, ("P", 1))
         # since the mesh is a 2D mesh, use vector function space with 2 components
-        self.V1 = fem.functionspace(msh, ("CG", 1, (msh.geometry.dim,)))
+        self.V1 = fem.functionspace(msh, ("P", 1, (msh.geometry.dim,)))
         fixed_dofs = fem.locate_dofs_geometrical(V0, fixed_sdf)
         
         super().__init__(StructuralSteel, msh, V0, fixed_dofs, config)
@@ -120,7 +120,7 @@ class CellConnProblem2D(LevelSetOptimProblem):
         v = ufl.TestFunction(self.V1)
         mu, lmbda = self.mat.mu, self.mat.lmbda
         
-        sigma_u = effective_stress(mu, lmbda, u, phi)
+        sigma_u = effective_stress_phi(mu, lmbda, u, phi)
         epsilon_v = strain(v) 
         
         nom_grad_phi = ufl.sqrt(ufl.inner(ufl.grad(phi), ufl.grad(phi)) + 1e-8)

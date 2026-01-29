@@ -18,7 +18,7 @@ def compute_grad_norm_L2(phi):
 
 def test_reinitialize_level_set():
     msh = mesh.create_unit_square(MPI.COMM_WORLD, 40, 40)
-    V = fem.functionspace(msh, ("CG", 1))
+    V = fem.functionspace(msh, ("P", 1))
     
     x = ufl.SpatialCoordinate(msh)
 

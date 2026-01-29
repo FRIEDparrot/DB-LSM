@@ -1,11 +1,12 @@
 import numpy as np
 import pytest
 from mpi4py import MPI
-from dolfinx import mesh
+from dolfinx import mesh, fem
 from scipy.special import comb
+import pathlib
+import sys
 
 from cellgen.top.filters import ElementSensitivityFilter, BinomialSensitivityFilter
-
 
 def _manual_binomial(sensitivities: np.ndarray, nelx: int, nely: int, order: int) -> np.ndarray:
     kernel_1d = np.array([comb(2 * order, i, exact=True) for i in range(2 * order + 1)], dtype=float)
@@ -63,3 +64,22 @@ def test_binomial_filter_matches_manual_convolution():
 
     np.testing.assert_allclose(filtered, expected)
     assert filtered[4] == pytest.approx(5.0)
+
+
+def test_element_filter_apply_to_function_returns_projected_function():
+    domain = mesh.create_unit_interval(MPI.COMM_SELF, 3)
+    V = fem.functionspace(domain, ("CG", 1))
+    beta_expr = fem.Function(V)
+    beta_expr.interpolate(lambda x: 1.0 + x[0])
+
+    filt = ElementSensitivityFilter(domain, filter_radius=0.5)
+    filtered = filt.apply_to_function(beta_expr)
+
+    assert isinstance(filtered, fem.Function)
+    assert filtered.function_space.mesh is V.mesh
+    assert filtered.function_space.ufl_element() == V.ufl_element()
+    assert filtered.x.array.shape == beta_expr.x.array.shape
+    assert np.isfinite(filtered.x.array).all()
+
+if __name__ == "__main__":
+    sys.exit(pytest.main(sys.argv))

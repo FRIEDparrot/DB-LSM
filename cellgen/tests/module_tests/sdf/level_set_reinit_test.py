@@ -19,7 +19,7 @@ os.chdir(os.path.dirname(__file__))
 def create_test_sdf():
     points = np.array([[0.0, 0.0], [1.0, 1.0]])
     msh = mesh.create_rectangle(MPI.COMM_WORLD, points, [20, 20])
-    V = fem.functionspace(msh, ("CG", 1))   # discontinuous galerkin space of order 0
+    V = fem.functionspace(msh, ("P", 1))   # discontinuous galerkin space of order 0
     sdf = fem.Function(V)
 
     x = msh.geometry.x

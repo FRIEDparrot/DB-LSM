@@ -5,7 +5,7 @@ from dolfinx.io import gmshio
 from mpi4py import MPI
 from dolfinx import fem 
 from dolfinx.fem import functionspace, locate_dofs_geometrical
-from cellgen.material import MaterialProperty
+from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_u, stress_e, unit_strain_tensors
 from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
 from cellgen.homo.homo_visual_toolkit import HomogenizationVisualizer
@@ -55,7 +55,7 @@ class CellHomogenization:
         self.vol =  (self.vx * self.vy) if dim == 2 else (self.vx * self.vy * self.vz) # Volume of the domain
         
         # define the function space 
-        self.V = functionspace(self.msh, ("CG", degree, (self.dim,)))  
+        self.V = functionspace(self.msh, ("P", degree, (self.dim,)))  
         
     def _periodic_indicator(self, x, direction=0, master=0.0, slave=1.0):
         """

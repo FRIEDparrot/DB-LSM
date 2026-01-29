@@ -1,9 +1,11 @@
-from dolfinx import fem, mesh
+from dolfinx import fem, mesh, la
 import ufl
 import numpy as np
 from dolfinx.fem import assemble_vector 
 from cellgen.utils.integrate_functions import heaviside
 from petsc4py import PETSc
+from mpi4py import MPI
+
 
 def element_volumes(msh) -> np.ndarray:
     """
@@ -92,8 +94,7 @@ def min_mesh_size(domain: mesh.Mesh) -> float:
     """
     V = fem.functionspace(domain, ("DG", 0))
     h = fem.Function(V)
-    h.interpolate(fem.Expression(
-        ufl.CellDiameter(domain), V.element.interpolation_points())
-    )
-    h_min = np.min(h.x.array)
-    return h_min
+    h.interpolate(fem.Expression(ufl.CellDiameter(domain), V.element.interpolation_points()))
+    local_min = np.min(h.x.array)
+    # h_min = domain.comm.allreduce(local_min, op=MPI.MIN)   # allow MPI version
+    return local_min

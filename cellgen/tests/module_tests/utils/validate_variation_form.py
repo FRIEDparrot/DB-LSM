@@ -2,7 +2,7 @@ from dolfinx import mesh, fem, io
 from cellgen.plot.save_files import save_function_to_file
 from cellgen.utils.integrate_functions import dirac_delta_cp, heaviside_cubic
 from cellgen.mechanics import strain, stress_u
-from cellgen.material import MaterialProperty
+from cellgen.materials import MaterialProperty
 from cellgen.sdf import reinitialize_level_set
 import ufl
 import numpy as np 
@@ -39,11 +39,11 @@ elx, ely = 200, 80  # Increase mesh resolution for better delta function approxi
 # Create mesh
 msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])
 
-V0 = fem.functionspace(msh, ("CG", 1))
-V1 = fem.functionspace(msh, ("CG", 1, (msh.topology.dim,)))
+V0 = fem.functionspace(msh, ("P", 1))
+V1 = fem.functionspace(msh, ("P", 1, (msh.topology.dim,)))
 
 # Add CG1 function space for output
-V1_output = fem.functionspace(msh, ("CG", 1, (msh.topology.dim,)))
+V1_output = fem.functionspace(msh, ("P", 1, (msh.topology.dim,)))
 
 # Calculate mesh size and get min mesh size
 h = fem.Function(V0) 
