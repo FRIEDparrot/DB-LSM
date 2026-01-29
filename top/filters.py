@@ -1,34 +1,39 @@
 from scipy.sparse import csr_matrix
 import numpy as np
 from dolfinx import fem
+from dolfinx.fem.petsc import LinearProblem
 import ufl
+from scipy.special import comb
 
 from cellgen.utils import element_volumes, element_centroids
 
 class ElementSensitivityFilter:
-    """
+    r"""
     Element-based sensitivity filter for unstructured meshes.
     
-    Implements weighted averaging based on element distances and volumes:
-        s̃_A = Σ(e_i * vol_i * s_i) / Σ(e_i * vol_i)
-    
+    Implements weighted averaging based on element distances and volumes: 
+        ... math::
+            e_{i} =  \frac{\sum_{i \in  \mathcal{N}_{A}} \left( \frac{r - d_{i}}{r} \right)^{p} V_{i} s_{i}}{\sum_{i \in  \mathcal{N}_{A}} \left( \frac{r  - d_{i}}{r} \right)^{p} V_{i}} 
+                
     where e_i is a distance-based weight.
     """
     
-    def __init__(self, msh, filter_radius: float=1.5):
+    def __init__(self, msh, filter_radius: float=1.5, p:float=2.0):
         """
         Parameters:
         -----------
         mesh : dolfinx.mesh.Mesh
             Computational mesh
         filter_radius : float
-            Physical radius for filtering (in mesh units)
+            Physical radius for filtering (in mesh units)    
         """
         self.msh = msh
         self.dim = msh.topology.dim
+        # Use the provided physical filter radius directly
         self.filter_radius = filter_radius
         self.H = None  # Weight matrix
         self.volumes = None
+        self.p = p # Tapering power
         self._build_filter_matrix()
     
     def _build_filter_matrix(self):
@@ -50,9 +55,9 @@ class ElementSensitivityFilter:
             distances = np.linalg.norm(centroids - centroids[i], axis=1)
             # Find neighbors within radius
             neighbors = np.where(distances <= self.filter_radius)[0]
-                        
+            
             # Compute weights (squared tapering)
-            w = np.maximum(0, (self.filter_radius - distances[neighbors]) ** 2)
+            w = np.maximum(0.0, ((self.filter_radius - distances[neighbors]) / self.filter_radius) ** self.p) 
             
             # Weight by volume
             w_vol = w * self.volumes[neighbors]
@@ -116,11 +121,13 @@ class ElementSensitivityFilter:
         beta_filtered = fem.Function(DG0) 
         beta_filtered.x.array[:] = beta_filtered_array
         
-        # project back to original space
-        beta_projected = fem.Function(V)
-        fem.petsc.assemble_vector(beta_projected.vector, beta_filtered)
-        fem.petsc.apply_lifting(beta_projected.vector)
-        beta_projected.vector.ghostUpdate(addv=fem.PETSc.InsertMode.ADD, mode=fem.PETSc.ScatterMode.REVERSE)
+        # Project back to the original space with an L2 projection
+        u = ufl.TrialFunction(V)
+        v = ufl.TestFunction(V)
+        a = ufl.inner(u, v) * ufl.dx
+        L = ufl.inner(beta_filtered, v) * ufl.dx
+        problem = LinearProblem(a, L)
+        beta_projected = problem.solve()
         return beta_projected
     
     
@@ -141,21 +148,26 @@ class BinomialSensitivityFilter:
         self.order = filter_order
         self.H = self._build_binomial_filter()
     
-    def _build_binomial_filter(self):
-        """Build filter matrix using binomial coefficients."""
-        from scipy.special import comb
-        
-        n = self.order
-        kernel_size = 2 * n + 1
+    @staticmethod
+    def _build_kernel(order) -> np.ndarray:
+        """Build 2D binomial kernel based on filter order."""
+        kernel_size = 2 * order + 1
         
         # Build 1D binomial kernel
-        kernel_1d = np.array([comb(2*n, i, exact=True) for i in range(kernel_size)])
+        kernel_1d = np.array([comb(2*order, i, exact=True) for i in range(kernel_size)])
         
         # Build 2D kernel via outer product
         kernel_2d = np.outer(kernel_1d, kernel_1d)
         
         # Normalize
         kernel_2d = kernel_2d / np.sum(kernel_2d)
+        
+        return kernel_2d
+    
+    def _build_binomial_filter(self):
+        """Build filter matrix using binomial coefficients."""
+        n = self.order
+        kernel = self._build_kernel(self.order)
         
         # Build sparse matrix (similar to your MATLAB code)
         num_cells = self.nelx * self.nely
@@ -176,7 +188,7 @@ class BinomialSensitivityFilter:
                         # Check bounds
                         if 0 <= ix_neighbor < self.nelx and 0 <= iy_neighbor < self.nely:
                             cell_i = ix_neighbor * self.nely + iy_neighbor
-                            weight = kernel_2d[kx + n, ky + n]
+                            weight = kernel[kx + n, ky + n]
                             
                             row_idx.append(cell_A)
                             col_idx.append(cell_i)

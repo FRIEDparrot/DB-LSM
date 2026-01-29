@@ -1,4 +1,4 @@
-from .material import MaterialProperty
+from .materials import MaterialProperty
 from .mechanics import (
     strain, 
     stress_u,
@@ -7,7 +7,7 @@ from .mechanics import (
     deviatoric_stress,
     mises_stress,
     mises_strain,
-    effective_stress,
+    effective_stress_phi,
 )
 from .homo import (
     CellHomogenization,

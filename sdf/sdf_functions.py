@@ -21,7 +21,7 @@ def compute_max_deviation(sdf: fem.Function):
     """
     return the max deviation of |grad(sdf)| from 1 
     """
-    V = fem.functionspace(sdf.function_space.mesh, ("CG", 1))
+    V = fem.functionspace(sdf.function_space.mesh, ("P", 1))
     sdf_ = fem.Function(V)
     sdf_.interpolate(sdf)   # interpolate to CG space for gradient calculation 
     sdf_grad = fem.Function(V)

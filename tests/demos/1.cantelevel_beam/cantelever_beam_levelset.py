@@ -1,5 +1,6 @@
 from math import e
 from unittest import result
+from sympy import Heaviside
 import ufl
 from ufl import grad, dx, inner
 from dolfinx import fem, mesh
@@ -10,9 +11,9 @@ from typing import List, Any, Tuple
 from dolfinx.fem.petsc import LinearProblem
 
 from cellgen.top import LevelSetConfig, LevelSetOptimProblem
-from cellgen.material import MaterialProperty
+from cellgen.materials import MaterialProperty
 from cellgen.sdf import rectangle_center, dig_holes_2d
-from cellgen.mechanics import effective_stress, strain
+from cellgen.mechanics import effective_stress_phi, strain
 from cellgen.sdf.msc import place_holes_spacing
 from cellgen.utils import (
     Region,
@@ -90,7 +91,7 @@ class CantilevelBeamProblem(LevelSetOptimProblem):
         v = ufl.TestFunction(self.V1)
         
         epsilon_v = strain(v)
-        sigma_u = effective_stress(mat.mu, mat.lmbda, u, phi)
+        sigma_u = effective_stress_phi(mat.mu, mat.lmbda, u, phi)
         a = inner(sigma_u, epsilon_v) * heaviside(phi) * ufl.dx
         
         # We can use integration over delta function instead of boundary integral
@@ -103,20 +104,54 @@ class CantilevelBeamProblem(LevelSetOptimProblem):
         u_sol = problem.solve()
         return u_sol
 
-def main():
-    # define a material property
-    mat = MaterialProperty(E=200e9, nu=0.3)
-    # Create mesh and SDF function 
-    msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])    
-    config = LevelSetConfig(
+
+def default_levelset_conf():
+    return LevelSetConfig(
         target_volume=0.4,
-        max_iterations=200,
+        max_iterations=250,
         mu_lsm=10.0,
-        velocity_factor=1.0,
+        velocity_factor=0.5,
         result_dir="./level_set_optim_results/",
         apply_helmholtz_filter=False,
-        helmholtz_filter_alpha=0.01,   # depends on the sdf size part
+        apply_sensitivity_filter=False,
     )
+
+def levelset_helmholtz_conf():
+    config = LevelSetConfig(
+        target_volume=0.4,
+        max_iterations=250,
+        mu_lsm=10.0,
+        velocity_factor=0.5,
+        tol=1e-6,
+        result_dir="./level_set_helmholtz/",
+        apply_helmholtz_filter=True,
+        helmholtz_filter_alpha=0.01,
+        helmholtz_apply_times=2,
+        apply_sensitivity_filter=False,
+    )
+    return config
+
+def sensitivity_filter_conf():
+    config = LevelSetConfig(
+        target_volume=0.4,
+        max_iterations=250,
+        mu_lsm=10.0,
+        velocity_factor=0.5,
+        result_dir="./level_set_sens_filter/",
+        apply_helmholtz_filter=False,
+        apply_sensitivity_filter=True,
+        sensitivity_filter_radius=1.0,
+        sensitivity_filter_p=2,
+        tol=1e-6,
+    )
+    return config
+
+def main():
+    # define a material property, create mesh and SDF function
+    mat = MaterialProperty(E=200e9, nu=0.3) 
+    msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])    
+    
+    config = levelset_helmholtz_conf()
     problem  = CantilevelBeamProblem(mat, msh, config=config)
     problem.solve()
     

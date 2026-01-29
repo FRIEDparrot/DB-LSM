@@ -18,9 +18,9 @@ import pyvista as pv
 import csv
 import matplotlib.pyplot as plt
 
-from cellgen.material import MaterialProperty
+from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
-    strain, effective_stress, effective_strain_energy
+    strain, effective_stress_phi, effective_strain_energy
 )
 from cellgen.sdf import reinitialize_level_set, HelmholtzFilter
 from cellgen.top.filters import ElementSensitivityFilter
@@ -75,11 +75,24 @@ class LevelSetConfig:
         default=0.01,
         metadata={"doc": "Helmholtz filter parameter alpha (only used if use_helmholtz_filter=True)."}
     )
+    helmholtz_apply_times: int = field(
+        default=1,
+        metadata={"doc": "Number of times to apply Helmholtz filter per iteration."}
+    )
     apply_sensitivity_filter: bool = field(
         # sensitivity filter from  https://doi.org/10.1007/s00158-014-1194-8
         # use weight function : e = \frac{ (d_{\max} - d)^{2}}{\sum_{i} (d_{\max} - d_{i})^{2}} 
-        default=True,
+        default=False,
         metadata={"doc": "If True, use Helmholtz filter for sensitivity field smoothing."}
+    )
+    sensitivity_filter_radius: float = field(
+        # this defines the factor, it multiple the h_min automatically in code for filter
+        default=1.0,
+        metadata={"doc": "Filter radius factor for sensitivity filter (only used if use_sensitivity_filter=True)."}
+    )
+    sensitivity_filter_p : float = field(
+        default=2.0,
+        metadata={"doc": "Exponent p for sensitivity filter weight function."}
     )
     result_dir: str = field(
         default="level_set_optim_results",
@@ -90,7 +103,7 @@ class LevelSetConfig:
         metadata={"doc": "If True, save results for all iterations. If False, only save the last iteration."}
     )
     mu_lsm: float = field(
-        default=100.0,
+        default=1.0,
         metadata={"doc": "Regularization parameter mu for level set method for calculation of V_n."}
     )
     velocity_factor: float = field(
@@ -183,17 +196,20 @@ class LevelSetOptimProblem(ABC):
         else:
             self.helmholtz_filter = None
         
-        # if config.apply_sensitivity_filter:
-        #     self.sensitivity_filter = ElementSensitivityFilter(
-        #         msh, filter_radius=1.5 * self.h_min
-        #     )
-        # else:
-        self.sensitivity_filter = None
+        if config.apply_sensitivity_filter:
+            self.sensitivity_filter = ElementSensitivityFilter(
+                msh, 
+                filter_radius=config.sensitivity_filter_radius * self.h_min,
+                p=config.sensitivity_filter_p,
+            )
+        else:
+            self.sensitivity_filter = None
         
     @abstractmethod
     def create_sdf(self) -> fem.Function:
         r"""
         Create the initial signed distance function representing the level set.
+        This defines the optimization region and also the intial geometry on the sdf region.
         
         This method should be implemented by subclasses to define the initial geometry.
         
@@ -239,7 +255,7 @@ class LevelSetOptimProblem(ABC):
         """
         epsilon_u = strain(u)
         mu, lmbda = self.mat.mu, self.mat.lmbda
-        sigma_u = effective_stress(mu, lmbda, u, phi)
+        sigma_u = effective_stress_phi(mu, lmbda, u, phi)
         beta = -ufl.inner(sigma_u, epsilon_u)
         return beta
     
@@ -315,7 +331,7 @@ class LevelSetOptimProblem(ABC):
         """
         cfg = self.config
         self._initlialize_solver()
-        progress_bar = tqdm(total=cfg.max_iterations, desc="LS iteration:")
+        progress_bar = tqdm(total=cfg.max_iterations, desc="LS iteration")
         
         # construct phi from self.phi (self.phi is only used for initialization)
         phi = reinitialize_level_set(self.phi) 
@@ -343,6 +359,12 @@ class LevelSetOptimProblem(ABC):
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
             
+            if self.sensitivity_filter is not None:
+                # convert to a function and apply filter
+                beta_func = fem.Function(self.V0)
+                beta_func.interpolate(fem.Expression(beta, self.V0.element.interpolation_points())) 
+                beta = self.sensitivity_filter.apply_to_function(beta_func)
+
             # 3. Compute normal velocity field 
             V_n = self.compute_velocity_function(phi, beta)
             V_max = np.max(np.abs(V_n.x.array))
@@ -356,7 +378,8 @@ class LevelSetOptimProblem(ABC):
             )
             # apply helmholtz filter smoothing
             if self.helmholtz_filter is not None:
-                phi_new = self.helmholtz_filter.apply(phi_new, hmin=self.h_min)
+                for _ in range(cfg.helmholtz_apply_times):
+                    phi_new = self.helmholtz_filter.apply(phi_new, hmin=self.h_min)
             phi_reinit = reinitialize_level_set(phi_new)
             phi.x.array[:] = phi_reinit.x.array[:]
             
@@ -415,7 +438,9 @@ class LevelSetOptimProblem(ABC):
         strain_energy = assemble_scalar(
             fem.form(effective_strain_energy(self.mat.mu, self.mat.lmbda, phi, u, u))
         )
-
+        if strain_energy < 1e-12:
+            self.handle_zero_energy(phi, u, iter) 
+        
         # ---- store history ----
         self.history["iter"].append(iter)
         self.history["volume"].append(volume_frac)
@@ -454,7 +479,7 @@ class LevelSetOptimProblem(ABC):
             plt.tight_layout()
             plt.savefig(os.path.join(self.result_dir, "convergence.png"))
             plt.close()
-
+        
         progress_bar.set_postfix({
             "Volume": f"{volume_frac:.4f}",
             "Energy": f"{strain_energy:.4e}",
@@ -478,7 +503,116 @@ class LevelSetOptimProblem(ABC):
         rel_change_expr = V_n_abs * delta_phi * nom_grad_phi * ufl.dx
         Gamma = assemble_scalar(fem.form(rel_change_expr))
         return Gamma
-
+    
+    def handle_zero_energy(self, phi:fem.Function, u:fem.Function, iter:int):
+        """
+        Error handling for zero strain energy.
+        Checks displacement, stiffness matrix contribution, and load vector contribution.
+        Saves a binary structure visualization for debugging.
+        """
+        from dolfinx.fem import form, assemble_scalar
+        from ufl import inner, dx
+        from cellgen.utils import heaviside_cp
+        
+        # Check if displacement is zero
+        u_norm = np.linalg.norm(u.x.array)
+        print(f"\n=== Zero Energy Debug (Iteration {iter}) ===")
+        print(f"Displacement L2 norm: {u_norm:.6e}")
+        
+        # Get test function from displacement space
+        V_u = u.function_space
+        v = ufl.TestFunction(V_u)
+        
+        # Compute LHS: a(u, v) = integral of sigma(u):epsilon(v) * H(phi)
+        epsilon_u = strain(u)
+        epsilon_v = strain(v)
+        mu, lmbda = self.mat.mu, self.mat.lmbda
+        sigma_u = effective_stress_phi(mu, lmbda, u, phi)
+        
+        H_phi = heaviside_cp(phi, self._Delta)
+        lhs_form = inner(sigma_u, epsilon_v) * H_phi * dx
+        
+        # We need to evaluate this for a specific v, so we use u itself
+        lhs_value = assemble_scalar(form(inner(sigma_u, epsilon_u) * H_phi * dx))
+        print(f"LHS integral (stiffness): {lhs_value:.6e}")
+        
+        # Check material volume
+        volume_frac = volume_fraction(self.msh, phi)
+        material_volume = assemble_scalar(form(H_phi * dx))
+        total_volume = assemble_scalar(form(fem.Constant(self.msh, 1.0) * dx))
+        print(f"Material volume fraction: {volume_frac:.6f}")
+        print(f"Material volume: {material_volume:.6e} / {total_volume:.6e}")
+        
+        # Check if load vector exists (problem-specific, try to access if available)
+        try:
+            # This assumes the subclass might have a method to get RHS
+            if hasattr(self, 'compute_load_vector'):
+                rhs_value = self.compute_load_vector(u)
+                print(f"RHS integral (load): {rhs_value:.6e}")
+        except Exception as e:
+            print(f"Could not compute RHS integral: {e}")
+        
+        # Save binary structure visualization
+        print(f"Saving binary structure visualization...")
+        topology, cell_types, geometry = plot.vtk_mesh(self.msh)
+        grid = pv.UnstructuredGrid(topology, cell_types, geometry)
+        
+        # Create binary material indicator (1 where phi > 0, 0 elsewhere)
+        phi_array = phi.x.array.real
+        material_indicator = (phi_array > 0).astype(float)
+        grid["material"] = material_indicator
+        grid["phi"] = phi_array
+        
+        # Save VTK file
+        vtk_file = os.path.join(self.result_dir, f"zero_energy_structure_iter_{iter}.vtk")
+        grid.save(vtk_file)
+        print(f"Saved structure to: {vtk_file}")
+        
+        # Create visualization plot
+        plotter = pv.Plotter(off_screen=True)
+        plotter.add_mesh(grid, scalars="material", cmap="binary", show_edges=True)
+        plotter.add_text(f"Iteration {iter}: Material (white) vs Void (black)", 
+                        position='upper_edge', font_size=10)
+        plotter.view_xy()
+        img_file = os.path.join(self.result_dir, f"zero_energy_binary_iter_{iter}.png")
+        plotter.screenshot(img_file)
+        plotter.close()
+        print(f"Saved binary image to: {img_file}")
+        
+        # Also save contour plot
+        plotter2 = pv.Plotter(off_screen=True)
+        contour = grid.contour([0.0], scalars="phi")
+        if contour.n_points > 0:
+            plotter2.add_mesh(contour, color="red", line_width=3, label="φ=0 boundary")
+            plotter2.add_mesh(grid.outline(), color="black")
+            plotter2.view_xy()
+            plotter2.set_background("white")
+            contour_file = os.path.join(self.result_dir, f"zero_energy_contour_iter_{iter}.png")
+            plotter2.screenshot(contour_file)
+            print(f"Saved contour plot to: {contour_file}")
+        else:
+            print("Warning: No contour found (φ=0 surface may not exist)")
+        plotter2.close()
+        
+        print("\nPossible causes:")
+        if u_norm < 1e-10:
+            print("  - Displacement is essentially zero (no deformation)")
+        if volume_frac < 0.01:
+            print("  - Very low material volume - structure may have disappeared")
+        if material_volume < 1e-10:
+            print("  - Material completely removed from domain")
+        print("  - Material disconnected from load/boundary conditions")
+        print("  - Numerical instability in solver")
+        print("  - Check if boundary conditions are properly applied")
+        print("="*50)
+        
+        warnings.warn(
+            f"Strain energy is zero at iteration {iter}. "
+            "This may indicate that the structure has become disconnected or invalid. "
+            "Diagnostic files saved. Please check the level set function and boundary conditions."
+        )
+        exit(1)
+        
 def update_level_set(
     phi0: fem.Function,
     V_n: fem.Function,

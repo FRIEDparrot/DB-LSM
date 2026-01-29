@@ -57,7 +57,7 @@ def unit_strain_tensors(dim=3):
     return basis
 
 def stress_u(lmbda: float, mu: float, u):
-    r"""Calculate the stress tensor using Hooke's law for isotropic materials.
+    r"""Calculate the stress tensor from the displacement field using Hooke's law.
     
     The stress tensor is computed from the displacement field using the constitutive
     relation for linear isotropic elasticity.
@@ -224,9 +224,8 @@ def mises_strain(epsilon):
     e = epsilon - tr(epsilon) / 3 * identity
     epsilon_vm = sqrt(2.0 / 3.0 * inner(e, e))
     return epsilon_vm
-
-
-def effective_stress(mu, lmbda, u: fem.Function, phi: fem.Function) :
+    
+def effective_stress_phi(mu, lmbda, u: fem.Function, phi: fem.Function) :
     r"""
     Compute the effective stress tensor as an interpolated function.
     
@@ -264,6 +263,6 @@ def effective_strain_energy(
     :return: Strain energy functional.
     """
     epsilon_v = strain(v)
-    sigma_u = effective_stress(mu, lmbda, u, phi)
+    sigma_u = effective_stress_phi(mu, lmbda, u, phi)
     W = inner(sigma_u, epsilon_v) * heaviside(phi) * dx
     return W 
