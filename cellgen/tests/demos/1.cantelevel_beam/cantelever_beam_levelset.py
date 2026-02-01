@@ -1,25 +1,20 @@
-from math import e
-from unittest import result
-from sympy import Heaviside
 import ufl
 from ufl import grad, dx, inner
 from dolfinx import fem, mesh
 from mpi4py import MPI
 import numpy as np
 import os
-from typing import List, Any, Tuple
 from dolfinx.fem.petsc import LinearProblem
 
 from cellgen.top import LevelSetConfig, LevelSetOptimProblem
 from cellgen.materials import MaterialProperty
 from cellgen.sdf import rectangle_center, dig_holes_2d
-from cellgen.mechanics import effective_stress_phi, strain
+from cellgen.mechanics import effective_strain_energy, effective_stress_phi, strain, strain_energy
 from cellgen.sdf.msc import place_holes_spacing
 from cellgen.utils import (
     Region,
-    heaviside, 
-    dirac_delta_cp,
-    min_mesh_size,
+    heaviside_smooth,
+    dirac_delta_cp
 )
 
 os.chdir(os.path.dirname(__file__)) 
@@ -43,15 +38,8 @@ def load_surface(x, Delta):
 
 class CantilevelBeamProblem(LevelSetOptimProblem):
     def __init__(self, mat, msh, config):
-        V0 = fem.functionspace(msh, ("Lagrange", 1))  # function space for level set phi and V_n
-        h_min = min_mesh_size(msh)
-        # **NOTE** : a common pitfall is following code, which leads wrong locate of dofs  
-        # locate_dofs_geometrical(V0, np.logical_or(fixed_end, lambda x: load_surface(x, 1.0 * h_min)))
-        fixed_dofs = fem.locate_dofs_geometrical(
-            V0, lambda x:np.logical_or(fixed_end(x), load_surface(x, 1.0 * h_min))
-        )
-        super().__init__(mat, msh, V0=V0, fixed_dofs=fixed_dofs, config=config)
-        
+        V0 = fem.functionspace(msh, ("Lagrange", 1))  # function space for level set phi and V_n  
+        super().__init__(mat, msh, V0=V0, config=config)
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value  
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6
         
@@ -60,6 +48,15 @@ class CantilevelBeamProblem(LevelSetOptimProblem):
         fixed_bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0)), fixed_bnd_dofs, self.V1)
         self.fixed_bcs = [fixed_bc]
 
+    def locate_fixed_dofs(self, V0, Delta):
+        # CAUTION: the "fixed dofs should be set corresponding to self.Delta"
+        # so we use a function here to locate the dofs    
+        fixed_dofs = fem.locate_dofs_geometrical(
+            V0, 
+            lambda x: np.logical_or(fixed_end(x), load_surface(x, Delta))
+        )
+        return fixed_dofs
+    
     def create_sdf(self):
         holes_domain = Region([cx-hx, cy-hy, cx+hx, cy+hy],  dim=2)
         centers, radii = place_holes_spacing(holes_domain, spacing=0.05, radius=0.01, margin=0.05)
@@ -73,7 +70,7 @@ class CantilevelBeamProblem(LevelSetOptimProblem):
     
     def load_domain(self):
         chi = fem.Function(self.V0)
-        chi.interpolate(lambda x: load_surface(x, self._Delta))
+        chi.interpolate(lambda x: load_surface(x, self.Delta))
         return chi
     
     def compute_structural_displacement(self, phi) -> fem.Function:
@@ -92,18 +89,17 @@ class CantilevelBeamProblem(LevelSetOptimProblem):
         
         epsilon_v = strain(v)
         sigma_u = effective_stress_phi(mat.mu, mat.lmbda, u, phi)
-        a = inner(sigma_u, epsilon_v) * heaviside(phi) * ufl.dx
+        a = inner(sigma_u, epsilon_v) * heaviside_smooth(phi,  h=self.h_min) * ufl.dx
         
         # We can use integration over delta function instead of boundary integral
         nom_grad_phi = ufl.sqrt(inner(grad(phi), grad(phi)) + 1e-12)
-        delta_phi = dirac_delta_cp(phi, self._Delta)
+        delta_phi = dirac_delta_cp(phi, self.Delta)
         chi = self.load_domain()
-        L = inner(self.f, v) * heaviside(phi) * ufl.dx \
+        L = inner(self.f, v) * heaviside_smooth(phi, h=self.h_min) * ufl.dx \
             + chi * inner(self.traction, v) * delta_phi * nom_grad_phi * dx 
         problem = LinearProblem(a, L, bcs=self.fixed_bcs)
         u_sol = problem.solve()
         return u_sol
-
 
 def default_levelset_conf():
     return LevelSetConfig(
@@ -120,13 +116,13 @@ def levelset_helmholtz_conf():
     config = LevelSetConfig(
         target_volume=0.4,
         max_iterations=250,
-        mu_lsm=10.0,
-        velocity_factor=0.5,
+        mu_lsm=2.0,
+        velocity_factor=0.5,  # less speed since smoothing make convergence quicker
         tol=1e-6,
         result_dir="./level_set_helmholtz/",
         apply_helmholtz_filter=True,
         helmholtz_filter_alpha=0.01,
-        helmholtz_apply_times=2,
+        helmholtz_apply_times=1,
         apply_sensitivity_filter=False,
     )
     return config
@@ -135,8 +131,8 @@ def sensitivity_filter_conf():
     config = LevelSetConfig(
         target_volume=0.4,
         max_iterations=250,
-        mu_lsm=10.0,
-        velocity_factor=0.5,
+        mu_lsm=2.0,
+        velocity_factor=0.25, # less speed since smoothing make convergence quicker
         result_dir="./level_set_sens_filter/",
         apply_helmholtz_filter=False,
         apply_sensitivity_filter=True,

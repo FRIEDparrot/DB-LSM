@@ -16,5 +16,8 @@ letop
 **/*.stl
 **/*.pvtu
 
-cellgen/bak
+**/*_*.png
+**/*.bak
+
+**/bak
 __pycache__/

@@ -6,47 +6,59 @@ import ufl
 import os 
 
 from cellgen.materials import MaterialProperty
-from cellgen.mechanics import strain, stress_e
+from cellgen.mechanics import strain, stressE_e
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-elx, ely = 70, 20
+elx, ely = 70, 25
+W, H = 1.0, 0.3
 vol_frac = 0.4  # volume fraction
 rho_min = 1e-3  # minimum density 
-rho_max = 1.0 - 1e-3   # maximum density
+rho_max = 1.0   # maximum density
+p = 3.5
 
-mat = MaterialProperty(E=200e9, nu=0.3) 
-W, H = 1.0, 0.3
+mat = MaterialProperty(E=200e9, nu=0.3)
 msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0, 0], [W, H]], [elx, ely], cell_type=mesh.CellType.quadrilateral)    
 
 V0 = fem.functionspace(msh, ("DG", 0))  # define function space for density variabl 
 V1 = fem.functionspace(msh, ("Lagrange", 1, (msh.topology.dim, )))  # define function space for displacements
 
 rho = fem.Function(V0)  # density variable
-rho.x.array[:] = vol_frac    # initialize density to solid material
+rho.x.array[:] = vol_frac    # initialize density to solid material  (firstly, we can directly initialize it to vol_frac)
 rho.name = "Density"
 
-def fixed_boundary(x):
-    return np.isclose(x[0], 0.0, atol=1e-6)
+def fixed_point(x):
+    return np.logical_and(np.isclose(x[0], W, atol=0.05), np.isclose(x[1], 0.0, atol=1e-6)) # Bottom-right corner
+
+def symmetric_points(x):
+    return np.isclose(x[0], 0.0, atol=1e-6)  # Middle horizontal line
 
 def load_boundary(x):
-    return np.logical_and(np.isclose(x[0], W, atol=0.1), np.isclose(x[1], 0.0, atol=0.02))  # Bottom edge
+    return np.logical_and(np.isclose(x[0], 0, atol=0.1), np.isclose(x[1], H, atol=1e-6))  # Bottom edge
 
-fixed_dofs = fem.locate_dofs_geometrical(V1, fixed_boundary)
-bc = fem.dirichletbc(np.array([0.0, 0.0]), fixed_dofs, V1)
+fixed_dofs = fem.locate_dofs_geometrical(V1, fixed_point)
+left_facets = mesh.locate_entities_boundary(msh, msh.topology.dim - 1, symmetric_points)
+symm_dofs = fem.locate_dofs_topological(
+    V1.sub(0),
+    V1.mesh.topology.dim - 1,
+    left_facets,
+)
+bc1 = fem.dirichletbc(np.array([0.0, 0.0]), fixed_dofs, V1)
+bc2 = fem.dirichletbc(np.array([0.0]), symm_dofs, V1.sub(0))
+bcs = [bc1, bc2]
 
 # Define measure over load boundary
 load_face_entities = np.unique(mesh.locate_entities_boundary(msh, 1, load_boundary))
 if len(load_face_entities) == 0:
     raise RuntimeError("No load boundary entities found. Check the load_boundary function.")
-
 load_face_tags = mesh.meshtags(
     msh, 1, load_face_entities, 
     np.ones(len(load_face_entities), dtype=np.int32)
 )
 ds_load = ufl.Measure("ds", domain=msh, subdomain_data=load_face_tags)
 
-def effective_lame_params(E: float, nu: float, rho: fem.Function, penalty: float=4.0):
+
+def effective_lame_params(E: float, nu: float, rho: fem.Function, penalty: float=3.5):
     """
     Compute Lamé parameters.
     
@@ -64,14 +76,14 @@ def effective_lame_params(E: float, nu: float, rho: fem.Function, penalty: float
     mu_func.x.array[:] = mu
     return lmbda_func, mu_func
 
-def compute_displacement(rho: fem.Function, penalty: float=4.0):
+def compute_displacement(rho: fem.Function, penalty: float=3.5):
     """
     Compute displacement field for given density distribution.
     
     OPTIMIZED: Use array operations for material interpolation
     """
     u = ufl.TrialFunction(V1)
-    v = ufl.TestFunction(V1) 
+    v = ufl.TestFunction(V1)
     f = fem.Constant(msh, (0.0, -1000.0))
     
     lmbda, mu = effective_lame_params(mat.E, mat.nu, rho, penalty=penalty)  
@@ -83,7 +95,7 @@ def compute_displacement(rho: fem.Function, penalty: float=4.0):
     L = ufl.inner(f, v) * ds_load
     
     # Use direct solver for small problems, iterative for large
-    problem = LinearProblem(a, L, bcs=[bc], petsc_options={"ksp_type": "cg", "pc_type": "hypre"})
+    problem = LinearProblem(a, L, bcs=bcs, petsc_options={"ksp_type": "cg", "pc_type": "hypre"})
     
     u_sol = problem.solve()
     return u_sol
@@ -171,7 +183,7 @@ def main():
     xdmf_file = io.XDMFFile(MPI.COMM_WORLD, "density_evolution.xdmf", "w")
     xdmf_file.write_mesh(msh)
     xdmf_file.write_function(rho, 0.0)
-    p = 3.5
+    
     
     for it in range(iterations):
         u = compute_displacement(rho, penalty=p)

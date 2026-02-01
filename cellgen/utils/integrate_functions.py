@@ -46,6 +46,8 @@ def heaviside_smooth(x: fem.Function, h: float=1.0e-3):
 def heaviside_cubic(x:  fem.Function, Delta: float, alpha: float = 1.0e-3):
     r"""Cubic Heaviside function with specified transition zone.
     
+    Warning: Using heaviside instead of this cubic version is better for stability.
+    
     This is a piecewise smooth approximation with a cubic polynomial in the transition region.
     
     .. math::

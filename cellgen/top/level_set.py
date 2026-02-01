@@ -30,6 +30,7 @@ from cellgen.utils import (
     volume_fraction,
     min_mesh_size,
 )
+from dolfinx.fem import assemble_scalar
 
 """
 Level set Topology Optimization Solver Module
@@ -103,11 +104,11 @@ class LevelSetConfig:
         metadata={"doc": "If True, save results for all iterations. If False, only save the last iteration."}
     )
     mu_lsm: float = field(
-        default=1.0,
+        default=10.0,
         metadata={"doc": "Regularization parameter mu for level set method for calculation of V_n."}
     )
     velocity_factor: float = field(
-        default=1.0,
+        default=0.5,
         metadata={"doc": "Factor to scale the dt on V_n."}
     )
     save_frequency: int = field(
@@ -175,7 +176,6 @@ class LevelSetOptimProblem(ABC):
                  mat: MaterialProperty,
                  msh: mesh.Mesh,
                  V0: fem.FunctionSpace,
-                 fixed_dofs:List[int]=None,
                  config: LevelSetConfig=LevelSetConfig(),
         ):
         self.config = config
@@ -185,8 +185,9 @@ class LevelSetOptimProblem(ABC):
         self.sdf = self.create_sdf()
         self.h_min = min_mesh_size(msh)
         self.phi = level_set_from_sdf(self.sdf, phi_value=0.0) 
-        self._fixed_dofs = fixed_dofs   # fixed dofs for level set (on V0)
-        self._Delta = 1.0 * self.h_min  # smoothing parameter for dirac delta and heaviside functions 
+        self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions 
+        
+        self._fixed_dofs = self.locate_fixed_dofs(self.V0, self.Delta) # fixed dofs for level set (on V0)
         self.result_dir = config.result_dir
         
         if config.apply_helmholtz_filter:
@@ -204,6 +205,22 @@ class LevelSetOptimProblem(ABC):
             )
         else:
             self.sensitivity_filter = None
+    
+    @abstractmethod
+    def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> np.ndarray[bool]:
+        """
+        Locate fixed degrees of freedom for level set function.
+        
+        example:
+        
+        return fem.locate_dofs_geometrical(
+            self.V0,
+            lambda x: fem.locate_dofs_topological(....)    
+        )
+        """
+        raise NotImplementedError(
+            "Method to locate fixed dofs should be implemented by subclasses."
+        )
         
     @abstractmethod
     def create_sdf(self) -> fem.Function:
@@ -284,7 +301,7 @@ class LevelSetOptimProblem(ABC):
         psi = ufl.TestFunction(self.V0)
         grad_phi = ufl.grad(phi)
         nom_grad_phi = ufl.sqrt(ufl.inner(grad_phi, grad_phi) + 1e-8) 
-        delta_phi = dirac_delta_cp(phi, self._Delta)
+        delta_phi = dirac_delta_cp(phi, self.Delta)
         
         lmbda_lsm_num = assemble_scalar(fem.form((1.0 / mu_lsm**2) * beta * delta_phi * nom_grad_phi * ufl.dx))
         lmbda_lsm_den = assemble_scalar(fem.form((1.0  / mu_lsm**2) * delta_phi * nom_grad_phi * ufl.dx))
@@ -297,7 +314,7 @@ class LevelSetOptimProblem(ABC):
             lmbda_lsm = 0.0 # ufl.max_value(lmbda_lsm, 0.0)
         
         a = ufl.inner(mu_lsm ** 2 * V_n, psi) * ufl.dx
-        L = - ufl.inner((beta + lmbda_lsm) * dirac_delta_cp(phi, self._Delta), psi) * ufl.dx
+        L = - ufl.inner((beta + lmbda_lsm) * delta_phi, psi) * ufl.dx
         
         bcs = [fem.dirichletbc(0.0, self._fixed_dofs, self.V0)] if self._fixed_dofs is not None else []
         problem = LinearProblem(
@@ -354,7 +371,7 @@ class LevelSetOptimProblem(ABC):
                 
         for iter in range(cfg.max_iterations):
             # 1. Compute structural displacement
-            u = self.compute_structural_displacement(phi)
+            u = self.compute_structural_displacement(phi)   # u was solved with old phi
             
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
@@ -374,18 +391,22 @@ class LevelSetOptimProblem(ABC):
             
             # 5. Update level set function
             phi_new = update_level_set(
-                phi, V_n, w=0.0, g=None, fixed_dofs=self._fixed_dofs, dt=dt
+                phi, V_n, w=0.0, g=None, dt=dt
             )
             # apply helmholtz filter smoothing
             if self.helmholtz_filter is not None:
                 for _ in range(cfg.helmholtz_apply_times):
                     phi_new = self.helmholtz_filter.apply(phi_new, hmin=self.h_min)
             phi_reinit = reinitialize_level_set(phi_new)
+            
+            # now if energy is computed with new phi, this is not consistent.
+            self.post_processing(xdmf, progress_bar, phi, phi_reinit, u, iter)
+            
             phi.x.array[:] = phi_reinit.x.array[:]
             
             # 6. Check convergence
-            Gamma = self._check_convergence(phi, self._Delta, V_n)
-            self.post_processing(xdmf, progress_bar, phi, u, iter, Gamma)
+            Gamma = self._check_convergence(phi, self.Delta, V_n)
+            
             if Gamma < cfg.tol:
                 print("Convergence achieved.")
                 break
@@ -395,9 +416,10 @@ class LevelSetOptimProblem(ABC):
     def post_processing(self, 
                         xdmf, 
                         progress_bar,
-                        phi:fem.Function, 
-                        u:fem.Function, 
-                        iter:int, gamma:float):
+                        phi_old:fem.Function,
+                        phi:fem.Function,
+                        u_old:fem.Function, 
+                        iter:int):
         r"""
         Post-processing after each optimization iteration.
         
@@ -411,7 +433,7 @@ class LevelSetOptimProblem(ABC):
         
         Example override:
         ----------------
-        def post_processing(self, xdmf, phi, u, iter):
+        def post_processing(self,xdmf,progress_bar,phi, u, iter, gamma):
             # Compute additional fields
             stress_field = self.compute_stress(u, phi)
             
@@ -430,25 +452,23 @@ class LevelSetOptimProblem(ABC):
         """
         # Example: Save level set function and displacement to XDMF files
         phi.name = "level_set"
-        u.name = "displacement"
+        u_old.name = "displacement_old"
         xdmf.write_function(phi, iter)
-        xdmf.write_function(u, iter)
+        xdmf.write_function(u_old, iter)
 
         volume_frac = volume_fraction(self.msh, phi)
-        strain_energy = assemble_scalar(
-            fem.form(effective_strain_energy(self.mat.mu, self.mat.lmbda, phi, u, u))
+        E_eps = assemble_scalar(
+            fem.form(effective_strain_energy(
+                self.mat.mu, self.mat.lmbda, phi_old, u_old, u_old, self.Delta, 
+            ))
         )
-        if strain_energy < 1e-12:
-            self.handle_zero_energy(phi, u, iter) 
-        
         # ---- store history ----
         self.history["iter"].append(iter)
         self.history["volume"].append(volume_frac)
-        self.history["energy"].append(strain_energy)
-        self.history["gamma"].append(gamma)
+        self.history["energy"].append(E_eps)
 
         # ---- write CSV log ----
-        self.logger.writerow([iter, volume_frac, strain_energy, gamma])
+        self.logger.writerow([iter, volume_frac, E_eps])
         self.log_file.flush()
 
         # ---- save PNG snapshot every N steps ----
@@ -482,8 +502,7 @@ class LevelSetOptimProblem(ABC):
         
         progress_bar.set_postfix({
             "Volume": f"{volume_frac:.4f}",
-            "Energy": f"{strain_energy:.4e}",
-            "Gamma": f"{gamma:.2e}"
+            "Energy": f"{E_eps:.4e}",
         })
         progress_bar.update(1)
         
@@ -504,121 +523,11 @@ class LevelSetOptimProblem(ABC):
         Gamma = assemble_scalar(fem.form(rel_change_expr))
         return Gamma
     
-    def handle_zero_energy(self, phi:fem.Function, u:fem.Function, iter:int):
-        """
-        Error handling for zero strain energy.
-        Checks displacement, stiffness matrix contribution, and load vector contribution.
-        Saves a binary structure visualization for debugging.
-        """
-        from dolfinx.fem import form, assemble_scalar
-        from ufl import inner, dx
-        from cellgen.utils import heaviside_cp
-        
-        # Check if displacement is zero
-        u_norm = np.linalg.norm(u.x.array)
-        print(f"\n=== Zero Energy Debug (Iteration {iter}) ===")
-        print(f"Displacement L2 norm: {u_norm:.6e}")
-        
-        # Get test function from displacement space
-        V_u = u.function_space
-        v = ufl.TestFunction(V_u)
-        
-        # Compute LHS: a(u, v) = integral of sigma(u):epsilon(v) * H(phi)
-        epsilon_u = strain(u)
-        epsilon_v = strain(v)
-        mu, lmbda = self.mat.mu, self.mat.lmbda
-        sigma_u = effective_stress_phi(mu, lmbda, u, phi)
-        
-        H_phi = heaviside_cp(phi, self._Delta)
-        lhs_form = inner(sigma_u, epsilon_v) * H_phi * dx
-        
-        # We need to evaluate this for a specific v, so we use u itself
-        lhs_value = assemble_scalar(form(inner(sigma_u, epsilon_u) * H_phi * dx))
-        print(f"LHS integral (stiffness): {lhs_value:.6e}")
-        
-        # Check material volume
-        volume_frac = volume_fraction(self.msh, phi)
-        material_volume = assemble_scalar(form(H_phi * dx))
-        total_volume = assemble_scalar(form(fem.Constant(self.msh, 1.0) * dx))
-        print(f"Material volume fraction: {volume_frac:.6f}")
-        print(f"Material volume: {material_volume:.6e} / {total_volume:.6e}")
-        
-        # Check if load vector exists (problem-specific, try to access if available)
-        try:
-            # This assumes the subclass might have a method to get RHS
-            if hasattr(self, 'compute_load_vector'):
-                rhs_value = self.compute_load_vector(u)
-                print(f"RHS integral (load): {rhs_value:.6e}")
-        except Exception as e:
-            print(f"Could not compute RHS integral: {e}")
-        
-        # Save binary structure visualization
-        print(f"Saving binary structure visualization...")
-        topology, cell_types, geometry = plot.vtk_mesh(self.msh)
-        grid = pv.UnstructuredGrid(topology, cell_types, geometry)
-        
-        # Create binary material indicator (1 where phi > 0, 0 elsewhere)
-        phi_array = phi.x.array.real
-        material_indicator = (phi_array > 0).astype(float)
-        grid["material"] = material_indicator
-        grid["phi"] = phi_array
-        
-        # Save VTK file
-        vtk_file = os.path.join(self.result_dir, f"zero_energy_structure_iter_{iter}.vtk")
-        grid.save(vtk_file)
-        print(f"Saved structure to: {vtk_file}")
-        
-        # Create visualization plot
-        plotter = pv.Plotter(off_screen=True)
-        plotter.add_mesh(grid, scalars="material", cmap="binary", show_edges=True)
-        plotter.add_text(f"Iteration {iter}: Material (white) vs Void (black)", 
-                        position='upper_edge', font_size=10)
-        plotter.view_xy()
-        img_file = os.path.join(self.result_dir, f"zero_energy_binary_iter_{iter}.png")
-        plotter.screenshot(img_file)
-        plotter.close()
-        print(f"Saved binary image to: {img_file}")
-        
-        # Also save contour plot
-        plotter2 = pv.Plotter(off_screen=True)
-        contour = grid.contour([0.0], scalars="phi")
-        if contour.n_points > 0:
-            plotter2.add_mesh(contour, color="red", line_width=3, label="φ=0 boundary")
-            plotter2.add_mesh(grid.outline(), color="black")
-            plotter2.view_xy()
-            plotter2.set_background("white")
-            contour_file = os.path.join(self.result_dir, f"zero_energy_contour_iter_{iter}.png")
-            plotter2.screenshot(contour_file)
-            print(f"Saved contour plot to: {contour_file}")
-        else:
-            print("Warning: No contour found (φ=0 surface may not exist)")
-        plotter2.close()
-        
-        print("\nPossible causes:")
-        if u_norm < 1e-10:
-            print("  - Displacement is essentially zero (no deformation)")
-        if volume_frac < 0.01:
-            print("  - Very low material volume - structure may have disappeared")
-        if material_volume < 1e-10:
-            print("  - Material completely removed from domain")
-        print("  - Material disconnected from load/boundary conditions")
-        print("  - Numerical instability in solver")
-        print("  - Check if boundary conditions are properly applied")
-        print("="*50)
-        
-        warnings.warn(
-            f"Strain energy is zero at iteration {iter}. "
-            "This may indicate that the structure has become disconnected or invalid. "
-            "Diagnostic files saved. Please check the level set function and boundary conditions."
-        )
-        exit(1)
-        
 def update_level_set(
     phi0: fem.Function,
     V_n: fem.Function,
     w: float=0.0,
     g: fem.Function = None,
-    fixed_dofs: List[int]=None,
     dt: float=1e-5
 ) -> fem.Function:
     r"""
@@ -629,7 +538,8 @@ def update_level_set(
         \frac{ \partial \Phi }{ \partial t } = V_{n}(x) \left| \nabla \Phi \right| - w g(x)
         
     boundary conditions:
-        V_n(x) = 0 on fixed dofs. 
+        NO BOUNDARY CONDITIONS APPLIED here, SINCE V_n = 0 should be enforced by 
+            compute_velocity_function method on fixed dofs.
     
     :param phi0: Initial level set function.
     :param V_n: Velocity field on the level set.
@@ -639,11 +549,7 @@ def update_level_set(
     """
     V = phi0.function_space
     phi_new = fem.Function(V)
-    grad_phi_nom = ufl.sqrt(ufl.inner(ufl.grad(phi0), ufl.grad(phi0)) + 1e-8) 
-    
-    # enforce the V_n = 0 on fixed boundary
-    if fixed_dofs is not None:
-        V_n.x.array[fixed_dofs] = 0.0
+    grad_phi_nom = ufl.sqrt(ufl.inner(ufl.grad(phi0), ufl.grad(phi0)) + 1e-8)
     
     if g is None:
         g = fem.Function(V)

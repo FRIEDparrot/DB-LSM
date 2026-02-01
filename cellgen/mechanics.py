@@ -5,11 +5,34 @@ from ufl import (
 import ufl
 import dolfinx as dfx
 from dolfinx import fem
-from cellgen.utils.integrate_functions import heaviside
+from cellgen.utils.integrate_functions import heaviside, heaviside_cubic
+from tests.test3 import stress
 
 # =============== BASIC  FUNCTIONS ===================== 
 # basic mechanics functions for linear elasticity 
 # ============================================================
+
+def _lame_params(E:float, nu:float):
+    r"""Calculate Lamé parameters from Young's modulus and Poisson's ratio.
+    
+    The Lamé parameters :math:`\lambda` and :math:`\mu` are computed using the following relations:
+    
+    .. math::
+        \lambda = \frac{E \nu}{(1 + \nu)(1 - 2\nu)}
+    
+    .. math::
+        \mu = \frac{E}{2(1 + \nu)}
+    
+    :param E: Young's modulus.
+    :type E: float
+    :param nu: Poisson's ratio.
+    :type nu: float
+    :return: Tuple of Lamé parameters (lambda, mu).
+    :rtype: tuple
+    """
+    lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
+    mu = E / (2 * (1 + nu))
+    return lmbda, mu
 
 def strain(u):
     r"""Calculate the strain tensor from the displacement field.
@@ -56,6 +79,48 @@ def unit_strain_tensors(dim=3):
     
     return basis
 
+def stressE_e(E:float, nu:float, epsilon):
+    r"""Calculate the stress tensor from the strain tensor using Hooke's law.
+    
+    The stress tensor is computed from the strain tensor using the constitutive
+    relation for linear isotropic elasticity.
+    
+    .. math::
+        \sigma = \frac{E}{1+\nu} \varepsilon + \frac{E\nu}{(1+\nu)(1-2\nu)} \text{tr}(\varepsilon)I
+    
+    :param E: Young's modulus.
+    :type E: float
+    :param nu: Poisson's ratio.
+    :type nu: float
+    :param epsilon: Strain tensor.
+    :type epsilon: ufl.Tensor
+    :return: Stress tensor.
+    :rtype: ufl.Tensor
+    """
+    lmbda, mu = _lame_params(E, nu)
+    return stress_e(lmbda, mu, epsilon)
+    
+def stressE_u(E:float, nu:float, u):
+    r"""Calculate the stress tensor from the displacement field using Hooke's law.
+    
+    The stress tensor is computed from the displacement field using the constitutive
+    relation for linear isotropic elasticity.
+    
+    .. math::
+        \sigma = \frac{E}{1+\nu} \varepsilon(u) + \frac{E\nu}{(1+\nu)(1-2\nu)} \text{tr}(\varepsilon(u))I
+    
+    :param E: Young's modulus.
+    :type E: float
+    :param nu: Poisson's ratio.
+    :type nu: float
+    :param u: Displacement field.
+    :type u: ufl.Coefficient
+    :return: Stress tensor.
+    :rtype: ufl.Tensor
+    """
+    lmbda, mu = _lame_params(E, nu)
+    return stress_u(lmbda, mu, u)
+    
 def stress_u(lmbda: float, mu: float, u):
     r"""Calculate the stress tensor from the displacement field using Hooke's law.
     
@@ -225,7 +290,11 @@ def mises_strain(epsilon):
     epsilon_vm = sqrt(2.0 / 3.0 * inner(e, e))
     return epsilon_vm
     
-def effective_stress_phi(mu, lmbda, u: fem.Function, phi: fem.Function) :
+def effective_stress_phi(
+    mu, lmbda, 
+    u: fem.Function, 
+    phi: fem.Function, 
+    Delta: float=1e-6):
     r"""
     Compute the effective stress tensor as an interpolated function.
     
@@ -235,7 +304,7 @@ def effective_stress_phi(mu, lmbda, u: fem.Function, phi: fem.Function) :
     :return: Stress tensor as a tensor function.
     """
     E_min = 1e-7
-    E_ratio = E_min + heaviside(phi) * (1.0 - E_min)
+    E_ratio = E_min + heaviside_cubic(phi, Delta=Delta) * (1.0 - E_min)
     mu_eff = E_ratio * mu
     lmbda_eff = E_ratio * lmbda
     
@@ -248,7 +317,8 @@ def effective_strain_energy(
     mu, lmbda,
     phi:fem.Function,
     u:fem.Function,
-    v:fem.Function) -> ufl.Form:
+    v:fem.Function,
+    Delta:float=1e-6) -> ufl.Form:
     r"""
     Compute the bilinear strain energy objective function. 
     (on the region where phi > 0)
@@ -263,6 +333,6 @@ def effective_strain_energy(
     :return: Strain energy functional.
     """
     epsilon_v = strain(v)
-    sigma_u = effective_stress_phi(mu, lmbda, u, phi)
-    W = inner(sigma_u, epsilon_v) * heaviside(phi) * dx
+    sigma_u = effective_stress_phi(mu, lmbda, u, phi, Delta=Delta)
+    W = inner(sigma_u, epsilon_v) * heaviside_cubic(phi, Delta=Delta) * dx
     return W 
