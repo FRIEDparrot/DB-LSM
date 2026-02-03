@@ -17,6 +17,7 @@ import os
 import pyvista as pv
 import csv
 import matplotlib.pyplot as plt
+import pyvista as pv 
 
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
@@ -63,7 +64,7 @@ class LevelSetConfig:
         metadata={"doc": "Tolerance for convergence."}
     )
     volume_penalty: float = field(
-        default=100.0,
+        default=10.0,
         metadata={"doc": "Volume punishment parameter for level set update."}
     )
     apply_helmholtz_filter: bool = field(
@@ -123,8 +124,12 @@ class LevelSetConfig:
         default="ilu",
         metadata={"doc": "Preconditioner type for linear problems."}
     )
+    show_live_plot: bool = field(
+        default=False,
+        metadata={"doc": "If True, show live plots during optimization."}
+    )
     
-
+    
 class LevelSetOptimProblem(ABC):
     """
     Abstract base class for level set topology optimization problems.
@@ -199,7 +204,7 @@ class LevelSetOptimProblem(ABC):
         
         if config.apply_sensitivity_filter:
             self.sensitivity_filter = ElementSensitivityFilter(
-                msh, 
+                msh,
                 rmin=config.sensitivity_filter_radius * self.h_min,
                 p=config.sensitivity_filter_p,
             )
@@ -212,7 +217,8 @@ class LevelSetOptimProblem(ABC):
         Locate fixed degrees of freedom for level set function.
         
         example:
-        
+        # you can also create shared boundary conditions here 
+        self.fixed_boundary_bcs = .... 
         return fem.locate_dofs_geometrical(
             self.V0,
             lambda x: fem.locate_dofs_topological(....)    
@@ -333,12 +339,63 @@ class LevelSetOptimProblem(ABC):
         if result_dir is not None:
             if not os.path.exists(result_dir):
                 os.makedirs(result_dir)
-        # plot a figure of initial level set
-        save_function_to_file(
-            self.phi, 
-            os.path.join(self.result_dir, "initial_level_set.xdmf"), 
-            "initial_level_set"
-        )
+        
+    def _initialize_live_plot(self, phi:fem.Function):
+        """
+        Initialize live plot during optimization.
+        """       
+        cfg = self.config
+        plotter = pv.Plotter()
+        if cfg.show_live_plot:
+            grid = pv.UnstructuredGrid(*plot.vtk_mesh(self.msh))
+            
+            # Level set is nodal
+            grid.point_data["phi"] = phi.x.array.real
+            
+            # Main mesh
+            plotter.add_mesh(
+                grid,
+                scalars="phi",
+                cmap="coolwarm",
+                show_edges=False
+            )
+            # Initial zero-level contour
+            contour = grid.contour(isosurfaces=[0.0], scalars="phi")
+            contour_actor = plotter.add_mesh(
+                contour,
+                color="black",
+                line_width=3
+            )
+            plotter.view_xy()
+            plotter.show(auto_close=False, interactive_update=True)
+            self._plotter = plotter
+            self._grid = grid
+            self._contour_actor = contour_actor
+        else:
+            self._plotter = None
+            self._grid = None
+            self._contour_actor = None
+    
+    def _update_live_plot(self, phi:fem.Function):
+        """
+        Update live plot during optimization.
+        """
+        cfg = self.config
+        if cfg.show_live_plot:
+            plotter = self._plotter
+            grid = self._grid
+            # Update scalar field
+            grid.point_data["phi"] = phi.x.array.real
+
+            # Update zero level-set contour
+            plotter.remove_actor(self._contour_actor)
+            contour = grid.contour(isosurfaces=[0.0], scalars="phi")
+            self._contour_actor = plotter.add_mesh(
+                contour,
+                color="black",
+                line_width=3
+            )
+            plotter.update()
         
     def solve(self):
         r"""
@@ -368,7 +425,10 @@ class LevelSetOptimProblem(ABC):
         self.log_file = open(os.path.join(self.result_dir, "convergence.csv"), "w", newline="")
         self.logger = csv.writer(self.log_file)
         self.logger.writerow(["iter", "volume_fraction", "strain_energy", "gamma"])
-                
+        
+        if cfg.show_live_plot:
+            self._initialize_live_plot(phi)
+            
         for iter in range(cfg.max_iterations):
             # 1. Compute structural displacement
             u = self.compute_structural_displacement(phi)   # u was solved with old phi
@@ -403,6 +463,10 @@ class LevelSetOptimProblem(ABC):
             self.post_processing(xdmf, progress_bar, phi, phi_reinit, u, iter)
             
             phi.x.array[:] = phi_reinit.x.array[:]
+            
+            # live plot update
+            if cfg.show_live_plot:
+                self._update_live_plot(phi)
             
             # 6. Check convergence
             Gamma = self._check_convergence(phi, self.Delta, V_n)
