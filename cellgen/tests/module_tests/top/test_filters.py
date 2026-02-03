@@ -34,7 +34,7 @@ def test_element_sensitivity_filter_weights_and_application():
     radius = 0.5
     sensitivity = np.array([1.0, 2.0, 4.0])
 
-    filt = ElementSensitivityFilter(domain, filter_radius=radius)
+    filt = ElementSensitivityFilter(domain, rmin=radius)
     filtered = filt.apply(sensitivity)
 
     centroids = np.linspace(1.0 / 6.0, 5.0 / 6.0, 3)
@@ -72,7 +72,7 @@ def test_element_filter_apply_to_function_returns_projected_function():
     beta_expr = fem.Function(V)
     beta_expr.interpolate(lambda x: 1.0 + x[0])
 
-    filt = ElementSensitivityFilter(domain, filter_radius=0.5)
+    filt = ElementSensitivityFilter(domain, rmin=0.5)
     filtered = filt.apply_to_function(beta_expr)
 
     assert isinstance(filtered, fem.Function)

@@ -79,47 +79,47 @@ def unit_strain_tensors(dim=3):
     
     return basis
 
-def stressE_e(E:float, nu:float, epsilon):
-    r"""Calculate the stress tensor from the strain tensor using Hooke's law.
+# def stressE_e(E:float, nu:float, epsilon):
+#     r"""Calculate the stress tensor from the strain tensor using Hooke's law.
     
-    The stress tensor is computed from the strain tensor using the constitutive
-    relation for linear isotropic elasticity.
+#     The stress tensor is computed from the strain tensor using the constitutive
+#     relation for linear isotropic elasticity.
     
-    .. math::
-        \sigma = \frac{E}{1+\nu} \varepsilon + \frac{E\nu}{(1+\nu)(1-2\nu)} \text{tr}(\varepsilon)I
+#     .. math::
+#         \sigma = \frac{E}{1+\nu} \varepsilon + \frac{E\nu}{(1+\nu)(1-2\nu)} \text{tr}(\varepsilon)I
     
-    :param E: Young's modulus.
-    :type E: float
-    :param nu: Poisson's ratio.
-    :type nu: float
-    :param epsilon: Strain tensor.
-    :type epsilon: ufl.Tensor
-    :return: Stress tensor.
-    :rtype: ufl.Tensor
-    """
-    lmbda, mu = _lame_params(E, nu)
-    return stress_e(lmbda, mu, epsilon)
+#     :param E: Young's modulus.
+#     :type E: float
+#     :param nu: Poisson's ratio.
+#     :type nu: float
+#     :param epsilon: Strain tensor.
+#     :type epsilon: ufl.Tensor
+#     :return: Stress tensor.
+#     :rtype: ufl.Tensor
+#     """
+#     lmbda, mu = _lame_params(E, nu)
+#     return stress_e(lmbda, mu, epsilon)
     
-def stressE_u(E:float, nu:float, u):
-    r"""Calculate the stress tensor from the displacement field using Hooke's law.
+# def stressE_u(E:float, nu:float, u):
+#     r"""Calculate the stress tensor from the displacement field using Hooke's law.
     
-    The stress tensor is computed from the displacement field using the constitutive
-    relation for linear isotropic elasticity.
+#     The stress tensor is computed from the displacement field using the constitutive
+#     relation for linear isotropic elasticity.
     
-    .. math::
-        \sigma = \frac{E}{1+\nu} \varepsilon(u) + \frac{E\nu}{(1+\nu)(1-2\nu)} \text{tr}(\varepsilon(u))I
+#     .. math::
+#         \sigma = \frac{E}{1+\nu} \varepsilon(u) + \frac{E\nu}{(1+\nu)(1-2\nu)} \text{tr}(\varepsilon(u))I
     
-    :param E: Young's modulus.
-    :type E: float
-    :param nu: Poisson's ratio.
-    :type nu: float
-    :param u: Displacement field.
-    :type u: ufl.Coefficient
-    :return: Stress tensor.
-    :rtype: ufl.Tensor
-    """
-    lmbda, mu = _lame_params(E, nu)
-    return stress_u(lmbda, mu, u)
+#     :param E: Young's modulus.
+#     :type E: float
+#     :param nu: Poisson's ratio.
+#     :type nu: float
+#     :param u: Displacement field.
+#     :type u: ufl.Coefficient
+#     :return: Stress tensor.
+#     :rtype: ufl.Tensor
+#     """
+#     lmbda, mu = _lame_params(E, nu)
+#     return stress_u(lmbda, mu, u)
     
 def stress_u(lmbda: float, mu: float, u):
     r"""Calculate the stress tensor from the displacement field using Hooke's law.

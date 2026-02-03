@@ -200,7 +200,7 @@ class LevelSetOptimProblem(ABC):
         if config.apply_sensitivity_filter:
             self.sensitivity_filter = ElementSensitivityFilter(
                 msh, 
-                filter_radius=config.sensitivity_filter_radius * self.h_min,
+                rmin=config.sensitivity_filter_radius * self.h_min,
                 p=config.sensitivity_filter_p,
             )
         else:

@@ -21,7 +21,7 @@ from .mesh_sdf import (
     sdf_grid_from_mesh,
 )
 
-from .filters import (
+from .sdf_filters import (
     HelmholtzFilter
 )
 
