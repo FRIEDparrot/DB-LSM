@@ -14,11 +14,11 @@ class ElementSensitivityFilter:
     Implements weighted averaging based on element distances and volumes: 
         ... math::
             e_{i} =  \frac{\sum_{i \in  \mathcal{N}_{A}} \left( \frac{r - d_{i}}{r} \right)^{p} V_{i} s_{i}}{\sum_{i \in  \mathcal{N}_{A}} \left( \frac{r  - d_{i}}{r} \right)^{p} V_{i}} 
-                
+            
     where e_i is a distance-based weight.
     """
     
-    def __init__(self, msh, filter_radius: float=1.5, p:float=2.0):
+    def __init__(self, msh, rmin: float=1.5, p:float=2.0):
         """
         Parameters:
         -----------
@@ -30,10 +30,11 @@ class ElementSensitivityFilter:
         self.msh = msh
         self.dim = msh.topology.dim
         # Use the provided physical filter radius directly
-        self.filter_radius = filter_radius
+        self.filter_radius = rmin
         self.H = None  # Weight matrix
-        self.volumes = None
         self.p = p # Tapering power
+        # Compute element volumes
+        self.volumes = element_volumes(msh)
         self._build_filter_matrix()
     
     def _build_filter_matrix(self):
@@ -41,9 +42,6 @@ class ElementSensitivityFilter:
         # Get element centroids
         centroids = element_centroids(self.msh)
         num_cells = len(centroids)
-        
-        # Compute element volumes
-        self.volumes = element_volumes(self.msh)
         
         # Build sparse weight matrix
         row_idx = []
