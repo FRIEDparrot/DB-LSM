@@ -32,21 +32,12 @@ from cellgen.utils import (
     min_mesh_size,
 )
 from dolfinx.fem import assemble_scalar
+import cProfile
+import pstats
 
 """
 Level set Topology Optimization Solver Module
 """
-def use_material_params(func):
-    """
-    Just a marker decorator to indicate using material settings.
-    
-    Functions decorated with this will use material properties defined in MaterialProperty,
-        and can be overridden by user-defined parameters.
-    """
-    def wrapper(*args, **kwargs):
-        return func(*args, **kwargs)
-    return wrapper
-
 @dataclass
 class LevelSetConfig:
     """Configuration parameters for level set topology optimization.
@@ -112,6 +103,10 @@ class LevelSetConfig:
         default=0.5,
         metadata={"doc": "Factor to scale the dt on V_n."}
     )
+    save_levelset_image: bool = field(
+        default=False,
+        metadata={"doc": "If True, save level set function images during optimization."}
+    )
     save_frequency: int = field(
         default=20,
         metadata={"doc": "Save results every N iterations (only used if save_all_iterations=True)."}
@@ -125,8 +120,13 @@ class LevelSetConfig:
         metadata={"doc": "Preconditioner type for linear problems."}
     )
     show_live_plot: bool = field(
+        # NOTE: this option will significantly slow down the optimization process
         default=False,
         metadata={"doc": "If True, show live plots during optimization."}
+    )
+    write_csv_log: bool = field(
+        default=True,
+        metadata={"doc": "If True, write convergence log to CSV file."}
     )
     
     
@@ -212,13 +212,11 @@ class LevelSetOptimProblem(ABC):
             self.sensitivity_filter = None
     
     @abstractmethod
-    def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> np.ndarray[bool]:
+    def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> np.ndarray[bool] | None:
         """
         Locate fixed degrees of freedom for level set function.
         
         example:
-        # you can also create shared boundary conditions here 
-        self.fixed_boundary_bcs = .... 
         return fem.locate_dofs_geometrical(
             self.V0,
             lambda x: fem.locate_dofs_topological(....)    
@@ -258,12 +256,11 @@ class LevelSetOptimProblem(ABC):
             "Method to compute structural displacement should be implemented by subclasses."
         )
     
-    @use_material_params
     def compute_shape_sensitivity( 
         self,
         u: fem.Function,
         phi: fem.Function
-    ) :
+    ) -> fem.Function:
         r"""
         Compute the shape sensitivity for level set update.
         
@@ -280,7 +277,10 @@ class LevelSetOptimProblem(ABC):
         mu, lmbda = self.mat.mu, self.mat.lmbda
         sigma_u = effective_stress_phi(mu, lmbda, u, phi)
         beta = -ufl.inner(sigma_u, epsilon_u)
-        return beta
+        
+        beta_func = fem.Function(self.V0)
+        beta_func.interpolate(fem.Expression(beta, self.V0.element.interpolation_points()))
+        return beta_func
     
     def compute_velocity_function(
         self, 
@@ -303,8 +303,6 @@ class LevelSetOptimProblem(ABC):
         cfg = self.config
         mu_lsm = fem.Constant(self.msh, cfg.mu_lsm)   # regularization parameter for level set method
         
-        V_n = ufl.TrialFunction(self.V0)
-        psi = ufl.TestFunction(self.V0)
         grad_phi = ufl.grad(phi)
         nom_grad_phi = ufl.sqrt(ufl.inner(grad_phi, grad_phi) + 1e-8) 
         delta_phi = dirac_delta_cp(phi, self.Delta)
@@ -319,16 +317,17 @@ class LevelSetOptimProblem(ABC):
         if vol_frac < cfg.target_volume:
             lmbda_lsm = 0.0 # ufl.max_value(lmbda_lsm, 0.0)
         
+        V_n = ufl.TrialFunction(self.V0)
+        psi = ufl.TestFunction(self.V0)
         a = ufl.inner(mu_lsm ** 2 * V_n, psi) * ufl.dx
         L = - ufl.inner((beta + lmbda_lsm) * delta_phi, psi) * ufl.dx
-        
         bcs = [fem.dirichletbc(0.0, self._fixed_dofs, self.V0)] if self._fixed_dofs is not None else []
         problem = LinearProblem(
             a, L, bcs=bcs,
             petsc_options={"ksp_type": cfg.ksp_type, "pc_type": cfg.pc_type}
         )
-        V_n = problem.solve()
-        return V_n
+        V_sol = problem.solve()
+        return V_sol
         
     def _initlialize_solver(self):
         """
@@ -345,8 +344,8 @@ class LevelSetOptimProblem(ABC):
         Initialize live plot during optimization.
         """       
         cfg = self.config
-        plotter = pv.Plotter()
         if cfg.show_live_plot:
+            plotter = pv.Plotter()
             grid = pv.UnstructuredGrid(*plot.vtk_mesh(self.msh))
             
             # Level set is nodal
@@ -422,12 +421,12 @@ class LevelSetOptimProblem(ABC):
             "energy": [],
             "gamma": []
         }
-        self.log_file = open(os.path.join(self.result_dir, "convergence.csv"), "w", newline="")
-        self.logger = csv.writer(self.log_file)
-        self.logger.writerow(["iter", "volume_fraction", "strain_energy", "gamma"])
+        if cfg.write_csv_log:
+            self.log_file = open(os.path.join(self.result_dir, "convergence.csv"), "w", newline="")
+            self.logger = csv.writer(self.log_file)
+            self.logger.writerow(["iter", "volume_fraction", "strain_energy", "gamma"])
         
-        if cfg.show_live_plot:
-            self._initialize_live_plot(phi)
+        self._initialize_live_plot(phi)
             
         for iter in range(cfg.max_iterations):
             # 1. Compute structural displacement
@@ -436,20 +435,16 @@ class LevelSetOptimProblem(ABC):
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
             
+            # apply sensitivity filter
             if self.sensitivity_filter is not None:
-                # convert to a function and apply filter
-                beta_func = fem.Function(self.V0)
-                beta_func.interpolate(fem.Expression(beta, self.V0.element.interpolation_points())) 
-                beta = self.sensitivity_filter.apply_to_function(beta_func)
-
+                beta = self.sensitivity_filter.apply_to_function(beta)
+            
             # 3. Compute normal velocity field 
             V_n = self.compute_velocity_function(phi, beta)
             V_max = np.max(np.abs(V_n.x.array))
+            dt = self.h_min /(1.0 * V_max + 1e-8) * cfg.velocity_factor  # CFL condition 
             
-            # 4. compute dt by CFL condition 
-            dt = self.h_min /(1.0 * V_max + 1e-8) * cfg.velocity_factor
-            
-            # 5. Update level set function
+            # 4. Update level set function
             phi_new = update_level_set(
                 phi, V_n, w=0.0, g=None, dt=dt
             )
@@ -465,8 +460,7 @@ class LevelSetOptimProblem(ABC):
             phi.x.array[:] = phi_reinit.x.array[:]
             
             # live plot update
-            if cfg.show_live_plot:
-                self._update_live_plot(phi)
+            self._update_live_plot(phi)
             
             # 6. Check convergence
             Gamma = self._check_convergence(phi, self.Delta, V_n)
@@ -475,8 +469,7 @@ class LevelSetOptimProblem(ABC):
                 print("Convergence achieved.")
                 break
         xdmf.close()
-        
-    @use_material_params
+    
     def post_processing(self, 
                         xdmf, 
                         progress_bar,
@@ -515,15 +508,14 @@ class LevelSetOptimProblem(ABC):
                 self.plot_results(phi, u, iter)
         """
         # Example: Save level set function and displacement to XDMF files
+        cfg = self.config
         phi.name = "level_set"
-        u_old.name = "displacement_old"
         xdmf.write_function(phi, iter)
-        xdmf.write_function(u_old, iter)
-
+        
         volume_frac = volume_fraction(self.msh, phi)
         E_eps = assemble_scalar(
             fem.form(effective_strain_energy(
-                self.mat.mu, self.mat.lmbda, phi_old, u_old, u_old, self.Delta, 
+                self.mat.mu, self.mat.lmbda, phi_old, u_old, u_old,
             ))
         )
         # ---- store history ----
@@ -532,11 +524,12 @@ class LevelSetOptimProblem(ABC):
         self.history["energy"].append(E_eps)
 
         # ---- write CSV log ----
-        self.logger.writerow([iter, volume_frac, E_eps])
-        self.log_file.flush()
+        if cfg.write_csv_log:
+            self.logger.writerow([iter, volume_frac, E_eps])
+            self.log_file.flush()
 
         # ---- save PNG snapshot every N steps ----
-        if iter % self.config.save_frequency == 0:
+        if iter % self.config.save_frequency == 0  and cfg.save_levelset_image:
             topology, cell_types, geometry = plot.vtk_mesh(self.msh)
             grid = pv.UnstructuredGrid(topology, cell_types, geometry) 
             grid["phi"] = phi.x.array.real
@@ -632,10 +625,10 @@ def level_set_from_sdf(sdf:fem.Function, phi_value=0.0, inverse=True):
     :return: Level set function. (ufl expression)
     """
     V = sdf.function_space
-    if inverse:
-        iso_expr = -sdf + phi_value 
-    else:
-        iso_expr = sdf - phi_value
     phi = fem.Function(V)
-    phi.interpolate(fem.Expression(iso_expr, V.element.interpolation_points()))
+    
+    if inverse:
+        phi.x.array[:] = -sdf.x.array[:] + phi_value 
+    else:
+        phi.x.array[:] = sdf.x.array[:]  - phi_value
     return phi

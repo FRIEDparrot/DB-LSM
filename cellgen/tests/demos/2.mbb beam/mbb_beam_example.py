@@ -21,7 +21,7 @@ from cellgen.utils import (
     dirac_delta_cp
 )
 from cellgen.mechanics import (
-    effective_strain_energy, strain, stress_u, effective_stress_phi
+    effective_strain_energy, strain, effective_stress_phi
 )
 import os
 os.chdir(os.path.dirname(__file__))

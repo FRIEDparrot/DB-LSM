@@ -110,7 +110,7 @@ def default_levelset_conf():
         result_dir="./level_set_optim_results/",
         apply_helmholtz_filter=False,
         apply_sensitivity_filter=False,
-        show_live_plot=True,
+        save_levelset_image=True,
     )
 
 def levelset_helmholtz_conf():
@@ -125,7 +125,7 @@ def levelset_helmholtz_conf():
         helmholtz_filter_alpha=0.01,
         helmholtz_apply_times=1,
         apply_sensitivity_filter=False,
-        show_live_plot=True,
+        save_levelset_image=True,
     )
     return config
 
@@ -139,9 +139,9 @@ def sensitivity_filter_conf():
         apply_helmholtz_filter=False,
         apply_sensitivity_filter=True,
         sensitivity_filter_radius=1.0,
-        sensitivity_filter_p=1.5,
+        sensitivity_filter_p=2,
         tol=1e-6,
-        show_live_plot=True,
+        save_levelset_image=True,
     )
     return config
 
@@ -150,9 +150,13 @@ def main():
     mat = MaterialProperty(E=200e9, nu=0.3) 
     msh = mesh.create_rectangle(MPI.COMM_WORLD, [[cx-hx, cy-hy], [cx + hx, cy + hy]], [elx, ely])    
     
-    config = sensitivity_filter_conf()
+    config = default_levelset_conf()
+    # config.max_iterations = 3  # performance test with 3 iterations only 
+    
     problem  = CantilevelBeamProblem(mat, msh, config=config)
     problem.solve()
+    # import cProfile
+    # cProfile.runctx("problem.solve()", globals(), locals(), "profile_levelset.prof")
     
 if __name__ == "__main__": 
     main()
