@@ -19,21 +19,18 @@ import csv
 import matplotlib.pyplot as plt
 import pyvista as pv 
 
+from petsc4py import PETSc
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_stress_phi, effective_strain_energy
 )
 from cellgen.sdf import reinitialize_level_set, HelmholtzFilter
 from cellgen.top.filters import ElementSensitivityFilter
-from cellgen.plot.save_files import save_expr_to_file, save_function_to_file
 from cellgen.utils import (
     dirac_delta_cp,
     volume_fraction,
     min_mesh_size,
 )
-from dolfinx.fem import assemble_scalar
-import cProfile
-import pstats
 
 """
 Level set Topology Optimization Solver Module
@@ -190,7 +187,7 @@ class LevelSetOptimProblem(ABC):
         self.sdf = self.create_sdf()
         self.h_min = min_mesh_size(msh)
         self.phi = level_set_from_sdf(self.sdf, phi_value=0.0) 
-        self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions 
+        self.Delta = 1.0 * self.h_min  # smoothing parameter for dirac delta and heaviside functions 
         
         self._fixed_dofs = self.locate_fixed_dofs(self.V0, self.Delta) # fixed dofs for level set (on V0)
         self.result_dir = config.result_dir
@@ -310,7 +307,6 @@ class LevelSetOptimProblem(ABC):
         lmbda_lsm_num = assemble_scalar(fem.form((1.0 / mu_lsm**2) * beta * delta_phi * nom_grad_phi * ufl.dx))
         lmbda_lsm_den = assemble_scalar(fem.form((1.0  / mu_lsm**2) * delta_phi * nom_grad_phi * ufl.dx))
         lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8)  # calculate lmbda
-        
         vol_frac = volume_fraction(self.msh, phi) 
         lmbda_lsm = lmbda_lsm + cfg.volume_penalty * (vol_frac - cfg.target_volume)
         
@@ -321,6 +317,7 @@ class LevelSetOptimProblem(ABC):
         psi = ufl.TestFunction(self.V0)
         a = ufl.inner(mu_lsm ** 2 * V_n, psi) * ufl.dx
         L = - ufl.inner((beta + lmbda_lsm) * delta_phi, psi) * ufl.dx
+        
         bcs = [fem.dirichletbc(0.0, self._fixed_dofs, self.V0)] if self._fixed_dofs is not None else []
         problem = LinearProblem(
             a, L, bcs=bcs,
@@ -338,7 +335,7 @@ class LevelSetOptimProblem(ABC):
         if result_dir is not None:
             if not os.path.exists(result_dir):
                 os.makedirs(result_dir)
-        
+                
     def _initialize_live_plot(self, phi:fem.Function):
         """
         Initialize live plot during optimization.
@@ -631,4 +628,5 @@ def level_set_from_sdf(sdf:fem.Function, phi_value=0.0, inverse=True):
         phi.x.array[:] = -sdf.x.array[:] + phi_value 
     else:
         phi.x.array[:] = sdf.x.array[:]  - phi_value
+    phi.x.scatter_forward()
     return phi

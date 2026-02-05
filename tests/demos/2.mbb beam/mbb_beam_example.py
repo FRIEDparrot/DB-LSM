@@ -17,7 +17,6 @@ from cellgen.top import (
 )
 from cellgen.utils import (
     Region,
-    heaviside,
     dirac_delta_cp
 )
 from cellgen.mechanics import (
@@ -105,7 +104,8 @@ class MBBProblem(LevelSetOptimProblem):
         centers, radii = place_holes_spacing(domain, spacing=0.045, radius=0.01, margin=0.06) 
         sdf_array = dig_holes_2d(x, base_rect, centers, radii)
         sdf = fem.Function(self.V0)
-        sdf.x.array[:] = sdf_array
+        sdf.x.array[:] = sdf_array 
+        sdf.x.scatter_reverse()
         return sdf
     
     def load_function(self, phi):

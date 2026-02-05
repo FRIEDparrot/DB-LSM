@@ -1,7 +1,25 @@
-from dolfinx import fem
+from turtle import pen
+from dolfinx import fem, mesh, io
 import numpy as np
+from abc import abstractmethod, ABC
+import ufl 
+import pyvista as pv
+from mpi4py import MPI
 
 from cellgen.utils import element_volumes
+from cellgen.materials import MaterialProperty
+from cellgen.mechanics import strain, stress_e
+from cellgen.top import ElementSensitivityFilter
+from cellgen.utils.util_functions import element_volumes
+
+
+def lame_params(E: float, nu: float):
+    """
+    Compute Lamé parameters from Young's modulus and Poisson's ratio.
+    """
+    mu = E / (2 * (1 + nu))
+    lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
+    return lmbda, mu
 
 def effective_lame_params(
     E: float, nu: float, rho: fem.Function, penalty: float=3.5,
@@ -98,3 +116,105 @@ def optimization_criteria(
     rho_sol = fem.Function(rho.function_space)
     rho_sol.x.array[:] = rho_sol_array
     return rho_sol
+
+class SIMPOptimizationProblem(ABC):
+    """
+    Container for SIMP optimization problem data.
+    """
+    def __init__(
+        self,
+        mat: MaterialProperty,
+        msh: mesh.Mesh,
+        V0: fem.FunctionSpace,
+        vol_frac: float = 0.5,
+        penalty: float=3.5,
+        filter_radius: float=0.02,
+    ):
+        self.mat = mat
+        self.msh = msh
+        self.V0 = V0
+        self.rho = fem.Function(V0)
+        self.penalty = penalty
+        self.vol_frac = vol_frac
+        self.rho_min = 1e-3
+        self.rho_max = 1.0
+        self.lmbda, self.mu = mat.lmbda, mat.mu
+        self.filter = ElementSensitivityFilter(msh, rmin=filter_radius, p=1.0)
+        
+    @abstractmethod
+    def compute_displacement(self, lmbda: fem.Function, mu: fem.Function):
+        """
+        Placeholder for displacement computation method.
+        
+        lmbda is the effective Lamé first parameter function.
+        mu is the effective Lamé second parameter function.
+        """
+        raise NotImplementedError("Subclasses must implement compute_displacement method.")
+    
+    def compute_sensitivity(self, rho: fem.Function, u: fem.Function):
+        """
+        OPTIMIZED: Compute sensitivity using direct array operations
+        """
+        # Compute strain energy density directly
+        V = rho.function_space
+        rho_array = rho.x.array
+        
+        # Compute compliance density
+        epsilon = strain(u)
+        sigma  = stress_e(self.lmbda, self.mu, epsilon) 
+        c = ufl.inner(sigma, epsilon)  #  E_{ijkl}^0 \epsilon_{ij}   \epsilon_{kl} 
+        c_func = fem.Function(V)
+        c_form = fem.Expression(c, V.element.interpolation_points())
+        c_func.interpolate(c_form)
+        
+        # Project to DG0
+        dc_drho = fem.Function(V)
+        dc_drho.x.array[:] = -self.penalty *  (1.0 - self.rho_min) * rho_array ** (self.penalty - 1.0) * c_func.x.array
+        dc_drho.x.scatter_forward()
+        return dc_drho
+    
+    def solve(self, max_iteration=100, filename="simp_result.xdmf") -> fem.Function:
+        """
+        Placeholder for optimization solve method.
+        """
+        # initialize density 
+        self.rho.x.array[:] = self.vol_frac
+        self.rho.x.scatter_forward()  # not necessary if the space is DG0 
+        
+        with io.XDMFFile(MPI.COMM_WORLD, filename, "w") as xdmf:
+            xdmf.write_mesh(self.msh)
+            xdmf.write_function(self.rho, 0)
+            for it in range(max_iteration):
+                lmbda_eff, mu_eff = effective_lame_params(
+                    self.mat.E, self.mat.nu, self.rho, penalty=self.penalty,
+                    rho_min=self.rho_min, rho_max=self.rho_max
+                )
+                u = self.compute_displacement(lmbda_eff, mu_eff)
+                dc_drho = self.compute_sensitivity(self.rho, u)
+                dc_drho = self.filter.apply_to_function(dc_drho)
+                
+                # Update rho using vectorized operations
+                rho_new = optimization_criteria(self.rho, dc_drho, vol_frac=self.vol_frac, zeta=0.2, 
+                                                rho_min=self.rho_min, rho_max=self.rho_max)
+                
+                # Compute change
+                change = np.max(np.abs(rho_new.x.array - self.rho.x.array))
+                if change < 1e-3:
+                    print(f"Converged after {it+1} iterations.")
+                    break
+                self.rho.x.array[:] = rho_new.x.array[:]
+                self.rho.x.scatter_forward()
+                
+                # Faster volume computation
+                rho_array = self.rho.x.array
+                V_array = element_volumes(self.msh)
+                volume_frac = np.sum(rho_array * V_array) / np.sum(V_array) 
+                
+                # Print statistics for debugging
+                print(f"Iteration {it+1:3d} | Volume: {volume_frac:.4f} | "
+                    f"mean density={self.rho.x.array.mean():.4f}"
+                    f" | Change: {change:.6f}"
+                )
+                xdmf.write_function(self.rho, it + 1)
+            
+        return self.rho
