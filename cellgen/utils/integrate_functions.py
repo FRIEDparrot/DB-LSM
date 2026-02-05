@@ -15,11 +15,11 @@ def heaviside(x: fem.Function):
             0, & x < 0 \\
             1, & x \geq 0
         \end{cases}
-    # return ufl.conditional(ufl.lt(x, 0.0), 0.0, 1.0) is not stable, use sharp smooth instead.
+    return ufl.conditional(ufl.lt(x, 0.0), 0.0, 1.0) is not stable, use sharp smooth instead.
     """
     return heaviside_smooth(x, h=1.0e-6)
     
-def heaviside_smooth(x: fem.Function, h: float=1.0e-3):
+def heaviside_smooth(x: fem.Function, h: float=1.0e-6):
     r"""Smoothed Heaviside function using arctangent approximation.
     
     This provides a smooth approximation to the unit step function, useful for

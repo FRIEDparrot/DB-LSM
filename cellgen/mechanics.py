@@ -5,7 +5,7 @@ from ufl import (
 import ufl
 import dolfinx as dfx
 from dolfinx import fem
-from cellgen.utils.integrate_functions import heaviside
+from cellgen.utils.integrate_functions import heaviside, heaviside_smooth
 from tests.test3 import stress
 
 # =============== BASIC  FUNCTIONS ===================== 
