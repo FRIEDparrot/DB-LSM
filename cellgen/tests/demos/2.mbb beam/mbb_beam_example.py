@@ -105,7 +105,7 @@ class MBBProblem(LevelSetOptimProblem):
         sdf_array = dig_holes_2d(x, base_rect, centers, radii)
         sdf = fem.Function(self.V0)
         sdf.x.array[:] = sdf_array 
-        sdf.x.scatter_reverse()
+        sdf.x.scatter_forward()
         return sdf
     
     def load_function(self, phi):

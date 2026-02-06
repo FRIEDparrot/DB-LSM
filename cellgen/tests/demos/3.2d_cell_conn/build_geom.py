@@ -135,17 +135,12 @@ def create_cell_geometry(points, grid, radius=0.1, transition=(0.0, 0.0)):
         gmsh.model.occ.synchronize()
     return final
 
-def create_conn_region(overlap=0.2, conn_region=0.5):
-    assert conn_region > 0, "Connection region must be positive."
-    assert np.abs(overlap) <= conn_region, \
-        f"Abs of Overlap must be smaller than transition region, but got {overlap} >= {conn_region}"
+def create_conn_region(conn_region=1.0):
     c = conn_region
-    o = overlap
-    
     points1, grid1 = diamond(t=2/3)
     points2, grid2 = rect_pivot(t=0.25)
-    cell1 = create_cell_geometry(points1, grid1, radius=0.1, transition=(-1+o/2, 0.0))
-    cell2 = create_cell_geometry(points2, grid2, radius=0.1, transition=(o/2, 0.0))
+    cell1 = create_cell_geometry(points1, grid1, radius=0.1, transition=(-1-c/2, 0.0))
+    cell2 = create_cell_geometry(points2, grid2, radius=0.1, transition=(0.0+c/2, 0.0))
     conn_rect = occ.addRectangle(-c/2, 0, 0, c, 1)
     
     # Fuse all faces into a single surface
@@ -182,11 +177,10 @@ def create_cell():
     output_dir = os.path.dirname(os.path.abspath(__file__))
     filename = os.path.join(output_dir, "cell2d.msh")
     points, grid = rect_pivot(t=1/4)
-    create_conn_region(overlap=0.15, conn_region=0.4)
+    create_conn_region(conn_region=1.0)
     mesh_geometry(mesh_size=0.025, filename=filename) 
     # Optional: open GUI to visualize
     gmsh.fltk.run()
-    
     gmsh.finalize() 
     
 def create_cell_extrude():
@@ -194,7 +188,7 @@ def create_cell_extrude():
     filename = os.path. join(output_dir, "cell2d_extrude.msh")
     
     # Create the connection region geometry
-    fused_faces = create_conn_region(overlap=0.15, conn_region=0.4)
+    fused_faces = create_conn_region(conn_region=0.5)
     gmsh.model.occ.synchronize()
     
     # Extrude symmetrically:  +5 in positive z, +5 in negative z (total 10 units)
@@ -224,6 +218,5 @@ def create_cell_extrude():
     gmsh.finalize() 
     
 if __name__ == "__main__":
-    # create_cell()
-    create_cell_extrude()
+    create_cell()
     
