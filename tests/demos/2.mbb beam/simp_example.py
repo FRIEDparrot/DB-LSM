@@ -7,7 +7,9 @@ import ufl
 import os 
 import pyvista as pv
 import matplotlib.pyplot as plt
+import cProfile
 plt.switch_backend("TkAgg")
+
 
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
@@ -16,17 +18,17 @@ from cellgen.utils.util_functions import element_volumes
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-elx, ely = 80, 25
+elx, ely = 80, 20 # number of elements in x and y directions 
 W, H = 0.8, 0.25 
 vol_frac = 0.4  # volume fraction
 rho_min = 1e-3  # minimum density 
 rho_max = 1.0   # maximum density
 p = 3.5
-iterations = 50
+iterations = 20 # number of optimization iterations 
 radius = 0.05  # filter radius 
 
 mat = MaterialProperty(E=200e9, nu=0.3)
-msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0, 0], [W, H]], [elx, ely])    
+msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0, 0], [W, H]], [elx, ely], mesh.CellType.quadrilateral)
 
 V0 = fem.functionspace(msh, ("DG", 0))  # define function space for density variabl 
 V1 = fem.functionspace(msh, ("Lagrange", 1, (msh.topology.dim, )))  # define function space for displacements
@@ -83,15 +85,16 @@ class MBBOptimizationProblem(SIMPOptimizationProblem):
         L = ufl.inner(f, v) * ds_load(1) # apply load on the defined boundary 
         
         # Use direct solver for small problems, iterative for large
-        problem = LinearProblem(a, L, bcs=bcs, petsc_options={"ksp_type": "cg", "pc_type": "hypre"})
+        problem = LinearProblem(a, L, bcs=bcs, petsc_options={"ksp_type": "cg", "pc_type": "gamg"})
         u_sol = problem.solve()
-        return u_sol   
+        return u_sol
     
 def main():
     problem = MBBOptimizationProblem(
         mat, msh, V0, vol_frac=vol_frac, penalty=p, filter_radius=radius,
     )
     problem.solve(max_iteration=iterations, filename="simp_mbb_result.xdmf")
+    # cProfile.runctx("problem.solve(max_iteration=iterations, filename='simp_mbb_result.xdmf')", globals(), locals(), "Profile.prof")
 
 if __name__ == "__main__":
     main()

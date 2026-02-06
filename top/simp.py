@@ -4,22 +4,15 @@ import numpy as np
 from abc import abstractmethod, ABC
 import ufl 
 import pyvista as pv
+from dolfinx.la import InsertMode
 from mpi4py import MPI
+import time
 
 from cellgen.utils import element_volumes
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
 from cellgen.top import ElementSensitivityFilter
-from cellgen.utils.util_functions import element_volumes
 
-
-def lame_params(E: float, nu: float):
-    """
-    Compute Lamé parameters from Young's modulus and Poisson's ratio.
-    """
-    mu = E / (2 * (1 + nu))
-    lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
-    return lmbda, mu
 
 def effective_lame_params(
     E: float, nu: float, rho: fem.Function, penalty: float=3.5,
@@ -35,7 +28,7 @@ def effective_lame_params(
     lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
     
     lmbda_func = fem.Function(rho.function_space)
-    mu_func = fem.Function(rho.function_space) 
+    mu_func = fem.Function(rho.function_space)
     lmbda_func.x.array[:] = lmbda
     mu_func.x.array[:] = mu
     return lmbda_func, mu_func
@@ -43,6 +36,7 @@ def effective_lame_params(
 
 def optimization_criteria(
     rho: fem.Function,
+    elem_vols: np.ndarray,
     dc_drho: fem.Function,
     vol_frac: float, 
     zeta: float=0.2,
@@ -73,22 +67,25 @@ def optimization_criteria(
     """
     V = rho.function_space
     rho_array = rho.x.array
-    V_array = element_volumes(V.mesh)
+    V_array = elem_vols
     volume_tot = np.sum(V_array)
     dc_array = dc_drho.x.array
     lb, ub = lmbda_range 
     
     Lmbda = 0.5 * (lb + ub)   # Initialize Lagrange multiplier
     iter = 0 
-    while ub - lb > lmbda_precision and iter < 40:  # Fixed iterations instead of while loop
+    while ub - lb > lmbda_precision and iter < 60:  # Fixed iterations instead of while loop
         # Ensure B_k is positive before sqrt (clamp negative values) 
         Lmbda = 0.5 * (ub + lb)
             
         # Vectorized OC update: B_k = -dc/drho / Lambda
         B_k = np.maximum(-dc_array / Lmbda, 1e-10)
         rho_new_arr = rho_array * np.sqrt(B_k)
-        rho_new_arr = np.clip(np.clip(rho_new_arr, rho_array * (1 - zeta), rho_array * (1 + zeta)), rho_min, rho_max)
-        
+        rho_new_arr = rho_new_arr = np.clip(
+            rho_array * np.sqrt(B_k),
+            np.maximum(rho_min, rho_array * (1 - zeta)),
+            np.minimum(rho_max, rho_array * (1 + zeta))
+        )
         # **Use new rho to compute vfrac**
         vfrac = np.sum(rho_new_arr * V_array) / volume_tot # total mass
         if vfrac > vol_frac:
@@ -129,18 +126,65 @@ class SIMPOptimizationProblem(ABC):
         vol_frac: float = 0.5,
         penalty: float=3.5,
         filter_radius: float=0.02,
+        design_domain_func=None,
     ):
         self.mat = mat
         self.msh = msh
         self.V0 = V0
-        self.rho = fem.Function(V0)
         self.penalty = penalty
         self.vol_frac = vol_frac
         self.rho_min = 1e-3
         self.rho_max = 1.0
         self.lmbda, self.mu = mat.lmbda, mat.mu
-        self.filter = ElementSensitivityFilter(msh, rmin=filter_radius, p=1.0)
+        self.filter = ElementSensitivityFilter(msh, rmin=filter_radius, p=1.0) 
         
+        self.lmbda_eff = fem.Function(V0)
+        self.mu_eff = fem.Function(V0)
+        self.dc_drho = fem.Function(V0)
+        self.elem_vols = element_volumes(self.msh) 
+        self.tot_volume = np.sum(self.elem_vols)
+        
+        self.design_domain_func = design_domain_func
+        self.design_mask = self._create_design_mask() 
+        self.non_design_density = {} 
+    
+    def initialize_density(self, rho: fem.Function):
+        """
+        Initialize density field with design domain constraints.
+        
+        Design region: initialized to vol_frac
+        Non-design regions: initialized based on non_design_density dict
+        """
+        # Default: initialize design region to target volume fraction
+        rho.x.array[self.design_mask] = self.vol_frac
+        
+        # Initialize non-design regions
+        if not self.non_design_density:
+            # If not specified, assume non-design regions are solid
+            rho.x.array[~self.design_mask] = 1.0
+        else:
+            # Apply specified densities to non-design regions
+            tdim = self.msh.topology.dim
+            num_cells = self.msh.topology.index_map(tdim).size_local
+            
+            # Get element midpoints (same as in _create_design_mask)
+            gdim = self.msh.geometry.dim
+            midpoints = np.zeros((num_cells, gdim))
+            x_dofs = self.msh.geometry.dofmap
+            x_coords = self.msh.geometry.x
+            
+            for cell_idx in range(num_cells):
+                cell_vertices = x_dofs[cell_idx]
+                cell_coords = x_coords[cell_vertices]
+                midpoints[cell_idx] = np.mean(cell_coords, axis=0)
+            
+            # Apply each region's density
+            for region_func, density in self.non_design_density.items():
+                region_mask = region_func(midpoints.T)
+                rho.x.array[region_mask] = density
+        
+        rho.x.scatter_forward()
+    
     @abstractmethod
     def compute_displacement(self, lmbda: fem.Function, mu: fem.Function):
         """
@@ -150,71 +194,143 @@ class SIMPOptimizationProblem(ABC):
         mu is the effective Lamé second parameter function.
         """
         raise NotImplementedError("Subclasses must implement compute_displacement method.")
+       
+    def _create_design_mask(self):
+        """
+        Create boolean mask indicating which elements are in the design domain.
+        
+        Returns:
+            np.ndarray: Boolean array where True = designable, False = fixed
+        """
+        # Get element midpoints
+        tdim = self.msh.topology.dim
+        num_cells = self.msh.topology.index_map(tdim).size_local
+        
+        if self.design_domain_func is None:
+            # No restriction - entire domain is designable
+            return np.ones(num_cells, dtype=bool)
+        
+        # Compute midpoint of each element
+        gdim = self.msh.geometry.dim
+        midpoints = np.zeros((num_cells, gdim))
+        
+        # Get mesh geometry
+        x_dofs = self.msh.geometry.dofmap
+        x_coords = self.msh.geometry.x
+        
+        for cell_idx in range(num_cells):
+            # Get vertices of this cell
+            cell_vertices = x_dofs[cell_idx]
+            cell_coords = x_coords[cell_vertices]
+            # Compute midpoint
+            midpoints[cell_idx] = np.mean(cell_coords, axis=0)
+        
+        # Apply design domain function
+        mask = self.design_domain_func(midpoints.T)  # Shape: (num_cells,)
+        return mask
     
+    def set_non_design_density(self, region_func, density_value):
+        """
+        Set fixed density for non-design regions.
+        
+        Args:
+            region_func: Function(x) -> bool indicating the region
+            density_value: Density value to fix (e.g., 1.0 for solid, 0.001 for void)
+        """
+        self.non_design_density[region_func] = density_value 
+
     def compute_sensitivity(self, rho: fem.Function, u: fem.Function):
         """
         OPTIMIZED: Compute sensitivity using direct array operations
         """
         # Compute strain energy density directly
-        V = rho.function_space
         rho_array = rho.x.array
         
         # Compute compliance density
         epsilon = strain(u)
         sigma  = stress_e(self.lmbda, self.mu, epsilon) 
-        c = ufl.inner(sigma, epsilon)  #  E_{ijkl}^0 \epsilon_{ij}   \epsilon_{kl} 
-        c_func = fem.Function(V)
-        c_form = fem.Expression(c, V.element.interpolation_points())
-        c_func.interpolate(c_form)
+        energy_density = ufl.inner(sigma, epsilon)  #  E_{ijkl}^0 \epsilon_{ij}   \epsilon_{kl} 
+        # Assemble element-wise
+        v = ufl.TestFunction(self.V0) 
+        form = fem.form(energy_density * v * ufl.dx)
+        energy_per_element = fem.assemble_vector(form) 
+        energy_per_element.scatter_reverse(InsertMode.add)
         
-        # Project to DG0
-        dc_drho = fem.Function(V)
-        dc_drho.x.array[:] = -self.penalty *  (1.0 - self.rho_min) * rho_array ** (self.penalty - 1.0) * c_func.x.array
-        dc_drho.x.scatter_forward()
+        # Direct sensitivity
+        rho_array = rho.x.array
+        dc_drho = fem.Function(self.V0)
+        dc_drho.x.array[:] = -self.penalty * (1.0 - self.rho_min) * \
+                            rho_array ** (self.penalty - 1.0) * energy_per_element.array
+        
+        # Apply design mask (0 sensitivity outside design domain)
+        dc_drho.x.array[~self.design_mask] = 0.0 
         return dc_drho
-    
+        
+    def update_lame_parameters(self, rho): 
+        """
+        Compute Lamé parameters.
+        
+        Used for SIMP interpolation of material properties.
+        """    
+        E = self.mat.E
+        nu = self.mat.nu
+        rho_min = self.rho_min
+        rho_max = self.rho_max
+        rho_arr = rho.x.array
+        E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** self.penalty)
+        self.mu_eff.x.array[:] = E_eff / (2 * (1 + nu))
+        self.lmbda_eff.x.array[:] = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
+
     def solve(self, max_iteration=100, filename="simp_result.xdmf") -> fem.Function:
         """
         Placeholder for optimization solve method.
         """
         # initialize density 
-        self.rho.x.array[:] = self.vol_frac
-        self.rho.x.scatter_forward()  # not necessary if the space is DG0 
+        rho = fem.Function(self.V0)
+        self.initialize_density(rho) 
+    
+        # Report design domain statistics
+        n_design = np.sum(self.design_mask)
+        n_total = len(self.design_mask)
+        design_volume = np.sum(self.elem_vols[self.design_mask])
+        print("=" * 70)
+        print(f"Design domain: {n_design}/{n_total} elements ({n_design/n_total*100:.1f}%)")
+        print(f"Design volume: {design_volume:.4e} (target vol_frac: {self.vol_frac})")
+        print("=" * 70)
         
         with io.XDMFFile(MPI.COMM_WORLD, filename, "w") as xdmf:
             xdmf.write_mesh(self.msh)
-            xdmf.write_function(self.rho, 0)
+            xdmf.write_function(rho, 0)
             for it in range(max_iteration):
-                lmbda_eff, mu_eff = effective_lame_params(
-                    self.mat.E, self.mat.nu, self.rho, penalty=self.penalty,
-                    rho_min=self.rho_min, rho_max=self.rho_max
-                )
-                u = self.compute_displacement(lmbda_eff, mu_eff)
-                dc_drho = self.compute_sensitivity(self.rho, u)
+                t0 = time.time()
+                self.update_lame_parameters(rho)
+                u = self.compute_displacement(self.lmbda_eff, self.mu_eff)
+                dc_drho = self.compute_sensitivity(rho, u)
                 dc_drho = self.filter.apply_to_function(dc_drho)
                 
                 # Update rho using vectorized operations
-                rho_new = optimization_criteria(self.rho, dc_drho, vol_frac=self.vol_frac, zeta=0.2, 
+                rho_new = optimization_criteria(rho, self.elem_vols, dc_drho, vol_frac=self.vol_frac, zeta=0.2, 
                                                 rho_min=self.rho_min, rho_max=self.rho_max)
                 
                 # Compute change
-                change = np.max(np.abs(rho_new.x.array - self.rho.x.array))
+                change = np.max(np.abs(rho_new.x.array - rho.x.array))
                 if change < 1e-3:
                     print(f"Converged after {it+1} iterations.")
                     break
-                self.rho.x.array[:] = rho_new.x.array[:]
-                self.rho.x.scatter_forward()
+                rho.x.array[:] = rho_new.x.array[:]
+                rho.x.scatter_forward()
                 
                 # Faster volume computation
-                rho_array = self.rho.x.array
-                V_array = element_volumes(self.msh)
-                volume_frac = np.sum(rho_array * V_array) / np.sum(V_array) 
+                rho_array = rho.x.array
+                
+                volume_frac = np.sum(rho_array * self.elem_vols) / self.tot_volume 
                 
                 # Print statistics for debugging
                 print(f"Iteration {it+1:3d} | Volume: {volume_frac:.4f} | "
-                    f"mean density={self.rho.x.array.mean():.4f}"
-                    f" | Change: {change:.6f}"
+                    f"mean density={rho.x.array.mean():.4f}"
+                    f" | Change: {change:.6f}",
+                    f"Time: {time.time() - t0:.2f}s"
                 )
-                xdmf.write_function(self.rho, it + 1)
-            
-        return self.rho
+                if (it + 1) % 10 == 0:
+                    xdmf.write_function(rho, it + 1)
+        return rho

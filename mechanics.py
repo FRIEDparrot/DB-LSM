@@ -292,3 +292,12 @@ def effective_strain_energy(
     sigma_u = effective_stress_phi(mu, lmbda, u, phi)
     W = inner(sigma_u, epsilon_v) * heaviside(phi) * dx
     return W 
+
+
+def lame_params(E: float, nu: float):
+    """
+    Compute Lamé parameters from Young's modulus and Poisson's ratio.
+    """
+    mu = E / (2 * (1 + nu))
+    lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
+    return lmbda, mu
