@@ -1,10 +1,9 @@
-import gmsh
 import numpy as np 
 from dolfinx import fem, mesh, io, plot, nls, la
 from mpi4py import MPI
 import os 
 import ufl
- 
+
 from cellgen.mechanics import strain, stress, stress_e 
 from cellgen.materials import StructuralSteel
 from cellgen.plot import plotter
@@ -30,10 +29,6 @@ def load_boundary(x):
 def fixed_boundary(x):
     return np.isclose(x[0], 1.5)
 
-def design_domain(x):
-    x_min = -0.5
-    x_max = 0.5
-    return (x[0] > x_min) & (x[0] < x_max) 
 
 # Density is cellwise constant
 V0 = fem.functionspace(msh, ("DG", 0))
@@ -42,24 +37,34 @@ V0 = fem.functionspace(msh, ("DG", 0))
 tdim = msh.topology.dim
 fdim = tdim - 1
 msh.topology.create_connectivity(fdim, tdim)
-facet_tags = mesh.meshtags(msh, fdim, 
-                           mesh.locate_entities_boundary(msh, fdim, load_boundary),
-                           np.full(len(mesh.locate_entities_boundary(msh, fdim, load_boundary)), 1, dtype=np.int32))
+facet_tags = mesh.meshtags(
+    msh, fdim, 
+    mesh.locate_entities_boundary(msh, fdim, load_boundary),
+    np.full(len(mesh.locate_entities_boundary(msh, fdim, load_boundary)), 1, dtype=np.int32))
 
 ds_load = ufl.Measure("ds", domain=msh, subdomain_data=facet_tags, subdomain_id=1)
 
 class Cell2DConnectivityProblem(SIMPOptimizationProblem):
-    def __init__(self, mat, msh, V0, vol_frac = 0.5, penalty = 3.5, filter_radius = 0.02, design_domain_func=None):
-        super().__init__(mat, msh, V0, vol_frac, penalty, filter_radius, design_domain_func)
+    def __init__(self, mat, msh, V0, vol_frac = 0.5, penalty = 3.5, filter_radius = 0.02):
+        # Store boundary conditions
+        super().__init__(mat, msh, V0, vol_frac, penalty, filter_radius)
         self.V = fem.functionspace(msh, ("Lagrange", 1, (gdim,)))
         
-        # Store boundary conditions
         u_fixed = np.zeros(gdim, dtype=np.float64)
         fdim = msh.topology.dim - 1
         fixed_facets = mesh.locate_entities_boundary(msh, fdim, fixed_boundary)
         self.bcs = [fem.dirichletbc(u_fixed, fem.locate_dofs_topological(self.V, fdim, fixed_facets), self.V)]
         self.ds_load = ds_load
         
+    def create_design_domain_mask(self):
+        tdim = self.msh.topology.dim
+        self.msh.topology.create_connectivity(tdim, 0)
+        num_cells = self.msh.topology.index_map(tdim).size_local
+        cells = np.arange(num_cells, dtype=np.int32)
+        cell_centers = mesh.compute_midpoints(self.msh, self.msh.topology.dim, cells)
+        x = cell_centers[:, 0]  # x-coordinate of each cell center
+        return (x >= -0.5) & (x <= 0.5)
+    
     def compute_displacement(self, lmbda, mu):
         # Define trial and test functions
         u = ufl.TrialFunction(self.V)
@@ -79,24 +84,11 @@ class Cell2DConnectivityProblem(SIMPOptimizationProblem):
         # Solve
         problem = fem.petsc.LinearProblem(a, L, bcs=self.bcs)
         u_sol = problem.solve()
-        
-        # import pyvista as pv 
-        # plotter = pv.Plotter()
-        # grid = pv.UnstructuredGrid(*plot.vtk_mesh(self.msh))
-        # grid.point_data["displacement"] = u_sol.x.array.reshape((-1, gdim))
-        # plotter.add_mesh(grid, scalars="displacement", show_edges=True, cmap="viridis")
-        # plotter.show()
-        
         return u_sol
 
 problem = Cell2DConnectivityProblem(
     StructuralSteel, msh, V0,
     vol_frac=0.3,
-    design_domain_func=design_domain  # ← This is the key
 )
 
-# fix 2 cells as solid parts
-problem.set_non_design_density(lambda x: x[0] < -0.5, 1.0)  # Cell 1
-problem.set_non_design_density(lambda x: x[0] > 0.5, 1.0)   # Cell 2 
-
-rho = problem.solve(max_iteration=50)
+rho = problem.solve(max_iteration=40, filename="cell_2d_simp_result.xdmf")

@@ -91,6 +91,7 @@ class ElementSensitivityFilter:
     def apply_to_function(
         self,
         beta_expr: fem.Function,
+        design_mask = None
     ) -> fem.Function:
         """
         Apply filter directly to a UFL expression.
@@ -118,6 +119,12 @@ class ElementSensitivityFilter:
         # convert to a function on DG0
         beta_filtered = fem.Function(DG0) 
         beta_filtered.x.array[:] = beta_filtered_array
+        if design_mask is not None:
+            """
+            Apply mask to filtered the non-deisgn region values
+            """
+            beta_filtered.x.array[~design_mask] = 0.0
+        beta_filtered.x.scatter_forward()
         
         # Project back to the original space with an L2 projection
         u = ufl.TrialFunction(V)
