@@ -18,13 +18,13 @@ from cellgen.utils.util_functions import element_volumes
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-elx, ely = 80, 20 # number of elements in x and y directions 
+elx, ely = 80, 25 # number of elements in x and y directions 
 W, H = 0.8, 0.25 
 vol_frac = 0.4  # volume fraction
 rho_min = 1e-3  # minimum density 
 rho_max = 1.0   # maximum density
 p = 3.5
-iterations = 20 # number of optimization iterations 
+iterations = 30 # number of optimization iterations 
 radius = 0.05  # filter radius 
 
 mat = MaterialProperty(E=200e9, nu=0.3)
@@ -72,6 +72,9 @@ ds_load = ufl.Measure("ds", domain=msh, subdomain_data=load_face_tags)
 
 
 class MBBOptimizationProblem(SIMPOptimizationProblem):
+    def create_design_domain_mask(self):
+        return None # No mask, entire domain is designable 
+    
     def compute_displacement(self, lmbda, mu):
         u = ufl.TrialFunction(V1)
         v = ufl.TestFunction(V1)
