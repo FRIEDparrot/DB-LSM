@@ -49,7 +49,7 @@ class TPMSCell(BaseCell):
     def create(self, 
                domain: Region=None,
                mesh_size: float = None,
-               file_name: str = None,
+               file_name: str = "tpms_cell.msh",
         ) -> Tuple[str, dict]:
         """
         Create volumetric mesh for TPMS where F(x,y,z) < 0 is solid.
@@ -143,20 +143,12 @@ class TPMSCell(BaseCell):
                 phys_tag = gmsh.model.addPhysicalGroup(3, [vol_tag])
                 gmsh.model.setPhysicalName(3, phys_tag, "Solid")
         
-        # Save mesh
-        save_dir = Path(__file__).parent / "data" / "tpms_cells"
-        save_dir.mkdir(parents=True, exist_ok=True)
-        
-        if file_name is None:
-            file_name = get_next_filename(save_dir, "tpms", ".msh")
-        file_path = str(save_dir / file_name)
-        
-        gmsh.write(file_path)
+        gmsh.write(file_name)
         gmsh.finalize() 
         
         # Metadata
         metadata = {
-            'file_path': file_path,
+            'file_path': file_name,
             'domain': domain,
             'mesh_size': mesh_size,
             'type': 'tpms_volume',
@@ -169,6 +161,6 @@ class TPMSCell(BaseCell):
             'note': 'Full box mesh saved. Solid elements (F<0) marked in physical group.'
         }
         
-        return file_path, metadata
+        return file_name, metadata
     
         
