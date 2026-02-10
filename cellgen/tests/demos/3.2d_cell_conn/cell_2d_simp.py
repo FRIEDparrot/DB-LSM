@@ -45,9 +45,10 @@ facet_tags = mesh.meshtags(
 ds_load = ufl.Measure("ds", domain=msh, subdomain_data=facet_tags, subdomain_id=1)
 
 class Cell2DConnectivityProblem(SIMPOptimizationProblem):
-    def __init__(self, mat, msh, V0, vol_frac = 0.5, penalty = 3.5, filter_radius = 0.02):
+    def __init__(self, mat, msh, V0, 
+                 vol_frac = 0.5, penalty = 3.5, filter_radius = 0.02, backend="oc"):
         # Store boundary conditions
-        super().__init__(mat, msh, V0, vol_frac, penalty, filter_radius)
+        super().__init__(mat, msh, V0, vol_frac, penalty, filter_radius, backend=backend)
         self.V = fem.functionspace(msh, ("Lagrange", 1, (gdim,)))
         
         u_fixed = np.zeros(gdim, dtype=np.float64)
@@ -55,7 +56,7 @@ class Cell2DConnectivityProblem(SIMPOptimizationProblem):
         fixed_facets = mesh.locate_entities_boundary(msh, fdim, fixed_boundary)
         self.bcs = [fem.dirichletbc(u_fixed, fem.locate_dofs_topological(self.V, fdim, fixed_facets), self.V)]
         self.ds_load = ds_load
-        
+    
     def create_design_domain_mask(self):
         tdim = self.msh.topology.dim
         self.msh.topology.create_connectivity(tdim, 0)
@@ -88,7 +89,7 @@ class Cell2DConnectivityProblem(SIMPOptimizationProblem):
 
 problem = Cell2DConnectivityProblem(
     StructuralSteel, msh, V0,
-    vol_frac=0.3,
+    vol_frac=0.3, backend="mma"
 )
 
 rho = problem.solve(max_iteration=40, filename="cell_2d_simp_result.xdmf")

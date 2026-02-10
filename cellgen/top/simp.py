@@ -8,6 +8,7 @@ import pyvista as pv
 from dolfinx.la import InsertMode
 from mpi4py import MPI
 import time
+from typing import Callable
 
 from cellgen.optim import optimization_criteria, MMAProblem
 from cellgen.utils import element_volumes
@@ -23,7 +24,7 @@ def effective_lame_params(
     Compute Lamé parameters.
     
     Used for SIMP interpolation of material properties.
-    """    
+    """
     rho_arr = rho.x.array
     E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** penalty)
     mu = E_eff / (2 * (1 + nu))
@@ -34,18 +35,6 @@ def effective_lame_params(
     lmbda_func.x.array[:] = lmbda
     mu_func.x.array[:] = mu
     return lmbda_func, mu_func
-
-class TopoMMAProblem(MMAProblem):
-    def objective_function(self, x: np.ndarray) -> float:
-        """
-        Objective function for topology optimization using MMA.
-        
-        Here, we assume a compliance minimization problem.
-        """
-        # Placeholder: In practice, this would involve solving the state equation
-        # and computing the compliance based on the current design variable x.
-        compliance = np.sum(x**2)  # Dummy compliance calculation
-        return compliance 
 
 class SIMPOptimizationProblem(ABC):
     """
@@ -76,10 +65,11 @@ class SIMPOptimizationProblem(ABC):
         self.dc_drho = fem.Function(V0)
         self.elem_vols = element_volumes(self.msh) 
         self.tot_volume = np.sum(self.elem_vols)
-
-        self.design_mask = self.create_design_domain_mask()
+        
+        design_mask = self.create_design_domain_mask()  
+        self.design_mask = design_mask if design_mask is not None else np.ones(len(self.elem_vols), dtype=bool)
         self.backend = backend
-
+        
     @abstractmethod
     def compute_displacement(self, lmbda: fem.Function, mu: fem.Function):
         """
@@ -157,14 +147,20 @@ class SIMPOptimizationProblem(ABC):
     def _select_optimization_backend(
         self,
         rho: fem.Function,
-        dc_drho: fem.Function,
-        design: np.ndarray,
         zeta: float=0.2
         ) -> fem.Function:
         """
-        Select optimization backend. 
+        Select optimization backend and compute updated density field.
+        
+        rho : Current density field 
+        u : Displacement field under current density 
+        design: Boolean mask for design region 
         """
         if self.backend == "oc":
+            # Apply filter with design mask
+            u = self.compute_displacement(self.lmbda_eff, self.mu_eff)
+            dc_drho = self.compute_sensitivity(rho, u)
+            dc_drho = self.filter.apply_to_function(dc_drho, design_mask=self.design_mask) 
             rho_new, _ = optimization_criteria(
                 rho, self.elem_vols, dc_drho, 
                 vol_frac=self.vol_frac,
@@ -175,18 +171,59 @@ class SIMPOptimizationProblem(ABC):
                 method="bisection"
             )
             return rho_new 
-        elif self.backend == "mma":
+        elif self.backend == "mma": 
+            # define MMA optimization problem 
+            design = self.design_mask
             rho_new = fem.Function(self.V0)
             rho_array = rho.x.array[design]
-            rho_min = np.maximum([np.ones_like(rho_array) * self.rho_min, rho_array * (1 - zeta)], axis=0) 
-            rho_max = np.minimum([np.ones_like(rho_array) * self.rho_max, rho_array * (1 + zeta)], axis=0)
+            rho_min = np.maximum(np.ones_like(rho_array) * self.rho_min, rho_array * (1 - zeta)) 
+            rho_max = np.minimum(np.ones_like(rho_array) * self.rho_max, rho_array * (1 + zeta))
             
             def volume_constraint(x: np.ndarray) -> float:
                 design_region = design
                 current_volume = np.sum(x * self.elem_vols[design_region])
                 return current_volume / (self.vol_frac * self.tot_volume) - 1.0
             
-            problem = MMAProblem(x_min=rho_min, x_max=rho_max) 
+            class TopoMMAProblem(MMAProblem):
+                # first is placeholder for "self"
+                def objective_function(mma, x: np.ndarray) -> float:
+                    """
+                    Objective function for topology optimization using MMA.
+                    
+                    Just use the compliance as the objective, which is the integral of the strain energy density.
+                    
+                    Here, we assume a compliance minimization problem.
+                    """
+                    u = self.compute_displacement(lmbda, mu)  # Compute displacement field for current density
+                    epsilon = strain(u)
+                    sigma = stress_e(lmbda, mu, epsilon)
+                    energy_density = ufl.inner(sigma, epsilon)
+                    # Assemble total compliance
+                    v = ufl.TestFunction(self.V0)
+                    form = fem.form(energy_density * v * ufl.dx)
+                    total_compliance = fem.assemble_scalar(form)
+                    return total_compliance
+                
+                def objective_function_derivative(mma, x: np.ndarray) -> np.ndarray:
+                    """
+                    override objective function derivative to compute sensitivity dc/drho for MMA optimization.
+                    """
+                    # Update rho function with current design variables
+                    lmbda, mu = effective_lame_params(
+                        self.mat.E, self.mat.nu, x, self.penalty, self.rho_min, self.rho_max
+                    )
+                    u = self.compute_displacement(lmbda, mu)  # Compute displacement field for current density
+                    return self.compute_sensitivity(
+                        x, u
+                    )
+            
+            problem = TopoMMAProblem(mat=self.mat, 
+                                     V0=self.V0, 
+                                     design=design,
+                                     x_min=rho_min, 
+                                     x_max=rho_max,
+                                     compute_displacement=self.compute_displacement,
+                                     penalty=self.penalty) 
             problem.add_constraint(volume_constraint, target=self.vol_frac)
             rho_new.x.array[design] = problem.solve(rho_array)
             rho_new.x.array[~design] = self.rho_max  # Non-design region remains unchanged
@@ -216,18 +253,11 @@ class SIMPOptimizationProblem(ABC):
             for it in range(max_iteration):
                 t0 = time.time()
                 self.update_lame_parameters(rho)
-                u = self.compute_displacement(self.lmbda_eff, self.mu_eff)
-                dc_drho = self.compute_sensitivity(rho, u)
-                # Apply filter with design mask
-                dc_drho = self.filter.apply_to_function(dc_drho, design_mask=design) 
-                
                 rho_new = self._select_optimization_backend(
-                    rho, dc_drho, design, 
+                    rho, design, zeta=0.2
                 )
                 # Compute change only in design region
-                change = np.max(np.abs(rho_new.x.array[design] - 
-                                      rho.x.array[design]))
-                
+                change = np.max(np.abs(rho_new.x.array[design] - rho.x.array[design]))
                 if change < 1e-3:
                     print(f"Converged after {it+1} iterations.")
                     break
