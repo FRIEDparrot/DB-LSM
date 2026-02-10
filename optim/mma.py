@@ -1,6 +1,7 @@
 import numpy as np
 from abc import ABC, abstractmethod
 from typing import Callable
+from tqdm import tqdm
 
 from cellgen.utils import finite_difference
 
@@ -33,8 +34,6 @@ class MMAProblem(ABC):
         self.n = len(self.x_min) if self.x_min is not None else None
         self.L: np.ndarray | None = None
         self.U: np.ndarray | None = None
-        self.alpha_: np.ndarray | None = None
-        self.beta_: np.ndarray | None = None
     
     @abstractmethod
     def objective_function(self, x: np.ndarray):
@@ -87,22 +86,22 @@ class MMAProblem(ABC):
 
         diff1 = x_k - x_km1
         diff2 = x_km1 - x_km2
-        opposite_sign = diff1 * diff2 < 0.0
+        osc = diff1 * diff2 < 0.0
 
         shrink = self.s
         enlarge = 1/np.sqrt(self.s) if self.s > 0 else 1.0
 
-        self.L[opposite_sign] = x_k[opposite_sign] - shrink * (
-            x_km1[opposite_sign] - self.L[opposite_sign]
+        self.L[osc] = x_k[osc] - shrink * (
+            x_km1[osc] - self.L[osc]
         )
-        self.U[opposite_sign] = x_k[opposite_sign] + shrink * (
-            self.U[opposite_sign] - x_km1[opposite_sign]
+        self.U[osc] = x_k[osc] + shrink * (
+            self.U[osc] - x_km1[osc]
         )
-        self.L[~opposite_sign] = x_k[~opposite_sign] - (
-            x_km1[~opposite_sign] - self.L[~opposite_sign]
+        self.L[~osc] = x_k[~osc] - (
+            x_km1[~osc] - self.L[~osc]
         ) * enlarge
-        self.U[~opposite_sign] = x_k[~opposite_sign] + (
-            self.U[~opposite_sign] - x_km1[~opposite_sign]
+        self.U[~osc] = x_k[~osc] + (
+            self.U[~osc] - x_km1[~osc]
         ) * enlarge
         
         eps = 1e-6 * (self.x_max - self.x_min)
@@ -118,12 +117,9 @@ class MMAProblem(ABC):
         alpha_ = np.minimum(alpha_, x - 1e-9)
         beta_ = np.maximum(beta_, x + 1e-9)
         
-        alpha_ = np.maximum(alpha_, self.L + 1e-12) 
-        beta_ = np.minimum(beta_, self.U - 1e-12)
-        
-        self.alpha_ = np.maximum(alpha_, self.x_min)
-        self.beta_ = np.minimum(beta_, self.x_max)
-        return self.alpha_, self.beta_ 
+        alpha_ = np.maximum(alpha_, self.L + 1e-12, self.x_min)
+        beta_ = np.minimum(beta_, self.U - 1e-12, self.x_max)
+        return alpha_, beta_ 
     
     def _set_bounds(self, x0: np.ndarray, x_min: np.ndarray | None, x_max: np.ndarray | None):
         if x_min is not None and x_max is not None:
@@ -156,55 +152,61 @@ class MMAProblem(ABC):
         return p, q, r
     
     def _compute_next_xk(
-            self,
-            x_k: np.ndarray, y: np.ndarray,
-            alpha_k: np.ndarray, beta_k: np.ndarray,
-            p0: np.ndarray, q0: np.ndarray, 
-            p: np.ndarray, q: np.ndarray
-        ) -> np.ndarray:
-        r""""
-        l'_{j}(x_{j}, y) = \frac{p^{*}}{(U_{j} - x_{j})^{2}} - \frac{q^{*}}{(x_{j} - L_{j})^{2}}
-        
-        for l'(alpha_{j}, y) >= 0, we have x_{j} = alpha_{j}
-        for l'(beta_{j}, y) <= 0, we have x_{j} = beta_{j}
-        for l'(alpha_{j}, y) < 0 and l'(beta_{j}, y) > 0, we have x_{j} = \
-            x_{j} = \frac{L_{j} \sqrt{p^{*}} + U_{j} \sqrt{q^{*}} }{\sqrt{p^{*} }+ \sqrt{q^{*}}} 
-        
-        where : 
-            p^{*} = p_{0j} + \sum_{i=1}^{m} y_{i} p_{ij} 
-            q^{*} = q_{0j} + \sum_{i=1}^{m} y_{i} q_{ij} 
-        
-        Compute the primal variable x given the dual variable y.
+        self,
+        y: np.ndarray,
+        alpha_k: np.ndarray,
+        beta_k: np.ndarray,
+        p0: np.ndarray,
+        q0: np.ndarray,
+        p: np.ndarray,
+        q: np.ndarray,
+    ) -> np.ndarray:
+        r"""
+        Given dual variables y >= 0, compute the optimal primal x analytically.
+
+        The Lagrangian derivative w.r.t. x_j:
+            dL/dx_j = p*_j / (U_j - x_j)^2 - q*_j / (x_j - L_j)^2
+
+        where:
+            p*_j = p_{0j} + sum_i y_i * p_{ij}
+            q*_j = q_{0j} + sum_i y_i * q_{ij}
+
+        Three cases per variable j:
+        1) dL/dx_j(alpha_j) >= 0 => x_j = alpha_j
+        2) dL/dx_j(beta_j)  <= 0 => x_j = beta_j
+        3) Interior optimum:
+            x_j = (L_j * sqrt(p*_j) + U_j * sqrt(q*_j)) / (sqrt(p*_j) + sqrt(q*_j))
         """
         p_ast = p0 + (y @ p if y.size else 0.0)
         q_ast = q0 + (y @ q if y.size else 0.0)
         p_ast = np.maximum(p_ast, 0.0)
         q_ast = np.maximum(q_ast, 0.0)
-        
+
         denom_alpha_u = np.maximum((self.U - alpha_k) ** 2, 1e-24)
         denom_alpha_l = np.maximum((alpha_k - self.L) ** 2, 1e-24)
-        l_alpha = p_ast / denom_alpha_u - q_ast / denom_alpha_l   # l'_{j}(alpha_{j}, y)
-        
+        l_alpha = p_ast / denom_alpha_u - q_ast / denom_alpha_l
+
         denom_beta_u = np.maximum((self.U - beta_k) ** 2, 1e-24)
         denom_beta_l = np.maximum((beta_k - self.L) ** 2, 1e-24)
-        l_beta = p_ast / denom_beta_u - q_ast / denom_beta_l  # l'_{j}(beta_{j}, y) 
-        
-        x = np.empty_like(x_k)
+        l_beta = p_ast / denom_beta_u - q_ast / denom_beta_l
+
+        x = np.empty_like(alpha_k)
         choose_alpha = l_alpha >= 0.0
         choose_beta = l_beta <= 0.0
         mid = ~(choose_alpha | choose_beta)
-        
+
         x[choose_alpha] = alpha_k[choose_alpha]
         x[choose_beta] = beta_k[choose_beta]
+
         if np.any(mid):
             p_sq = np.sqrt(p_ast[mid])
             q_sq = np.sqrt(q_ast[mid])
             x[mid] = (self.L[mid] * p_sq + self.U[mid] * q_sq) / np.maximum(
                 p_sq + q_sq, 1e-16
             )
-        
-        x = np.minimum(np.maximum(x, alpha_k), beta_k)
-        return x 
+
+        x = np.clip(x, alpha_k, beta_k)
+        return x
     
     def _solve_subproblem(
         self,
@@ -231,7 +233,7 @@ class MMAProblem(ABC):
         
         # initialize dual variable as 0 and optimize using projected gradient descent.
         y = np.zeros((self.m), dtype=float)
-        x_current = self._compute_next_xk(x_k, y, alpha_k, beta_k, p0, q0, p, q)
+        x_current = self._compute_next_xk(y, alpha_k, beta_k, p0, q0, p, q)
         if self.m == 0:
             return x_current
         
@@ -243,12 +245,11 @@ class MMAProblem(ABC):
             grad = -b + (p / denom_u + q / denom_l).sum(axis=1)
             # for grad < 0, the constraint is satisfied, so we do not need to increase the dual variable.
             
-            
             if np.linalg.norm(grad) < dual_tol:
                 break
             y = np.maximum(0.0, y + grad * dual_step)
             # only compute from linearization point, so here should be x_k
-            x_current = self._compute_next_xk(x_k, y, alpha_k, beta_k, p0, q0, p, q)
+            x_current = self._compute_next_xk(y, alpha_k, beta_k, p0, q0, p, q)
             
         if iter == dual_max_iter - 1:
             print("Warning: Dual optimization did not converge within the maximum number of iterations.")
@@ -272,6 +273,7 @@ class MMAProblem(ABC):
         x_km1 = None
         x_km2 = None
 
+        progressbar = tqdm(range(max_iter), desc="MMA Optimization", unit="iter")
         for k in range(max_iter):
             self._update_asymptotes(k, x_k, x_km1, x_km2)
             alpha_k, beta_k = self._compute_move_limits(x_k)
@@ -283,13 +285,12 @@ class MMAProblem(ABC):
                 dual_step=dual_step,
                 dual_tol=dual_tol,
             )
-            print(f"Iteration {k+1}: Objective = {self.objective_function(x_new)}, U: {self.U}, L: {self.L}, x: {x_new}")
             if np.linalg.norm(x_new - x_k) < tol:
                 x_k = x_new
                 break
-
+            progressbar.set_postfix({"Objective": self.objective_function(x_new)})
             x_km2 = x_km1
             x_km1 = x_k
             x_k = x_new
-
+            progressbar.update(1) 
         return x_k
