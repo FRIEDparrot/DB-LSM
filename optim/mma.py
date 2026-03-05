@@ -1,11 +1,26 @@
 import numpy as np
 from abc import ABC, abstractmethod
 from typing import Callable
-from tqdm import tqdm
 from dataclasses import dataclass, field
 import matplotlib.pyplot as plt
 
 from cellgen.utils import finite_difference
+from tqdm import tqdm
+
+r"""
+A MMA problem solver in python for general optimization problem
+
+.. math :: 
+    \begin{align}
+    \text{minimize}  &  \quad f_{0} (x)  \\
+    \text{subject to} &  \quad f_{i} (x) \leq  \hat{f}_{i} \qquad \text{for } i = 1, \dots m \\
+    &  \quad  \underline{x}_{j} \leq  x_{j} \leq \overline{x}_{j}  \quad  \text{for } j = 1, \dots n \\
+    \end{align}
+
+The function x and constraints are needed. by default it use finite difference to compute gradient,
+
+but users can also override the objective_function_derivative method to provide more efficient gradient computation.
+"""
 
 @dataclass
 class MMAConfig:

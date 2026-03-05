@@ -18,7 +18,7 @@ class ElementSensitivityFilter:
     where e_i is a distance-based weight.
     """
     
-    def __init__(self, msh, rmin: float=1.5, p:float=2.0):
+    def __init__(self, msh, rmin: float=1.42, p:float=0.7):
         """
         Parameters:
         -----------
