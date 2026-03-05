@@ -23,3 +23,4 @@ from .gmsh_helper import (
 from .fdm import (
     finite_difference
 )
+from .gaussian_points import elem_gaussian_points

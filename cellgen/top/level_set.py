@@ -1,9 +1,6 @@
 from abc import abstractmethod, ABC
-import warnings
 from dolfinx import mesh, fem, io, plot
-from streamlit import progress
-import ufl 
-from typing import List, Tuple, Callable
+import ufl
 from dolfinx.fem import (
     assemble_scalar,
 )
@@ -13,13 +10,11 @@ from dolfinx.fem.petsc import (
 from dataclasses import dataclass, field
 from tqdm import tqdm
 import numpy as np
-import os 
-import pyvista as pv
+import os
 import csv
 import matplotlib.pyplot as plt
 import pyvista as pv 
 
-from petsc4py import PETSc
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_stress_phi, effective_strain_energy
@@ -165,7 +160,7 @@ class LevelSetOptimProblem(ABC):
     --------
     Define a custom topology optimization problem:
     
-    >>> class MyProblem(LevelSetOptimProblem):
+    ``` class MyProblem(LevelSetOptimProblem):
     ...     def create_sdf(self):
     ...         # Create initial signed distance function here
     ...         return sdf
@@ -173,6 +168,7 @@ class LevelSetOptimProblem(ABC):
     ...         # Solve your structural problem here
     ...         u = self.solve_elasticity(phi, Delta)
     ...         return u
+    ```
     """
     
     def __init__(self,
