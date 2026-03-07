@@ -24,3 +24,4 @@ from .fdm import (
     finite_difference
 )
 from .gaussian_points import elem_gaussian_points
+from .helper_functions import evaluate_ufl_expression
