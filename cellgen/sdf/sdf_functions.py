@@ -144,7 +144,7 @@ def reinitialize_sdf(sdf0: fem.Function):
     return sdf_res
 
 def reinitialize_level_set(
-    phi0:fem.Function
+        phi0:fem.Function
     ):
     r"""
     Reinitialize the level-set function using the fast marching method

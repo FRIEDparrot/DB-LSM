@@ -4,6 +4,7 @@ from dolfinx import fem
 from dolfinx.fem.petsc import LinearProblem
 import ufl
 from scipy.special import comb
+from typing import Any
 
 from cellgen.utils import element_volumes, element_centroids
 
@@ -121,7 +122,7 @@ class ElementSensitivityFilter:
         beta_filtered.x.array[:] = beta_filtered_array
         if design_mask is not None:
             """
-            Apply mask to filtered the non-deisgn region values
+            Apply mask to filtered the non-design region values
             """
             beta_filtered.x.array[~design_mask] = 0.0
         beta_filtered.x.scatter_forward()
@@ -139,7 +140,7 @@ class ElementSensitivityFilter:
 class BinomialSensitivityFilter:
     """Binomial filter for structured rectangular meshes (Fig. 3 from paper)."""
     
-    def __init__(self, mesh, nelx: int, nely: int, filter_order: int = 1):
+    def __init__(self, msh, nelx: int, nely: int, filter_order: int = 1):
         """
         Parameters:
         -----------
@@ -201,6 +202,6 @@ class BinomialSensitivityFilter:
         
         return csr_matrix((weights, (row_idx, col_idx)), shape=(num_cells, num_cells))
     
-    def apply(self, sensitivity: np.ndarray) -> np.ndarray:
+    def apply(self, sensitivity: np.ndarray) -> csr_matrix[Any]:
         """Apply binomial filter."""
         return self.H.dot(sensitivity)

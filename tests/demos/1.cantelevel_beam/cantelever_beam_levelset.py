@@ -9,7 +9,7 @@ from dolfinx.fem.petsc import LinearProblem
 from cellgen.top import LevelSetConfig, LevelSetOptimProblem
 from cellgen.materials import MaterialProperty
 from cellgen.sdf import rectangle_center, dig_holes_2d
-from cellgen.mechanics import effective_stress_phi, strain 
+from cellgen.mechanics import effective_stress_phi, strain
 from cellgen.sdf.msc import place_holes_spacing
 from cellgen.utils import (
     Region,
@@ -37,7 +37,7 @@ def load_surface(x, Delta):
     in_region = np.logical_and(x_at_range, y_at_range)
     return in_region.astype(np.float64)
 
-class CantilevelBeamProblem(LevelSetOptimProblem):
+class CantileverBeamProblem(LevelSetOptimProblem):
     def __init__(self, mat, msh, config):
         V0 = fem.functionspace(msh, ("Lagrange", 1))  # function space for level set phi and V_n  
         super().__init__(mat, msh, V0=V0, config=config)
@@ -158,7 +158,7 @@ def main():
     config = default_levelset_conf()
     # config.max_iterations = 3  # performance test with 3 iterations only 
     
-    problem  = CantilevelBeamProblem(mat, msh, config=config)
+    problem  = CantileverBeamProblem(mat, msh, config=config)
     problem.solve()
     # import cProfile
     # cProfile.runctx("problem.solve()", globals(), locals(), "profile_levelset.prof")

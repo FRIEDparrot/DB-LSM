@@ -89,8 +89,9 @@ def volume_fraction(msh: mesh.Mesh, phi: fem.Function) -> float:
     r"""
     Compute the volume fraction of the material defined by the level set function.
     This speed up 2x than integrating the Heaviside function over the domain.
-    
-    :param iso: Level set function.
+
+    :param msh: Computational mesh.
+    :param phi: Level set function.
     ..math ::
         V_f = \frac{\int_{\Omega} H(\Phi(x)) d\Omega   
     
@@ -113,7 +114,7 @@ def min_mesh_size(msh: mesh.Mesh) -> float:
     r"""
     Compute the minimum mesh size of the domain.
     
-    :param domain: Mesh domain.
+    :param msh: Mesh domain.
     
     ..math ::
         h_{min} = \min_{e \in \Omega} h_e   
@@ -124,8 +125,8 @@ def min_mesh_size(msh: mesh.Mesh) -> float:
     h = fem.Function(V)
     h.interpolate(fem.Expression(ufl.CellDiameter(msh), V.element.interpolation_points()))
     local_min = np.min(h.x.array)
-    # h_min = domain.comm.allreduce(local_min, op=MPI.MIN)   # allow MPI version
-    return local_min
+    h_min = msh.comm.allreduce(local_min, op=MPI.MIN)   # allow MPI version
+    return h_min
 
 def build_affine_mat(dx: float, dy: float, dz: float):
     affine_mat = np.array(

@@ -3,7 +3,10 @@
     <words>
       <w>dolfinx</w>
       <w>linspace</w>
+      <w>nelx</w>
+      <w>nely</w>
       <w>paraview</w>
+      <w>rmin</w>
     </words>
   </dictionary>
 </component>
