@@ -5,13 +5,24 @@ from dolfinx.fem.petsc import LinearProblem
 import ufl
 from scipy.special import comb
 from typing import Any
-
+import basix
 from cellgen.utils import element_volumes, element_centroids
+
+def _is_dg0_space(V: fem.FunctionSpace) -> bool:
+    """Check if a function space is DG0 (Discontinuous Galerkin, order 0)."""
+    b = V.element.basix_element
+    return (
+        b.family == basix.ElementFamily.P
+        and b.degree == 0
+        and b.discontinuous  # True for DG, False for CG
+    )
 
 class ElementSensitivityFilter:
     r"""
     Element-based sensitivity filter for unstructured meshes.
-    
+    By default, it applies to DG0 space, for other function space, the filter
+        will project to the following space, but this will cost a lot time
+
     Implements weighted averaging based on element distances and volumes: 
         ... math::
             e_{i} =  \frac{\sum_{i \in  \mathcal{N}_{A}} \left( \frac{r - d_{i}}{r} \right)^{p} V_{i} s_{i}}{\sum_{i \in  \mathcal{N}_{A}} \left( \frac{r  - d_{i}}{r} \right)^{p} V_{i}} 
@@ -37,7 +48,9 @@ class ElementSensitivityFilter:
         # Compute element volumes
         self.volumes = element_volumes(msh)
         self._build_filter_matrix()
-    
+        self.DG0 = fem.functionspace(self.msh, ("DG", 0))  # DG0 space object
+        self._is_dg0 = None # Will be set when apply_to_function is called 
+
     def _build_filter_matrix(self):
         """Build element-to-element weight matrix based on centroid distances."""
         # Get element centroids
@@ -70,8 +83,9 @@ class ElementSensitivityFilter:
             weights.extend(w_normalized)
             
         # Create sparse matrix
-        self.H = csr_matrix((weights, (row_idx, col_idx)), 
-                            shape=(num_cells, num_cells))
+        self.H = csr_matrix(
+            (weights, (row_idx, col_idx)),
+            shape=(num_cells, num_cells))
     
     def apply(self, sensitivity: np.ndarray) -> np.ndarray:
         """
@@ -91,7 +105,7 @@ class ElementSensitivityFilter:
     
     def apply_to_function(
         self,
-        beta_expr: fem.Function,
+        beta: fem.Function,
         design_mask = None
     ) -> fem.Function:
         """
@@ -99,32 +113,46 @@ class ElementSensitivityFilter:
         
         Parameters:
         -----------
-        beta_expr : ufl expression
-            Sensitivity expression
+        beta : Sensitivity expression
             
         Returns:
         --------
         beta_filtered : fem.Function (DG0)
             Filtered sensitivity as a function
         """
-        V = beta_expr.function_space
-        # Project to DG0
-        DG0 = fem.functionspace(self.msh, ("DG", 0))
-        beta_dg0 = fem.Function(DG0)
-        beta_expr_interpolant = fem.Expression(beta_expr, DG0.element.interpolation_points())
-        beta_dg0.interpolate(beta_expr_interpolant)
-        
-        # Filter the DG0 array
-        beta_filtered_array = self.apply(beta_dg0.x.array)
-        
-        # convert to a function on DG0
-        beta_filtered = fem.Function(DG0) 
-        beta_filtered.x.array[:] = beta_filtered_array
+        V = beta.function_space
+        if self._is_dg0 is None:
+            self._is_dg0 = _is_dg0_space(V)
+            if not self._is_dg0:
+                print("Warning: Applying element-based filter to non-DG0 space. This will significantly slow down the filter computation")
+        beta_filtered = fem.Function(self.DG0)
+        if self._is_dg0:
+            # beta is defined on dg0 apply filter directly to DG0 function 
+            beta_filtered_array = self.apply(beta.x.array)
+            beta_filtered.x.array[:] = beta_filtered_array
+        else:
+            beta_filtered = self._project_filter_beta(beta)
+
         if design_mask is not None:
             """
             Apply mask to filtered the non-design region values
             """
             beta_filtered.x.array[~design_mask] = 0.0
+        return beta_filtered
+    
+    def _project_filter_beta(self, beta: fem.Function) -> fem.Function:
+        # Project to DG0, add filter and then project back to the original space
+        V = beta.function_space
+        beta_dg0 = fem.Function(self.DG0)
+        beta_expr_interpolant = fem.Expression(beta, self.DG0.element.interpolation_points())
+        beta_dg0.interpolate(beta_expr_interpolant)
+        
+        # Filter the DG0 array
+        beta_filtered = fem.Function(self.DG0)
+        beta_filtered_array = self.apply(beta_dg0.x.array)
+        
+        # convert to a function on DG0
+        beta_filtered.x.array[:] = beta_filtered_array
         beta_filtered.x.scatter_forward()
         
         # Project back to the original space with an L2 projection
@@ -136,11 +164,10 @@ class ElementSensitivityFilter:
         beta_projected = problem.solve()
         return beta_projected
     
-    
 class BinomialSensitivityFilter:
     """Binomial filter for structured rectangular meshes (Fig. 3 from paper)."""
     
-    def __init__(self, msh, nelx: int, nely: int, filter_order: int = 1):
+    def __init__(self, nelx: int, nely: int, filter_order: int = 1):
         """
         Parameters:
         -----------

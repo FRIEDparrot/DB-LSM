@@ -2,7 +2,6 @@ import numpy as np
 from dolfinx import mesh, fem
 from mpi4py import MPI
 
-
 from cellgen.sdf import reinitialize_level_set
 from cellgen.materials import MaterialProperty
 

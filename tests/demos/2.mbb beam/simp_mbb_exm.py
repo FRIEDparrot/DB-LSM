@@ -13,7 +13,7 @@ plt.switch_backend("TkAgg")
 
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
-from cellgen.top.simp import SIMPOptimizationProblem
+from cellgen.top.simp import SIMPOptimProblem
 from cellgen.utils.util_functions import element_volumes
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -71,7 +71,7 @@ load_face_tags = mesh.meshtags(
 ds_load = ufl.Measure("ds", domain=msh, subdomain_data=load_face_tags)
 
 
-class MBBOptimizationProblem(SIMPOptimizationProblem):
+class MBBOptimProblem(SIMPOptimProblem):
     def create_design_domain_mask(self):
         return None # No mask, entire domain is designable 
     
@@ -93,7 +93,7 @@ class MBBOptimizationProblem(SIMPOptimizationProblem):
         return u_sol
     
 def main():
-    problem = MBBOptimizationProblem(
+    problem = MBBOptimProblem(
         mat, msh, V0, vol_frac=vol_frac, penalty=p, filter_radius=radius,
     )
     problem.solve(max_iteration=iterations, filename="simp_mbb_result.xdmf")

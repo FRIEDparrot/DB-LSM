@@ -62,11 +62,10 @@ def level_set_to_density(
     V_m = np.dot(rho_heaviside_cells, volumes) / total_volume
 
     if V_m < vol_frac:
-        rho_func = fem.Function(phi.function_space)
+        rho_func = fem.Function(V_rho)
         rho_func.x.array[:] = rho_min + (rho_max - rho_min) * heaviside_smooth_array(phi.x.array, h)
         rho_func.x.scatter_forward()
         return rho_func
-
     # bisection until the volume result difference reduce to tolerance
     upb = 1e5
     lob = 1e-5
@@ -82,8 +81,8 @@ def level_set_to_density(
             lob = beta   # increase beta
         beta = (upb + lob) / 2.0
 
-    rho = fem.Function(phi.function_space)
-    rho.x.array[:] = _density_from_phi(phi.x.array, alpha, beta, rho_min, rho_max)
+    rho = fem.Function(V_rho)
+    rho.x.array[:] = _density_from_phi(phi_cells, alpha, beta, rho_min, rho_max)
     rho.x.scatter_forward()
     return rho
 

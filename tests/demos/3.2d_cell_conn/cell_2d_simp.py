@@ -4,10 +4,10 @@ from mpi4py import MPI
 import os 
 import ufl
 
-from cellgen.mechanics import strain, stress, stress_e 
+from cellgen.mechanics import strain,  stress_e
 from cellgen.materials import StructuralSteel
 from cellgen.plot import plotter
-from cellgen.top.simp import SIMPOptimizationProblem
+from cellgen.top.simp import SIMPOptimProblem
 from dolfinx.io import gmshio 
 
 os.chdir(os.path.dirname(__file__))
@@ -44,7 +44,7 @@ facet_tags = mesh.meshtags(
 
 ds_load = ufl.Measure("ds", domain=msh, subdomain_data=facet_tags, subdomain_id=1)
 
-class Cell2DConnectivityProblem(SIMPOptimizationProblem):
+class Cell2DConnectivityProblem(SIMPOptimProblem):
     def __init__(self, mat, msh, V0, 
                  vol_frac = 0.5, penalty = 3.5, filter_radius = 0.02, backend="oc"):
         # Store boundary conditions

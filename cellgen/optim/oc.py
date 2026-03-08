@@ -93,16 +93,15 @@ def optimization_criteria(
             iter = iter + 1
     else:
         raise ValueError("Invalid method for Lagrange multiplier update. Choose 'bisection' or 'asymptotic'.")     
+    # Optimized: avoid redundant array creation and computation
     B_k = np.maximum(-dc_array / Lmbda, 1e-10)
     lower = np.maximum(rho_min, rho_array * (1 - zeta))
     upper = np.minimum(rho_max, rho_array * (1 + zeta))
     
-    rho_sol_array = np.ones_like(rho.x.array) * rho_max  # Start with max density
-    rho_sol_array[design_mask] = np.clip(
-        rho_array * np.sqrt(B_k),
-        lower,
-        upper,
-    )
+    # Create result array and fill non-design region with max density
+    rho_sol_array = np.full_like(rho.x.array, rho_max)
+    # Update design region using already computed B_k, lower, upper
+    rho_sol_array[design_mask] = np.clip(rho_array * np.sqrt(B_k), lower, upper)
     
     # Check volume constraint in design region only
     rho_sol_design = rho_sol_array[design_mask]
