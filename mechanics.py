@@ -1,3 +1,4 @@
+from typing_extensions import Any
 from ufl import (
     dx, inner, dot, r, sym, nabla_div, nabla_grad,
     div, Identity, tr, sqrt, grad, action,
@@ -100,9 +101,12 @@ def stress_u(lmbda: float, mu: float, u):
     sigma = lmbda * div(u) * Identity(dim) + 2.0 * mu * strain(u)
     return sigma
 
-def stress_e(lmbda: float, mu: float, epsilon):
+def stress_e(
+        lmbda: Any,  # fem.Function | float
+        mu: Any,     # fem.Function | float
+        epsilon: fem.Function):
     r"""Calculate the stress tensor from the strain tensor using Hooke's law.
-    
+
     The stress tensor is computed from the strain tensor using the constitutive
     relation for linear isotropic elasticity.
     

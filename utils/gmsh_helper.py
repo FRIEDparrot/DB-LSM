@@ -62,10 +62,10 @@ def element_centroids(msh) -> np.ndarray:
     -----------
     mesh : dolfinx.mesh.Mesh
         The computational mesh
-        
+
     Returns:
     --------
-    centroids : np.ndarray
+    centroids : np.ndarray [num_cell, 3]
         Array of element centroids, indexed by cell index
     """
     num_cells = msh.topology.index_map(msh.topology.dim).size_local
