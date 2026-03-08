@@ -41,6 +41,10 @@ def heaviside_smooth(x: fem.Function, h: float=1.0e-6):
     """
     return 0.5 * (1.0 + 2.0 / pi * atan(x / h))
 
+def heaviside_smooth_array(x: np.ndarray, h: float=1.0e-6) -> np.ndarray:
+    """Smoothed Heaviside for NumPy arrays (matches heaviside_smooth formula)."""
+    return 0.5 * (1.0 + 2.0 / np.pi * np.arctan(x / h))
+
 def heaviside_cubic(x:  fem.Function, Delta: float, alpha: float = 1.0e-3):
     r"""Cubic Heaviside function with specified transition zone.
     

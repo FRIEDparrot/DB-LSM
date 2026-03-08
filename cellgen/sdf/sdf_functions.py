@@ -99,7 +99,6 @@ def dof_array_to_grid(func:fem.Function, dim=2):
             grid[i, j, k] = val
         return grid, x_coords, y_coords, z_coords
 
-
 def reinitialize_sdf(sdf0: fem.Function):
     r"""
     Reinitialize the signed distance function using the fast marching method  

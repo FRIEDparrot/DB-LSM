@@ -2,6 +2,7 @@ from .region import Region, transform_region_points
 from .integrate_functions import (
     heaviside,
     heaviside_smooth,
+    heaviside_smooth_array,
     heaviside_cubic,
     dirac_delta,
     dirac_delta_cm,

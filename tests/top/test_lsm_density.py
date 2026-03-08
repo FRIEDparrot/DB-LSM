@@ -1,3 +1,5 @@
+import time
+
 import dolfinx as dfx
 import pyvista as pv
 from dolfinx import fem, mesh, plot
@@ -28,10 +30,14 @@ def test_lsm_to_density():
     mat, msh, V0, phi0 = initialize_cantilever_problem()
     vol_frac = 0.3
     h_min = min_mesh_size(msh)
+    
+    t = time.time()
     rho = level_set_to_density(phi=phi0, vol_frac=vol_frac, h=h_min)
-
+    delta_t = time.time() - t
+    print("time cost :", delta_t)
+    
     # Plot input level-set
-    _plot_field(msh, phi0.x.array[:], "phi0", show_edges=True, cmap="coolwarm")
+    _plot_field(msh, phi0.x.array[:], "input_levelset", show_edges=True, cmap="coolwarm")
 
     # Plot converted density
     _plot_field(msh, rho.x.array[:], "rho", show_edges=True, cmap="viridis")
@@ -65,12 +71,8 @@ def test_lsm_to_density():
         f"mean: {rho_vals.mean():.4f}, target vol_frac: {vol_frac:.4f}"
     )
 
-# show what phi0 is like
-#     grid = pv.UnstructuredGrid(*plot.vtk_mesh(msh))
-#     plotter = pv.Plotter()
-#     grid.point_data["phi"] = phi0.x.array[:]
-#     plotter.add_mesh(grid, show_edges=True)
-#     plotter.show()
+def test_density_to_lsm():
+    pass
 
 if __name__ == "__main__":
     test_lsm_to_density()
