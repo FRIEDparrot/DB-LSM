@@ -27,12 +27,13 @@ def _plot_field(msh, values, name: str, show_edges: bool = True, cmap: str = "vi
 
 
 def test_lsm_to_density():
-    mat, msh, V0, phi0 = initialize_cantilever_problem()
+    mat, msh, V_phi, phi0 = initialize_cantilever_problem()
     vol_frac = 0.3
     h_min = min_mesh_size(msh)
     
     t = time.time()
-    rho = level_set_to_density(phi=phi0, vol_frac=vol_frac, h=h_min)
+    V_rho = fem.functionspace(msh, ("DG", 0))
+    rho = level_set_to_density(phi=phi0, V_rho=V_rho ,vol_frac=vol_frac, h=h_min)
     delta_t = time.time() - t
     print("time cost :", delta_t)
     
@@ -72,7 +73,38 @@ def test_lsm_to_density():
     )
 
 def test_density_to_lsm():
-    pass
+    # Create a synthetic density field on the cantilever mesh
+    _, msh, V0, _ = initialize_cantilever_problem()
+    vol_frac = 0.35
+    offset = 0.01
+
+    rho = fem.Function(V0)
+    dof_coords = V0.tabulate_dof_coordinates()
+    x_max = np.max(dof_coords[:, 0])
+    y_max = np.max(dof_coords[:, 1])
+    rho_vals = 0.5 + 0.25 * np.sin(2 * np.pi * dof_coords[:, 0] / x_max) * np.cos(
+        2 * np.pi * dof_coords[:, 1] / y_max
+    )
+    rho.x.array[:] = np.clip(rho_vals, 0.0, 1.0)
+    rho.x.scatter_forward()
+
+    _plot_field(msh, rho.x.array[:], "input_density", show_edges=True, cmap="viridis")
+
+    # Convert density to level-set and verify basic consistency
+    level_set = density_to_level_set(rho=rho, V_phi=V0, vol_frac=vol_frac, offset=offset)
+
+    assert isinstance(level_set, fem.Function)
+    assert level_set.function_space == rho.function_space
+
+    expected_mask = (rho.x.array + offset - vol_frac) >= 0.0
+    actual_mask = level_set.x.array >= 0.0
+    agreement = np.mean(expected_mask == actual_mask)
+
+    assert agreement > 0.95
+    assert np.any(level_set.x.array > 0.0) and np.any(level_set.x.array < 0.0)
+
+    _plot_field(msh, level_set.x.array[:], "converted_level_set", show_edges=True, cmap="coolwarm")
 
 if __name__ == "__main__":
     test_lsm_to_density()
+    test_density_to_lsm()
