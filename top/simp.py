@@ -36,6 +36,37 @@ def effective_lame_params(
     mu_func.x.array[:] = mu
     return lmbda_func, mu_func
 
+def mnd(rho, rho_min=1e-3, rho_max=1.0):
+    # MND (Mean Non-discreteness) - measures deviation from 0/1
+    rho_norm = (rho.x.array - rho_min) / (rho_max - rho_min)
+    return np.mean(4 * rho_norm * (1 - rho_norm))  # 0=B&W, 1=fully gray
+
+def gsr(
+    rho: fem.Function,
+    design_mask: np.ndarray | None = None,
+    rho_min: float=1e-3,
+    rho_max: float=1.0,
+    eps: float=0.05,
+) -> float:
+    """
+    GSR(Gray scale ratio) for the current density field.
+
+    :param rho: current density field.
+    :param design_mask: Boolean array where True indicates designable elements. If None, all elements are considered designable.
+    :param rho_min: minimum density value (void).
+    :param rho_max: maximum density value (solid).
+    :param eps: epsilon parameter.
+    :return: gray scale ratio, a value between 0 and 1 where
+             0 indicates a fully black-and-white design and values closer to 1 indicate more gray areas.
+    """
+    eps_frac = eps * (rho_max - rho_min)   # relative epsilon we use
+    if design_mask is not None:
+        rho_array = rho.x.array[design_mask]
+    else:
+        rho_array = rho.x.array[:]
+    gray_ratio = (rho_array > rho_min + eps_frac) & (rho_array < rho_max - eps_frac)
+    return float(np.mean(gray_ratio))
+
 class SIMPOptimizationProblem(ABC):
     """
     Container for SIMP optimization problem data.
@@ -271,6 +302,8 @@ class SIMPOptimizationProblem(ABC):
                 
                 # Print statistics for debugging
                 print(f"Iter {it+1:3d} | Vol(design): {volume_frac:.4f} | "
+                      f"GSR: {gsr(rho, design_mask=design):.4f} | "
+                      f"MND: {mnd(rho, rho_min=self.rho_min, rho_max=self.rho_max):.4f} | "
                       f"rho_mean(design): {rho.x.array[design].mean():.4f} | "
                       f"Change: {change:.6f} | Time: {time.time() - t0:.2f}s")
                 
