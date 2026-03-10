@@ -11,7 +11,7 @@ from .integrate_functions import (
     dirac_delta_gaussian,
     smoothed_sign_function,
 )
-from .gmsh_helper import (
+from .msc import (
     element_volumes,
     element_centroids,
     volume_fraction,
@@ -20,10 +20,16 @@ from .gmsh_helper import (
     scale_mesh, 
     scale_mesh_to_unit, 
     unit_scales,
+    elem_gaussian_points,
+    evaluate_ufl_expression,
+    is_cg1_space,
+    is_dg0_space,
 )
 from .fdm import (
     finite_difference
 )
-from .gaussian_points import elem_gaussian_points
-from .helper_functions import evaluate_ufl_expression
 from .fast_linear_solver import solve_linear_problem
+from .hilbertian_calculus import (
+    Hilbertian_product,
+    Hilbertian_norm,
+)

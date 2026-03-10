@@ -1,10 +1,12 @@
 from dolfinx import fem, mesh, la
 import ufl
 import numpy as np
-from dolfinx.fem import assemble_vector 
-from cellgen.utils.integrate_functions import heaviside
+from dolfinx.fem import assemble_vector
 from petsc4py import PETSc
 from mpi4py import MPI
+import basix
+from basix import CellType, make_quadrature
+import warnings
 
 unit_scales = {
     'm': 1.0,
@@ -26,6 +28,25 @@ def scale_mesh_to_unit(msh:mesh.Mesh, unit: str):
         raise ValueError(f"Unknown unit '{unit}'. Supported units are: {list(unit_scales.keys())}")
     factor = unit_scales[unit]
     return scale_mesh(msh, factor)
+
+def is_dg0_space(V: fem.FunctionSpace) -> bool:
+    """Check if a function space is DG0 (Discontinuous Galerkin, order 0)."""
+    b = V.element.basix_element
+    return (
+        b.family == basix.ElementFamily.P
+        and b.degree == 0
+        and b.discontinuous
+    )
+
+
+def is_cg1_space(V: fem.FunctionSpace) -> bool:
+    """Check if a function space is CG1 (Continuous Galerkin, order 1)."""
+    b = V.element.basix_element
+    return (
+        b.family == basix.ElementFamily.P
+        and b.degree == 1
+        and not b.discontinuous
+    )
 
 def element_volumes(msh) -> np.ndarray:
     """
@@ -139,4 +160,26 @@ def build_affine_mat(dx: float, dy: float, dz: float):
         dtype=np.float64,
     )
     return affine_mat.reshape(-1)
-    
+
+def elem_gaussian_points(cell_type: CellType, degree: int):
+    """Return the Gaussian quadrature points for a given cell type and degree."""
+    # Get the quadrature points and weights
+    points, weights = make_quadrature(cell_type, degree)
+    return points
+
+def evaluate_ufl_expression(expr, fallback_val=0.0):
+    """
+    Helper function to evaluate UFL expressions to float values.
+
+    Args:
+        expr: UFL expression to evaluate
+        fallback_val: Default value if evaluation fails
+
+    Returns:
+        float: Evaluated value
+    """
+    try:
+        return float(expr)
+    except (TypeError, AttributeError):
+        warnings.warn(f"Could not evaluate UFL expression to float. Returning fallback value {fallback_val}.")
+        return fallback_val

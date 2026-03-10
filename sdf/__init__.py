@@ -21,8 +21,9 @@ from .mesh_sdf import (
     sdf_grid_from_mesh,
 )
 
-from .sdf_filters import (
-    HelmholtzFilter
+from .filters import (
+    HelmholtzFilter,
+    ProjectionFilter,
 )
 
 from .blend import blend_sdf, min_blend_diameter

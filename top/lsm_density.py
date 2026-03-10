@@ -10,7 +10,6 @@ interface of LSM to the Density-based method
 Including convert a level-set function to a density function.
 """
 
-
 def _density_from_phi(
     values: np.ndarray,
     alpha: float,

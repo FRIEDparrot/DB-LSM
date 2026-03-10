@@ -3,17 +3,16 @@ from typing import Any
 from dolfinx import fem, mesh, io
 import numpy as np
 from abc import abstractmethod, ABC
-import ufl 
-from dolfinx.la import InsertMode
+import ufl
 from mpi4py import MPI
 import time
 from tqdm import tqdm
 
-from cellgen.optim import optimization_criteria, MMAProblem
+from cellgen.optim import optimization_criteria
 from cellgen.utils import element_volumes
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
-from cellgen.top.filters import ElementSensitivityFilter
+from cellgen.top.filters.elem_sens_filters import ElementSensitivityFilter
 
 
 def effective_lame_params(
