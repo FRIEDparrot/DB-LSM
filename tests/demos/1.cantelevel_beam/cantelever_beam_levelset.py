@@ -5,7 +5,6 @@ import numpy as np
 import os
 from dolfinx.fem.petsc import LinearProblem
 from cellgen.problems import initialize_cantilever_problem
-from cellgen.sdf import reinitialize_level_set
 from cellgen.top import LevelSetConfig, LevelSetOptimProblem
 from cellgen.mechanics import effective_stress_u, strain
 from cellgen.utils import (
@@ -19,7 +18,7 @@ os.chdir(os.path.dirname(__file__))
 Level set Topology optimization solver 
 """
 # global parameters + region load definition
-elx, ely = 70, 30    # elements in x and y direction
+elx, ely = 100, 50    # elements in x and y direction
 
 def fixed_end(x):
     return np.isclose(x[0], 0.0, atol=1e-6)
@@ -32,7 +31,7 @@ def load_surface(x, Delta):
 
 class CantileverBeamProblem(LevelSetOptimProblem):
     def __init__(self, config):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(L=0.7, H=0.3, elx=elx, ely=ely)
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(L=1.0, H=0.5, elx=elx, ely=ely)
         super().__init__(mat, msh, V0=V1, phi0=phi0, config=config)
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value  
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load
@@ -78,18 +77,17 @@ class CantileverBeamProblem(LevelSetOptimProblem):
 def solve_optimization():
     # define a material property, create mesh and SDF function
     config =  LevelSetConfig(
-        target_volume=0.3,
-        max_iterations=50,
+        target_volume=0.4,
+        max_iterations=150,
         mu_lsm=10.0,
-        velocity_factor=2.5,
+        velocity_factor=1.5,
         result_dir="level_set_optim_results/",
         apply_helmholtz_filter=True,
-        helmholtz_filter_alpha=0.1,
+        helmholtz_filter_alpha=0.2,
         apply_sensitivity_filter=True,
         save_levelset_image=True,
         show_live_plot=True,
     )
-    
     problem  = CantileverBeamProblem(config=config)
     problem.solve()
     

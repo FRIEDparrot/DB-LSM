@@ -1,32 +1,14 @@
 from scipy.sparse import csr_matrix
 import numpy as np
 from dolfinx import fem
-from dolfinx.fem.petsc import LinearProblem
-import ufl
 from scipy.special import comb
 from typing import Any
-import basix
-from cellgen.utils import element_volumes, element_centroids
-
-
-def _is_dg0_space(V: fem.FunctionSpace) -> bool:
-    """Check if a function space is DG0 (Discontinuous Galerkin, order 0)."""
-    b = V.element.basix_element
-    return (
-        b.family == basix.ElementFamily.P
-        and b.degree == 0
-        and b.discontinuous
-    )
-
-
-def _is_cg1_space(V: fem.FunctionSpace) -> bool:
-    """Check if a function space is CG1 (Continuous Galerkin, order 1)."""
-    b = V.element.basix_element
-    return (
-        b.family == basix.ElementFamily.P
-        and b.degree == 1
-        and not b.discontinuous
-    )
+from cellgen.utils import (
+    element_volumes,
+    element_centroids,
+    is_cg1_space,
+    is_dg0_space
+)
 
 
 class ElementSensitivityFilter:
@@ -249,7 +231,7 @@ class ElementSensitivityFilter:
         """Element-based filter path (DG0)."""
         V = beta.function_space
         if self._is_dg0 is None:
-            self._is_dg0 = _is_dg0_space(V)
+            self._is_dg0 = is_dg0_space(V)
             if not self._is_dg0:
                 print(
                     "Warning: Applying element-based filter to non-DG0 space. "
@@ -279,11 +261,11 @@ class ElementSensitivityFilter:
         Node-based filter path (CG1).
 
         If ``beta`` is already on CG1 space the filter is applied directly.
-        Otherwise ``beta`` is interpolated to CG1 first, filtered, and
+        Otherwise, ``beta`` is interpolated to CG1 first, filtered, and
         projected back to the original space.
         """
         V = beta.function_space
-        is_cg1 = _is_cg1_space(V)
+        is_cg1 = is_cg1_space(V)
 
         beta_filtered = fem.Function(self.CG1)
 
@@ -343,6 +325,6 @@ class BinomialSensitivityFilter:
 
         return csr_matrix((weights, (row_idx, col_idx)), shape=(num_cells, num_cells))
 
-    def apply(self, sensitivity: np.ndarray) -> np.ndarray:
+    def apply(self, sensitivity: Any) -> np.ndarray:
         """Apply binomial filter."""
         return self.H.dot(sensitivity)

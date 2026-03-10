@@ -2,7 +2,6 @@ import numpy as np
 import ufl
 from ufl import exp, sqrt, atan, pi, tanh
 from dolfinx import fem
-from typing import Any
 
 def heaviside(x: fem.Function):
     r"""Hard Heaviside step function.
@@ -213,23 +212,3 @@ def smoothed_sign_function(x: fem.Function, epsilon=1e-6):
     eps = fem.Constant(V, epsilon)
     return x / ufl.sqrt(x**2 + eps**2)
 
-# =================== 0-1 smooth function ===================
-def normalized_heaviside_threshold(x: fem.Function, eta: float, beta: float = 10.0):
-    r"""Heaviside approximation of a 0-1 function with adjustable threshold
-
-    This function provides a smooth transition from 0 to 1 around a specified threshold value.
-    Only works for x \in [0, 1].
-
-    ...math::
-        \hat{s} = \mathcal{H}(\mathcal{F}(s)) = \frac{\tanh (\beta \eta ) +
-            \tanh (\beta (\tilde{s} - \eta))}{\tanh (\beta \eta ) + \tanh (\beta ( 1- \eta ))}
-
-    given in https://link.springer.com/article/10.1007/s00158-020-02527-1
-
-    :param x: The input function (typically level set phi).
-    :param eta: The threshold value (0-1).
-    :param beta: The steepness parameter controlling the sharpness of the transition (default: 10.0).
-    """
-    num = tanh(beta * eta) + tanh(beta * (x - eta))
-    den = tanh(beta * eta) + tanh(beta * (1.0 - eta))
-    return num / den

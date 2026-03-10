@@ -26,11 +26,11 @@ class HelmholtzFilter:
         bcs (list[fem.DirichletBC]): A list of Dirichlet boundary conditions to be applied to the problem.
         hmin (float): The minimum mesh size used to compute the filter radius.
         alpha (float): The smoothing parameter that controls the extent of smoothing.
-                       Higher values result in more smoothing.
+            Higher values result in more smoothing.
         This often use alpha=1.0-3.0, higher values result in more smoothing.
             we suggest using 1.0 for smooth filtering.
     """
-
+    
     def __init__(self,
                  V: fem.FunctionSpace,
                  bcs: list[fem.DirichletBC],

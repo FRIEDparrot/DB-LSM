@@ -4,7 +4,7 @@ from time import time
 from dolfinx import fem
 
 def test_mnd_gsr():
-    mat, msh, V0, phi0  = initialize_cantilever_problem()
+    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
     start_time = time()
     V_rho = fem.functionspace(msh, ("DG", 0))
     rho0 = level_set_to_density(phi0, V_rho=V_rho, vol_frac=0.3)
