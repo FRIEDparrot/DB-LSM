@@ -1,7 +1,7 @@
 import numpy as np
 import dolfinx as dfx
 import ufl
-from dolfinx.io import gmshio
+from dolfinx import io
 from mpi4py import MPI
 from dolfinx import fem 
 from dolfinx.fem import functionspace, locate_dofs_geometrical
@@ -40,7 +40,7 @@ class CellHomogenization:
         self.dim = dim
         self.lmbda, self.mu = mat.lmbda, mat.mu
         
-        msh, _, _ = gmshio.read_from_msh(filename, MPI.COMM_WORLD, gdim=dim)
+        msh, _, _ = io.gmsh.read_from_msh(filename, MPI.COMM_WORLD, gdim=dim)
         msh = scale_mesh_to_unit(msh, unit_scale)
         self.msh = msh
         
@@ -142,8 +142,8 @@ class CellHomogenization:
             eps0 = fem.Constant(self.msh, eps0_group[i]) # 3x3 strain tensor
             eps = strain(uh)
             # Define variational problem
-            a = ufl.inner(stress_e(self.lmbda, self.mu, eps), strain(v)) * ufl.dx(self.msh)
-            L = ufl.inner(stress_e(self.lmbda, self.mu, eps0), strain(v)) * ufl.dx(self.msh)
+            a = ufl.inner(stress_e(self.mu, self.lmbda, eps), strain(v)) * ufl.dx(self.msh)
+            L = ufl.inner(stress_e(self.mu, self.lmbda, eps0), strain(v)) * ufl.dx(self.msh)
             
             # Dirichlet boundary condition at center point
             dofs = dfx.fem.locate_dofs_geometrical(V, marker=self.close_to_center)
@@ -173,7 +173,7 @@ class CellHomogenization:
                 # calculate the strain tensor field over the domain (3x3 tensor field) 
                 eps_I = strain(u_I) - eps0_I   # ij,  I is voigt notation of load case
                 eps_J = strain(u_J) - eps0_J   # kl,  J is voigt notation of load case
-                sig_I = stress_e(self.lmbda, self.mu, eps_I) # stress field corresponding to eps_I 
+                sig_I = stress_e(self.mu, self.lmbda, eps_I)  # stress field corresponding to eps_I
                 
                 integral = 1.0 * ufl.inner(sig_I, eps_J) * ufl.dx(self.msh)
                 C_H[I, J] = dfx.fem.assemble_scalar(dfx.fem.form(integral)) / self.vol

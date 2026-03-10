@@ -123,7 +123,7 @@ def min_mesh_size(msh: mesh.Mesh) -> float:
     """
     V = fem.functionspace(msh, ("DG", 0))
     h = fem.Function(V)
-    h.interpolate(fem.Expression(ufl.CellDiameter(msh), V.element.interpolation_points()))
+    h.interpolate(fem.Expression(ufl.CellDiameter(msh), V.element.interpolation_points))
     local_min = np.min(h.x.array)
     h_min = msh.comm.allreduce(local_min, op=MPI.MIN)   # allow MPI version
     return h_min

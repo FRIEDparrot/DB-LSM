@@ -28,7 +28,7 @@ def compute_max_deviation(sdf: fem.Function):
     
     eps = fem.Constant(sdf.function_space.mesh, 1e-6)
     grad_norm = ufl.sqrt(ufl.dot(ufl.grad(sdf_), ufl.grad(sdf_)) + eps**2)  # gradient on original sdf 
-    norm_grad_sdf = fem.Expression(grad_norm, V.element.interpolation_points()) 
+    norm_grad_sdf = fem.Expression(grad_norm, V.element.interpolation_points)
     
     sdf_grad.interpolate(norm_grad_sdf)
     dev = np.max(np.abs(sdf_grad.x.array - 1.0))
@@ -45,7 +45,7 @@ def compute_gradient_variance(u: fem.Function) -> float:
     # Project to DG0 for evaluation
     DG0 = fem.functionspace(msh, ("DG", 0))
     grad_norm_proj = fem.Function(DG0)
-    grad_norm_expr = fem.Expression(grad_norm, DG0.element.interpolation_points())
+    grad_norm_expr = fem.Expression(grad_norm, DG0.element.interpolation_points)
     grad_norm_proj.interpolate(grad_norm_expr)
     
     # Return variance
@@ -138,6 +138,8 @@ def reinitialize_sdf(sdf0: fem.Function):
             (x_coords, y_coords, z_coords), sdf_grid, bounds_error=False, fill_value=None
         )
         sdf_values = interpolator(dof_coords[:, :3])
+    else:
+        raise ValueError(f"Unsupported dimension: {dim}")
     sdf_res.x.array[:] = sdf_values
     sdf_res.x.scatter_forward()
     return sdf_res

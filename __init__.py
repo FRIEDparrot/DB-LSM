@@ -7,7 +7,9 @@ from .mechanics import (
     deviatoric_stress,
     mises_stress,
     mises_strain,
-    effective_stress_phi,
+    effective_stress_u,
+    effective_strain_e,
+    effective_strain_energy
 )
 from .homo import (
     CellHomogenization,

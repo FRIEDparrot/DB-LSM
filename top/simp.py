@@ -131,7 +131,7 @@ class SIMPOptimProblem(ABC):
         
         # Compute compliance density
         epsilon = strain(u)
-        sigma  = stress_e(self.lmbda, self.mu, epsilon) 
+        sigma  = stress_e(self.mu, self.lmbda, epsilon)
         energy_density = ufl.inner(sigma, epsilon)  #  E_{ijkl}^0 \epsilon_{ij}   \epsilon_{kl} 
         # Assemble element-wise
         v = ufl.TestFunction(self.V0) 

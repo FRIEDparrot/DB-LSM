@@ -1,0 +1,48 @@
+from dolfinx import fem
+from dolfinx.fem.petsc import (
+    assemble_matrix,
+    assemble_vector,
+    apply_lifting,
+    set_bc
+)
+from petsc4py import PETSc
+
+def solve_linear_problem(
+    a, L, u:fem.Function, bcs: list,
+) -> None :
+    """
+    Use PETSc's direct solvers to solve the linear problem defined
+        by the bilinear form `a` and linear form `L`,
+
+    Optimized for speed and is suitable for large-scale problems.
+
+    Usage :
+        u_sol = fem.Function(self.V)
+        solve_linear_problem(a, L, u_sol, self.bcs,self.msh.comm)
+        return u_sol
+    :param a:
+    :param L:
+    :param u: function to store the solution
+    :param bcs: boundary conditions
+    :param comm:
+    :return:
+    """
+    comm = u.function_space.mesh.comm
+    
+    a_form = fem.form(a)
+    L_form = fem.form(L)
+    A = assemble_matrix(a_form, bcs=bcs)
+    A.assemble()
+    b = assemble_vector(L_form)
+    apply_lifting(b, [a_form], bcs=[bcs])
+    b.ghostUpdate(addv=PETSc.InsertMode.ADD, mode=PETSc.ScatterMode.REVERSE)
+    set_bc(b, bcs)
+
+    solver = PETSc.KSP().create(comm)
+    solver.setOperators(A)
+    solver.setType(PETSc.KSP.Type.PREONLY)  # direct solve
+    solver.getPC().setType(PETSc.PC.Type.LU)  # LU factorization
+    solver.setFromOptions()  # allow command line override of solver options
+
+    solver.solve(b, u.x.petsc_vec)
+    u.x.scatter_forward()
