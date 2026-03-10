@@ -1,12 +1,10 @@
 from typing_extensions import Any
 from ufl import (
-    dx, inner, dot, r, sym, nabla_div, nabla_grad,
-    div, Identity, tr, sqrt, grad, action,
+    dx, inner, sym, nabla_grad,
+    div, Identity, tr, sqrt,
 )
 import ufl
-import dolfinx as dfx
 from dolfinx import fem
-from cellgen.utils.integrate_functions import heaviside
 
 # =============== BASIC  FUNCTIONS ===================== 
 # basic mechanics functions for linear elasticity 
@@ -79,7 +77,7 @@ def unit_strain_tensors(dim=3):
     
     return basis
 
-def stress_u(lmbda: float, mu: float, u):
+def stress_u(mu: float, lmbda: float, u):
     r"""Calculate the stress tensor from the displacement field using Hooke's law.
     
     The stress tensor is computed from the displacement field using the constitutive
@@ -101,10 +99,7 @@ def stress_u(lmbda: float, mu: float, u):
     sigma = lmbda * div(u) * Identity(dim) + 2.0 * mu * strain(u)
     return sigma
 
-def stress_e(
-        lmbda: Any,  # fem.Function | float
-        mu: Any,     # fem.Function | float
-        epsilon: fem.Function):
+def stress_e(mu: Any, lmbda: Any, epsilon: fem.Function):
     r"""Calculate the stress tensor from the strain tensor using Hooke's law.
 
     The stress tensor is computed from the strain tensor using the constitutive
@@ -114,11 +109,8 @@ def stress_e(
         \sigma = 2\mu \varepsilon + \lambda \text{tr}(\varepsilon)I
     
     :param mu: Shear modulus (Lamé's second parameter).
-    :type mu: float
     :param lmbda: First Lamé parameter.
-    :type lmbda: float
     :param epsilon: Strain tensor.
-    :type epsilon: ufl.Tensor
     :return: Stress tensor.
     :rtype: ufl.Tensor
     """
@@ -250,50 +242,73 @@ def mises_strain(epsilon):
     e = epsilon - tr(epsilon) / 3 * identity
     epsilon_vm = sqrt(2.0 / 3.0 * inner(e, e))
     return epsilon_vm
-    
-def effective_stress_phi(
-    mu, lmbda, 
-    u: fem.Function, 
-    phi: fem.Function):
+
+def effective_stress_u(
+    mu: Any,
+    lmbda: Any,
+    rho: fem.Function,
+    u: fem.Function,
+):
     r"""
-    Compute the effective stress tensor as an interpolated function.
-    
-    :param u_sol: Displacement solution.
-    :param phi: Level set function.
-    :param Delta: Smoothing parameter.
-    :return: Stress tensor as a tensor function.
+        Compute the effective stress tensor for a material with density rho.
+
+    :param mu:
+    :param lmbda:
+    :param rho: Function | Expression of density,
+    :param u: displacement function.
+    :return:
     """
-    E_min = 1e-7
-    E_ratio = E_min + heaviside(phi) * (1.0 - E_min)
-    mu_eff = E_ratio * mu
-    lmbda_eff = E_ratio * lmbda
-    
+    rho_min = 1e-5
     epsilon_u = strain(u)
-    sigma_u = 2 * mu_eff * epsilon_u + lmbda_eff * ufl.tr(epsilon_u) * ufl.Identity(len(u))
-    
-    return sigma_u
+    sigma_u = 2 * mu * epsilon_u + lmbda * tr(epsilon_u) * Identity(len(u))
+    sigma_eff = ufl.max_value(rho_min, rho) * sigma_u
+    return sigma_eff
+
+def effective_strain_e(
+    mu: Any,
+    lmbda: Any,
+    rho: fem.Function,
+    epsilon: fem.Function,
+):
+    r"""
+    Compute the effective stress tensor for a material with density rho.
+
+    :param mu:
+    :param lmbda:
+    :param rho: Function | Expression of density,
+    :param epsilon: strain function.
+    :return:
+    """
+    rho_min = 1e-5
+    sigma_e = 2 * mu * epsilon + lmbda * tr(epsilon) * Identity(len(epsilon))
+    sigma_eff = ufl.max_value(rho, rho_min) * sigma_e
+    return sigma_eff
+
 
 def effective_strain_energy(
-    mu, lmbda,
-    phi:fem.Function,
+    mu, lmbda, rho,
     u:fem.Function,
-    v:fem.Function) -> ufl.Form:
+    v:fem.Function
+) -> ufl.Form:
     r"""
     Compute the bilinear strain energy objective function. 
     (on the region where phi > 0)
     
-    J = \int_{\Omega} \sigma(u) : \epsilon(u) * H(\Phi(x)) d\Omega
+    J = \int_{\Omega} \sigma(u) : \epsilon(u) * rho(x) d\Omega
 
-    :param phi: Level set function.
+    :param mu: Shear modulus (Lamé's second parameter).
+    :param lmbda: First Lamé parameter.
+    :param rho: Function | Expression of density, typically obtained from level-set function via Heaviside function.
     :param u: Displacement field.
     :param v: often use the same as `u`.
     :param h: Smoothing parameter for Heaviside function.
     
     :return: Strain energy functional.
     """
+    rho_new = ufl.max_value(rho, 1e-5)  # avoid zero density for numerical stability
     epsilon_v = strain(v)
-    sigma_u = effective_stress_phi(mu, lmbda, u, phi)
-    W = inner(sigma_u, epsilon_v) * heaviside(phi) * dx
+    sigma_u = effective_stress_u(mu, lmbda, rho_new, u)
+    W = inner(sigma_u, epsilon_v) * dx
     return W 
 
 

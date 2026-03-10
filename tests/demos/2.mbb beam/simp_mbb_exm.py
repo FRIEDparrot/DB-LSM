@@ -82,7 +82,7 @@ class MBBOptimProblem(SIMPOptimProblem):
         
         epsilon_u = strain(u)
         epsilon_v = strain(v)
-        sigma_u = stress_e(lmbda, mu, epsilon_u)
+        sigma_u = stress_e(mu, lmbda, epsilon_u)
         
         a = ufl.inner(sigma_u, epsilon_v) * ufl.dx
         L = ufl.inner(f, v) * ds_load(1) # apply load on the defined boundary 

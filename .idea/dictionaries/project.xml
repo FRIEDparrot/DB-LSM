@@ -3,10 +3,12 @@
     <words>
       <w>dolfinx</w>
       <w>drho</w>
+      <w>levelset</w>
       <w>linspace</w>
       <w>nelx</w>
       <w>nely</w>
       <w>paraview</w>
+      <w>qquad</w>
       <w>rmin</w>
       <w>xdmf</w>
     </words>

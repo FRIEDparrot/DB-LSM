@@ -26,3 +26,4 @@ from .fdm import (
 )
 from .gaussian_points import elem_gaussian_points
 from .helper_functions import evaluate_ufl_expression
+from .fast_linear_solver import solve_linear_problem

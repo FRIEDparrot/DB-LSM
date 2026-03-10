@@ -78,7 +78,7 @@ class Cell2DConnectivityProblem(SIMPOptimProblem):
         
         # Weak form
         epsilon_u = strain(u)
-        sigma_u = stress_e(lmbda, mu, epsilon_u)
+        sigma_u = stress_e(mu, lmbda, epsilon_u)
         a = ufl.inner(sigma_u, strain(v)) * ufl.dx
         L = ufl.inner(t, v) * self.ds_load
         
