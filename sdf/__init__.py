@@ -20,12 +20,6 @@ from .mesh_sdf import (
     load_mesh_from_file,
     sdf_grid_from_mesh,
 )
-
-from .filters import (
-    HelmholtzFilter,
-    ProjectionFilter,
-)
-
 from .blend import blend_sdf, min_blend_diameter
 from .sdf_functions import (
     reinitialize_level_set, 
