@@ -12,7 +12,7 @@ from cellgen.optim import optimization_criteria
 from cellgen.utils import element_volumes
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
-from cellgen.top.filters.elem_sens_filters import ElementSensitivityFilter
+from cellgen.filters.elem_sens_filters import ElementSensitivityFilter
 
 
 def effective_lame_params(

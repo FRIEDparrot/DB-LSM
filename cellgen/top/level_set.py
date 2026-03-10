@@ -19,7 +19,7 @@ from cellgen.mechanics import (
     strain, effective_strain_energy, effective_stress_u
 )
 from cellgen.sdf import reinitialize_level_set, HelmholtzFilter, ProjectionFilter
-from cellgen.top.filters.elem_sens_filters import ElementSensitivityFilter
+from cellgen.filters.elem_sens_filters import ElementSensitivityFilter
 from cellgen.utils import (
     solve_linear_problem,
     dirac_delta_cp,
