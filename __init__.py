@@ -24,10 +24,14 @@ from .sdf import (
     cube,
     box_center,
     box_corner,
-    HelmholtzFilter,
     blend_sdf,    
 )
 
+from .filters import (
+    HelmholtzFilter,
+    ElementSensitivityFilter,
+    ProjectionFilter,
+)
 from .utils.integrate_functions import (
     heaviside,
     heaviside_cubic,
