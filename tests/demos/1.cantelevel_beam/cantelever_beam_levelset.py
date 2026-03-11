@@ -70,7 +70,7 @@ class CantileverBeamProblem(LevelSetOptimProblem):
         L = inner(self.f * rho, v)  * ufl.dx \
             + inner(self.traction, v) * self.ds_load   # rho * g * dx + f * v * ds
 
-        problem = LinearProblem(a, L, petsc_options_prefix="basic_linear_problem", bcs=self.bcs)
+        problem = LinearProblem(a, L, petsc_options_prefix="fem", bcs=self.bcs)
         u_sol = problem.solve()
         return u_sol
 

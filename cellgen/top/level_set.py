@@ -12,14 +12,20 @@ import numpy as np
 import os
 import csv
 import matplotlib.pyplot as plt
-import pyvista as pv 
+import pyvista as pv
+from dolfinx.fem.petsc import LinearProblem
+from typing import Any
 
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_strain_energy, effective_stress_u
 )
-from cellgen.sdf import reinitialize_level_set, HelmholtzFilter, ProjectionFilter
-from cellgen.filters.elem_sens_filters import ElementSensitivityFilter
+from cellgen.sdf import reinitialize_level_set
+from cellgen.filters import (
+    ElementSensitivityFilter,
+    HelmholtzFilter,
+    ProjectionFilter
+)
 from cellgen.utils import (
     solve_linear_problem,
     dirac_delta_cp,
@@ -703,7 +709,7 @@ def solve_hilbertian_velocity(
         a_form,
         L_form,
         bcs=bcs,
-        petsc_options_prefix="basic_linear_problem",
+        petsc_options_prefix="lsm_sens",
         petsc_options={"ksp_type": "cg", "pc_type": "hypre"},
     )
     V_bar_sol: fem.Function = problem.solve()
