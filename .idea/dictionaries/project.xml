@@ -2,16 +2,21 @@
   <dictionary name="project">
     <words>
       <w>Cahn</w>
+      <w>boomeramg</w>
       <w>cahn</w>
       <w>dolfinx</w>
       <w>drho</w>
+      <w>hypre</w>
       <w>levelset</w>
+      <w>linesearch</w>
       <w>linspace</w>
       <w>nelx</w>
       <w>nely</w>
+      <w>newtonls</w>
       <w>paraview</w>
       <w>qquad</w>
       <w>rmin</w>
+      <w>rtol</w>
       <w>xdmf</w>
     </words>
   </dictionary>

@@ -66,13 +66,18 @@ class AllenCahnFilter:
         
         # The prefix allows you to set solver options specifically for this problem:
         petsc_options = {
-            "snes_type": "newtonls",
-            "snes_linesearch_type": "none",
+            # Nonlinear solvers (SNES)
+            "snes_type": "newtonls",          # Newton line-search
+            "snes_linesearch_type": "bt",     # backtracking line search
             "snes_atol": 1e-8,
             "snes_rtol": 1e-6,
+
+            # Linear Solver (KSP)
             "ksp_error_if_not_converged": True,
-            "ksp_type": "gmres",
+            "ksp_type": "cg",
             "ksp_rtol": 1e-8,
+
+            # Preconditioner (PC)
             "pc_type": "hypre",
             "pc_hypre_type": "boomeramg",
             "pc_hypre_boomeramg_max_iter": 1,
