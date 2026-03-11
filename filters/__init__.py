@@ -1,3 +1,4 @@
 from .helmholtz_filter import HelmholtzFilter
 from .elem_sens_filters import ElementSensitivityFilter
 from .projection_filter import ProjectionFilter
+from .allen_cahn_filter import AllenCahnFilter
