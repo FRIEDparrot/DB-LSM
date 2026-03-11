@@ -16,8 +16,9 @@ letop
 **/*.stl
 **/*.pvtu
 
-**/*_*.png
+**/iter_*.png
 **/*.bak
+**/*.pptx
 
 **/bak
 __pycache__/
