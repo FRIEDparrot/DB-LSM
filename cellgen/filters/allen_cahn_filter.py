@@ -14,12 +14,16 @@ class AllenCahnFilter:
     This filter solves the time-dependent Allen-Cahn equation for a few pseudo-time steps.
     It introduces surface tension forces that effectively remove small floating islands
     (high curvature regions) and smooth the boundary.
-
+    
     Equation:
-        \frac{\partial \phi}{\partial t} = \epsilon \Delta \phi - \frac{1}{\epsilon^{2}} f(\phi)
-
+        \frac{ \partial \phi }{ \partial t } = \varepsilon^{2} \nabla^{2} \phi  - f (\phi )
+    
     Where f(\phi) is the derivative of the double-well potential W(\phi) = (1 - \phi^2)^2 / 4.
-    f(\phi) = \phi^3 - \phi.
+        which yields f(\phi) = \phi^3 - \phi.
+
+    for above equation, see https://www.sciencedirect.com/science/article/pii/S0021999125001147 
+    
+    for Allen-Chan's article which first proposed this, see https://www.sciencedirect.com/science/article/pii/0001616079901962
 
     This filter expects the input to be loosely in the range [-1, 1].
     If used on an SDF (Signed Distance Function), the filter internally projects
@@ -37,7 +41,7 @@ class AllenCahnFilter:
             V: Function space (scalar).
             h_min: Minimum mesh size.
             epsilon_scale: Controls the interface width. Epsilon = scale * h_min.
-                           Larger values = smoother, thicker interface (more island removal).
+                Larger values = smoother, thicker interface (more island removal).
             mobility: Coefficient M in the equation. Controls speed of evolution.
             dt: Pseudo-time step size.
             steps: Number of AC steps to apply per filter call.
@@ -84,7 +88,7 @@ class AllenCahnFilter:
             "pc_hypre_boomeramg_cycle_type": "v",
         }
         self.problem = NonlinearProblem(
-            F, self.phi, petsc_options_prefix="allen-cahn", petsc_options=petsc_options
+            F, self.phi, petsc_options_prefix="allen_cahn_", petsc_options=petsc_options
         )
 
     def apply(self, phi: fem.Function) -> fem.Function:

@@ -24,7 +24,7 @@ from cellgen.sdf import reinitialize_level_set
 from cellgen.filters import (
     ElementSensitivityFilter,
     HelmholtzFilter,
-    ProjectionFilter
+    AllenCahnFilter
 )
 from cellgen.utils import (
     solve_linear_problem,
@@ -59,6 +59,7 @@ class LevelSetConfig:
         default=10.0,
         metadata={"doc": "Volume punishment parameter for level set update."}
     )
+    # --------------- filter settings ------------------
     apply_sensitivity_filter: bool = field(
         # sensitivity filter from  https://doi.org/10.1007/s00158-014-1194-8
         # use weight function : e = \frac{ (d_{\max} - d)^{2}}{\sum_{i} (d_{\max} - d_{i})^{2}}
@@ -88,6 +89,27 @@ class LevelSetConfig:
         default=1,
         metadata={"doc": "Number of times to apply Helmholtz filter per iteration."}
     )
+    apply_allenChain_filter: bool = field(
+        # apply the allen-Chain filter from https://www.sciencedirect.com/science/article/pii/S0021999125001147
+        default=True,
+        metadata={"doc": "If True, use Allen-Cahn filter for smoothing."}
+    )
+    allenChain_filter_epsilon_scale: float = field(
+        default=0.75,
+        metadata={"doc": "Epsilon scale factor for Allen-Cahn filter (only used if apply_allenChain_filter=True)."}
+    )
+    allenChain_filter_mobility: float = field(
+        default=1.0,
+        metadata={"doc": "Mobility parameter for Allen-Cahn filter (only used if apply_allenChain_filter=True)."}
+    )
+    allenChain_filter_dt: float = field(
+        default=0.1,
+        metadata={"doc": "Time step size for Allen-Cahn filter (only used if apply_allenChain_filter=True)."}
+    )
+    allenChain_filter_steps: int = field(
+        default=1,
+        metadata={"doc": "Number of steps to apply Allen-Cahn filter per iteration (only used if apply_allenChain_filter=True)."}
+    )
     result_dir: str = field(
         default="level_set_optim_results",
         metadata={"doc": "Path to save optimization results."}
@@ -97,12 +119,13 @@ class LevelSetConfig:
         metadata={"doc": "If True, save results for all iterations. If False, only save the last iteration."}
     )
     mu_lsm: float = field(
-        default=1.0,
+        default=0.1,
         metadata={"doc": "Regularization parameter mu for level set method for calculation of V_n."}
     )
     use_hilbertian_extension: bool = field(
         default=True,
-        metadata={"doc": "If True, use Hilbertian extension method to compute velocity field V_n. If False, use standard mass-matrix formulation."}
+        metadata={"doc": "If True, use Hilbertian extension method to compute velocity field V_n. "
+                         "If False, use standard mass-matrix formulation."}
     )
     velocity_factor: float = field(
         default=1.0,
@@ -195,6 +218,18 @@ class LevelSetOptimProblem(ABC):
             )
         else:
             self.sensitivity_filter = None
+
+        if config.apply_allenChain_filter:
+            self.allen_chain_filter = AllenCahnFilter(
+                V=self.V0,
+                h_min=self.h_min,
+                epsilon_scale=config.allenChain_filter_epsilon_scale,
+                mobility=config.allenChain_filter_mobility,
+                dt=config.allenChain_filter_dt,
+                steps=config.allenChain_filter_steps
+            )
+        else:
+            self.allen_chain_filter = None
 
     @abstractmethod
     def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> Union[np.ndarray | None]:
@@ -467,6 +502,10 @@ class LevelSetOptimProblem(ABC):
             if self.helmholtz_filter is not None:
                 for _ in range(cfg.helmholtz_apply_times):
                     phi_new = self.helmholtz_filter.apply(phi_new)
+
+            if self.allen_chain_filter is not None:
+                phi_new = self.allen_chain_filter.apply(phi_new)
+
             phi_reinit = reinitialize_level_set(phi_new)
             
             # now if energy is computed with new phi, this is not consistent.

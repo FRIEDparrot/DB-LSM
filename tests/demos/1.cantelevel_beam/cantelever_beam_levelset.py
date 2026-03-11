@@ -80,15 +80,16 @@ def solve_optimization():
         target_volume=0.4,
         max_iterations=150,
         mu_lsm=10.0,
-        velocity_factor=1.5,
+        velocity_factor=1.0,
         result_dir="level_set_optim_results/",
-        apply_helmholtz_filter=True,
-        helmholtz_filter_alpha=0.2,
+        apply_allenChain_filter=True,
         apply_sensitivity_filter=True,
+        apply_helmholtz_filter=False,
         save_levelset_image=True,
+        use_hilbertian_extension=True,
         show_live_plot=True,
     )
-    problem  = CantileverBeamProblem(config=config)
+    problem = CantileverBeamProblem(config=config)
     problem.solve()
     
 if __name__ == "__main__": 
