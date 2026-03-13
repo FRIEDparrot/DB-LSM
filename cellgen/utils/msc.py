@@ -7,6 +7,7 @@ from mpi4py import MPI
 import basix
 from basix import CellType, make_quadrature
 import warnings
+from functools import lru_cache
 
 unit_scales = {
     'm': 1.0,
@@ -38,7 +39,6 @@ def is_dg0_space(V: fem.FunctionSpace) -> bool:
         and b.discontinuous
     )
 
-
 def is_cg1_space(V: fem.FunctionSpace) -> bool:
     """Check if a function space is CG1 (Continuous Galerkin, order 1)."""
     b = V.element.basix_element
@@ -48,6 +48,7 @@ def is_cg1_space(V: fem.FunctionSpace) -> bool:
         and not b.discontinuous
     )
 
+@lru_cache(1)
 def element_volumes(msh) -> np.ndarray:
     """
     Compute the volume of each element in the mesh.
@@ -72,9 +73,11 @@ def element_volumes(msh) -> np.ndarray:
     volumes_vec = assemble_vector(fem.form(L))
     if hasattr(volumes_vec, "ghostUpdate"):
         volumes_vec.ghostUpdate(addv=PETSc.InsertMode.ADD, mode=PETSc.ScatterMode.REVERSE)
-    
-    return volumes_vec.array
 
+    # return copy to prevent modify original values
+    return volumes_vec.array.copy()
+
+@lru_cache(1)
 def element_centroids(msh) -> np.ndarray:
     """
     Compute the centroid of each element in the mesh.
@@ -105,7 +108,7 @@ def element_centroids(msh) -> np.ndarray:
         vertices = x[cell_entities]
         centroids[cell, :] = np.mean(vertices, axis=0)
     return centroids
-    
+
 def volume_fraction(msh: mesh.Mesh, phi: fem.Function) -> float:
     r"""
     Compute the volume fraction of the material defined by the level set function.
@@ -131,6 +134,7 @@ def volume_fraction(msh: mesh.Mesh, phi: fem.Function) -> float:
     
     return volume_material / volume_all 
 
+@lru_cache(1)
 def min_mesh_size(msh: mesh.Mesh) -> float:
     r"""
     Compute the minimum mesh size of the domain.

@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 from dolfinx import fem, io, mesh
 from cellgen.utils import heaviside_smooth_array, element_volumes
@@ -32,37 +34,15 @@ def _density_from_phi(
     rho = alpha * (1.0 - np.exp(exp_arg)) / (1.0 +  np.exp(exp_arg))
     return np.clip(rho, rho_min, rho_max)
 
-def normalize_levelset(
-    phi,
-    h_min:float,
-    factor:float=5.0,
-):
-    """
-    Normalize the level-set function to be in the range of (-1, 1)
-        for better density mapping.
-
-    :param phi:
-    :param h_min:
-    :param factor:
-    :return:
-    """
-    # reinitialize the level-set function to be a signed distance function
-    phi_reinit = reinitialize_level_set(phi)
-    phi_array = phi_reinit.x.array / (h_min * factor)
-    phi_reinit.x.array[:] = np.clip(phi_array, -1.0, 1.0)
-    phi_reinit.x.scatter_forward()
-    return phi_reinit
 
 def level_set_to_density(
     phi: fem.Function,
     V_rho: fem.FunctionSpace,
     vol_frac: float,
-    h_min: float,
     rho_min: float=1e-3,
     rho_max: float=1.0,
     beta=10,
     tol: float=1e-5,
-    factor: float=5.0,
 ):
     """
     Convert level-set function to density function space
@@ -75,7 +55,6 @@ def level_set_to_density(
     :param rho_max:
     :param beta: sharpness parameter for the density mapping
     :param tol: tolerance for the bisection method to find the beta parameter
-    :param factor: scaling factor for normalizing the level-set function, typically 5.0
     :return:
     """
     assert 0 <= vol_frac <= 1, "Volume fraction must be between 0 and 1."
@@ -84,10 +63,15 @@ def level_set_to_density(
     total_volume = np.sum(vols)
 
     # cast phi in dg0 function space
-    phi_nom = normalize_levelset(phi, h_min=h_min, factor=factor)
     phi_dg0 = fem.Function(V_rho)
-    phi_dg0.interpolate(phi_nom)
+    phi_dg0.interpolate(phi)
     phi_dg0.x.scatter_forward()
+    # check the phi must be normalized
+    if np.max(np.abs(phi_dg0.x.array)) > 1.0 or np.min(np.abs(phi_dg0.x.array)) < -1.0:
+        warnings.warn(
+            "Level-set function values exceed the expected range of (-1, 1)."
+            "Considering call `normalize_levelset` first"
+        )
     phi_cells = phi_dg0.x.array
 
     upb = rho_max
@@ -126,6 +110,7 @@ def level_set_to_density(
         alpha = (upb + lob) / 2.0
 
     assert rho_cells is not None, "Density mapping failed to converge to the target volume fraction."
+    print("alpha : ", alpha)
     rho.x.array[:] = rho_cells
     rho.x.scatter_forward()
     return rho

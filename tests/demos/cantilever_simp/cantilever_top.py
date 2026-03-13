@@ -25,7 +25,6 @@ class BeamProblem(SIMPOptimProblem):
             vol_frac=vol_frac,
             rho_min=1e-3,
             rho_max=1.0,
-            h=h_min,
             tol=1e-5,
         )
         super().__init__(
@@ -63,7 +62,12 @@ class BeamProblem(SIMPOptimProblem):
 
 def beam_problem():
     problem = BeamProblem(vol_frac=0.4)
-    problem.solve(max_iteration=50, filename="simp_with_holes.xdmf")
+    # problem.solve(max_iteration=50, filename="simp_result.xdmf")
+    result = problem.nlspace_solve(
+        max_iteration=200,
+        filename="simp_nlspace_result.xdmf"
+    )
+    print(result)
 
 if __name__ == "__main__":
     beam_problem()

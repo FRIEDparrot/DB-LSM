@@ -6,6 +6,8 @@ from abc import abstractmethod, ABC
 import ufl
 from mpi4py import MPI
 import time
+
+from nullspace_optimizer import EuclideanOptimizable, nlspace_solve
 from tqdm import tqdm
 
 from cellgen.optim import optimization_criteria
@@ -13,6 +15,7 @@ from cellgen.utils import element_volumes
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
 from cellgen.filters.elem_sens_filters import ElementSensitivityFilter
+
 
 
 def effective_lame_params(
@@ -175,16 +178,15 @@ class SIMPOptimProblem(ABC):
             raise ValueError(f"Unknown optimization backend: {self.backend}, use 'oc' or 'mma'.")
         # Apply filter with design mask
         u = self.compute_displacement(self.lmbda_eff, self.mu_eff)
-        t0 = time.time()
         dc_drho = self.compute_sensitivity(rho, u)
         dc_drho = self.filter.apply_to_function(dc_drho, design_mask=design)
         rho_new, _ = optimization_criteria(
-            rho, self.elem_vols, dc_drho, 
+            rho, self.elem_vols, dc_drho,
             vol_frac=self.vol_frac,
             design_mask=design,  # <- CRITICAL: pass the mask
             zeta=zeta,
-            rho_min=self.rho_min, 
-            rho_max=self.rho_max, 
+            rho_min=self.rho_min,
+            rho_max=self.rho_max,
             method="asymptotic"
         )
         return rho_new
@@ -252,4 +254,127 @@ class SIMPOptimProblem(ABC):
                     xdmf.write_function(rho, it + 1)
 
             pbar.close()
+        return rho
+
+    def nlspace_solve(self, max_iteration=100, filename="simp_result_nlspace.xdmf"):
+        r"""
+        Solve the SIMP topology optimization problem using the nullspace optimizer.
+        
+        Problem posed to the nullspace solver
+        --------------------------------------
+        - Objective  J(x) = global compliance  Σ_e E_eff(\rho_e) · ∫_e \sigma:\epsilon dΩ
+        - Equality   G(x) = \sum_e \rho_e v_e / V_design - vol_frac = 0
+        - Box bounds  \rho_min ≤ x_e ≤ \rho_max   (enforced in ``retract``)
+
+        Returns
+        -------
+        rho : fem.Function
+            Optimised density field on the full mesh.
+        """
+        rho, design_mask = self.initialize_density()
+        rho_array = rho.x.array[:]
+        parent = self
+        design: np.ndarray = (
+            design_mask
+            if design_mask is not None
+            else np.ones(len(parent.elem_vols), dtype=bool)
+        )
+
+        # all arithmetic inside TopoOptimizer uses these
+        vols_design: np.ndarray = parent.elem_vols[design].copy()  # (n_design,)
+        vol_total: float = float(vols_design.sum()) 
+        
+        # Open XDMF here so accept() can close over it
+        xdmf = io.XDMFFile(MPI.COMM_WORLD, filename, "w")
+        xdmf.write_mesh(parent.msh)
+        rho.x.scatter_forward()
+        
+        class TopoOptimizer(EuclideanOptimizable):
+            def __init__(self):
+                self.rho_func=fem.Function(parent.V0)
+                self._cached_x = None
+                self._energy_vec = None
+
+            def x0(self):
+                return rho_array
+
+            def compute_energy_density(self, x):
+                # Only recompute if x changed
+                if not np.array_equal(x, self._cached_x):
+                    self.rho_func.x.array[:] = x
+                    parent.update_lame_parameters(self.rho_func)
+                    u = parent.compute_displacement(parent.lmbda_eff, parent.mu_eff)
+                    epsilon = strain(u)
+                    sigma = stress_e(parent.mu, parent.lmbda, epsilon)
+                    v = ufl.TestFunction(parent.V0)
+                    form = fem.form(ufl.inner(sigma, epsilon) * v * ufl.dx)
+                    self._energy_vec = fem.assemble_vector(form).array.copy()  # (n_elem,)
+                    self._cached_x = x.copy()
+                return self._energy_vec
+
+            def J(self, x):
+                return float(self.compute_energy_density(x).sum())
+
+            def dJ(self, x):
+                """
+                Compute dJ/drho (return 1D array)
+                :param x:
+                :return:
+                """
+                energy_vec = self.compute_energy_density(x)  # free — already cached
+                dc_all = parent.penalty_factor * x ** parent.penalty_exp * energy_vec
+                dc_fn = fem.Function(parent.V0)
+                dc_fn.x.array[:] = dc_all
+                dc_fn = parent.filter.apply_to_function(dc_fn, design_mask=design)
+                return dc_fn.x.array[design].copy()
+
+            def G(self, x):
+                return [float(np.dot(x, vols_design)) / vol_total - parent.vol_frac]
+
+            def dG(self, x):
+                """
+                Return the 1D array
+                :param x:
+                :return:
+                """
+                return (vols_design / vol_total).reshape(-1)
+
+            def retract(self, x, dx):
+                x_new = x + dx
+                np.clip(x_new, parent.rho_min, parent.rho_max, out=x_new)
+                return x_new
+
+            def accept(self, params, results):
+                x  = results["x"][-1]
+                it = results["it"][-1]
+                # Sync back into the shared fem.Function
+                rho.x.array[design]  = x
+                rho.x.array[~design] = parent.rho_max
+                rho.x.scatter_forward()
+                xdmf.write_function(rho, it)   # it is the timestep
+        try:
+            optimizer = TopoOptimizer()
+            result = nlspace_solve(
+                optimizer, params={
+                "dt":                      0.5,
+                "alphaJ":                  1.0,
+                "alphaC":                  1.0,
+                "maxit":                   max_iteration,
+                "maxtrials":               3,
+                "itnormalisation":         30,
+                "normalize_tol":           -1,
+                "save_only_N_iterations":  1,
+                "save_only_Q_constraints": 5,
+                "qp_solver":               "qpalm",
+                "tol_qp":                  1e-9,
+                "show_progress_qp":        0,
+                "tol_finite_diff":         1e8,   # disable built-in FD check
+            })
+        finally:
+            xdmf.close()
+
+        rho_arr_sol = result['x'][-1]
+        rho.x.array[design]  = rho_arr_sol
+        rho.x.array[~design] = parent.rho_max
+        rho.x.scatter_forward()
         return rho
