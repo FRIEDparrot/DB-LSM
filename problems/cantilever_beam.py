@@ -6,6 +6,7 @@ import ufl
 from cellgen.sdf import reinitialize_level_set
 from cellgen.materials import StructuralSteel
 
+
 def initialize_cantilever_problem(
     L = 0.7,
     H = 0.3,

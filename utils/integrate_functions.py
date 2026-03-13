@@ -1,6 +1,6 @@
 import numpy as np
 import ufl
-from ufl import exp, sqrt, atan, pi, tanh
+from ufl import exp, sqrt, atan, pi
 from dolfinx import fem
 
 def heaviside(x: fem.Function):
