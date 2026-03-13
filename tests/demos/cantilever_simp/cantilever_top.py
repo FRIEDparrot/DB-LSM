@@ -58,7 +58,7 @@ class BeamProblem(SIMPOptimProblem):
         L = ufl.inner(t, v) * self.ds_load
 
         u_sol = fem.Function(self.V)
-        solve_linear_problem(a, L, u_sol, self.bcs,self.msh.comm)
+        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
         return u_sol
 
 def beam_problem():

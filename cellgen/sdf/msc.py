@@ -4,6 +4,10 @@ from .comm3d import sphere
 from ..utils.region import Region
 from typing import Any
 
+"""
+Note: This file will be removed in the future, and the hole-digging functionality will be integrated into the main SDF functions.
+"""
+
 def dig_holes_2d(x, sdf, hole_centers, hole_radii) -> np.ndarray:
     r"""
     Dig holes into a beam SDF. 

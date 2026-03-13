@@ -247,7 +247,7 @@ class SIMPOptimProblem(ABC):
                         't': f'{iter_time:.2f}s'
                     })
 
-                if (it + 1) % 10 == 0:
+                if (it + 1) % 1 == 0:
                     rho.x.scatter_forward()  # Only scatter when writing to file
                     xdmf.write_function(rho, it + 1)
 

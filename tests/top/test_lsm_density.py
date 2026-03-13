@@ -11,9 +11,12 @@ from cellgen.utils import min_mesh_size
 
 from cellgen.problems import initialize_cantilever_problem
 
-def _plot_field(msh, values, name: str, show_edges: bool = True, cmap: str = "viridis"):
+def _plot_field(msh, values, name: str, show_edges: bool = True, cmap: str = "viridis", plot_type="point"):
     grid = pv.UnstructuredGrid(*plot.vtk_mesh(msh))
-    grid.point_data[name] = values
+    if plot_type=="point" :
+        grid.point_data[name] = values
+    else:
+        grid.cell_data[name] = values
     p = pv.Plotter()
     p.add_mesh(
         grid,
@@ -27,13 +30,13 @@ def _plot_field(msh, values, name: str, show_edges: bool = True, cmap: str = "vi
 
 
 def test_lsm_to_density():
-    mat, msh, V_phi, phi0 = initialize_cantilever_problem()
+    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
     vol_frac = 0.3
     h_min = min_mesh_size(msh)
     
     t = time.time()
     V_rho = fem.functionspace(msh, ("DG", 0))
-    rho = level_set_to_density(phi=phi0, V_rho=V_rho ,vol_frac=vol_frac, h=h_min)
+    rho = level_set_to_density(phi=phi0, V_rho=V_rho ,vol_frac=vol_frac, h_min=h_min)
     delta_t = time.time() - t
     print("time cost :", delta_t)
     
@@ -41,43 +44,44 @@ def test_lsm_to_density():
     _plot_field(msh, phi0.x.array[:], "input_levelset", show_edges=True, cmap="coolwarm")
 
     # Plot converted density
-    _plot_field(msh, rho.x.array[:], "rho", show_edges=True, cmap="viridis")
+    _plot_field(msh, rho.x.array[:], "rho", show_edges=True, cmap="viridis", plot_type="element")
+    
+    # # Threshold plot for material/void view
+    # grid = pv.UnstructuredGrid(*plot.vtk_mesh(msh))
+    # grid.point_data["rho"] = rho.x.array[:]
+    # material = grid.threshold(value=vol_frac, scalars="rho")
+    # p_thr = pv.Plotter()
+    # p_thr.add_mesh(material, scalars="rho", cmap="viridis", show_edges=True)
+    # p_thr.add_text(f"rho >= {vol_frac:.2f}", font_size=10)
+    # p_thr.add_axes()
+    # p_thr.show()
 
-    # Threshold plot for material/void view
-    grid = pv.UnstructuredGrid(*plot.vtk_mesh(msh))
-    grid.point_data["rho"] = rho.x.array[:]
-    material = grid.threshold(value=vol_frac, scalars="rho")
-    p_thr = pv.Plotter()
-    p_thr.add_mesh(material, scalars="rho", cmap="viridis", show_edges=True)
-    p_thr.add_text(f"rho >= {vol_frac:.2f}", font_size=10)
-    p_thr.add_axes()
-    p_thr.show()
+    # # Histogram for density distribution
+    # p_hist = pv.Chart2D()
+    # counts, edges = np.histogram(rho.x.array[:], bins=40, range=(0.0, 1.0))
+    # centers = 0.5 * (edges[:-1] + edges[1:])
+    # p_hist.line(centers, counts)
+    # p_hist.x_label = "rho"
+    # p_hist.y_label = "count"
 
-    # Histogram for density distribution
-    p_hist = pv.Chart2D()
-    counts, edges = np.histogram(rho.x.array[:], bins=40, range=(0.0, 1.0))
-    centers = 0.5 * (edges[:-1] + edges[1:])
-    p_hist.line(centers, counts)
-    p_hist.x_label = "rho"
-    p_hist.y_label = "count"
+    # p_hist_view = pv.Plotter()
+    # p_hist_view.add_chart(p_hist)
+    # p_hist_view.show()
 
-    p_hist_view = pv.Plotter()
-    p_hist_view.add_chart(p_hist)
-    p_hist_view.show()
-
-    # Quick numerical sanity checks
-    rho_vals = rho.x.array[:]
-    print(
-        f"rho stats -> min: {rho_vals.min():.4f}, max: {rho_vals.max():.4f}, "
-        f"mean: {rho_vals.mean():.4f}, target vol_frac: {vol_frac:.4f}"
-    )
+    # # Quick numerical sanity checks
+    # rho_vals = rho.x.array[:]
+    # print(
+    #     f"rho stats -> min: {rho_vals.min():.4f}, max: {rho_vals.max():.4f}, "
+    #     f"mean: {rho_vals.mean():.4f}, target vol_frac: {vol_frac:.4f}"
+    # )
 
 def test_density_to_lsm():
     # Create a synthetic density field on the cantilever mesh
-    _, msh, V0, _ = initialize_cantilever_problem()
+    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
     vol_frac = 0.35
     offset = 0.01
 
+    V0 = fem.functionspace(msh, ("DG", 0))
     rho = fem.Function(V0)
     dof_coords = V0.tabulate_dof_coordinates()
     x_max = np.max(dof_coords[:, 0])
@@ -107,4 +111,4 @@ def test_density_to_lsm():
 
 if __name__ == "__main__":
     test_lsm_to_density()
-    test_density_to_lsm()
+    # test_density_to_lsm()
