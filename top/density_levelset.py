@@ -4,6 +4,7 @@ import numpy as np
 
 from nullspace_optimizer import nlspace_solve, EuclideanOptimizable
 from cellgen.top.lsm_density import level_set_to_density, density_to_level_set
+from cellgen.
 from cellgen.sdf import reinitialize_level_set
 from cellgen.utils import min_mesh_size
 
