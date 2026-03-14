@@ -75,7 +75,7 @@ class MBBOptimProblem(SIMPOptimProblem):
     def create_design_domain_mask(self):
         return None # No mask, entire domain is designable 
     
-    def compute_displacement(self, lmbda, mu):
+    def compute_displacement(self, mu, lmbda):
         u = ufl.TrialFunction(V1)
         v = ufl.TestFunction(V1)
         f = fem.Constant(msh, (0.0, -1000.0))

@@ -66,7 +66,7 @@ class Cell2DConnectivityProblem(SIMPOptimProblem):
         x = cell_centers[:, 0]  # x-coordinate of each cell center
         return (x >= -0.5) & (x <= 0.5)
     
-    def compute_displacement(self, lmbda, mu):
+    def compute_displacement(self, mu, lmbda):
         # Define trial and test functions
         u = ufl.TrialFunction(self.V)
         v = ufl.TestFunction(self.V)

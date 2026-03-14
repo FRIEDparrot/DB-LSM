@@ -448,11 +448,9 @@ class LevelSetOptimProblem(ABC):
             
             plotter.update()
         
-    def solve(self):
+    def solve(self) -> fem.Function:
         r"""
         Solve the level set topology optimization problem.
-        
-        This method should be implemented by subclasses to define the optimization loop.
         """
         cfg = self.config
         self._initialize_solver()
@@ -519,6 +517,8 @@ class LevelSetOptimProblem(ABC):
                 break
             self._update_live_plot(phi)
         xdmf.close()
+
+        return phi
     
     def post_processing(self,
                         xdmf,

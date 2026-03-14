@@ -1,8 +1,23 @@
 from dolfinx import fem
 from ufl import tanh
 
-"""
-Filter the level-Set result by binary dilation and erosion
+r"""
+Projection Filter used in TopCut :
+    https://link.springer.com/article/10.1007/s00158-020-02527-1
+    
+This filter the density result by binary dilation and erosion, returns 
+    3 functions: blueprint, eroded, dilated. The blueprint is the original projection result,
+
+This filter is just give a smooth for variable, and also returns the dilation and erosion
+        
+.. math::
+    \hat{s} = \mathcal{H}(\tilde{s}) = \frac{\tanh (\beta \eta ) +  \tanh (\beta (\tilde{s} - \eta))}{\tanh (\beta \eta ) + \tanh (\beta ( 1- \eta ))}    
+
+Often a distance-based filter should be applied on the design variable before this filter.
+    you can do it by just applying `DistanceBasedFilters` before it.
+    
+Drawback : since this must need the data x to be centered at 0.5, this not satisfy our 
+    density-based levelset updating strategy. Since the center should be (vol_frac, vol_frac)
 """
 
 def tanh_projection(
@@ -10,7 +25,8 @@ def tanh_projection(
     eta: float,
     beta: float = 10.0,
 ):
-    r"""Heaviside approximation of a 0-1 function with adjustable threshold
+    r"""Tanh projection is also smooth Heaviside approximation of a 0-1 function with adjustable threshold
+    given in https://link.springer.com/article/10.1007/s00158-020-02527-1
 
     This function provides a smooth transition from 0 to 1 around a specified threshold value.
     Since this only works for x \in [0, 1]. so we can add a projection
@@ -18,8 +34,6 @@ def tanh_projection(
     ...math::
         \hat{s} = \mathcal{H}(\mathcal{F}(s)) = \frac{\tanh (\beta \eta ) +
             \tanh (\beta (\tilde{s} - \eta))}{\tanh (\beta \eta ) + \tanh (\beta ( 1- \eta ))}
-
-    given in https://link.springer.com/article/10.1007/s00158-020-02527-1
 
     :param x: The input function (typically level set phi).
     :param eta: The threshold value (0-1).
@@ -37,12 +51,12 @@ class ProjectionFilter:
         cut=False,
         ):
         """
-        Projection Filter used in TopCut :
-            see https://link.springer.com/article/10.1007/s00158-020-02527-1
 
         :param beta:
-        :param delta:
-        :param eta: middle value used as level set threshold for projection, 0.5 for 0-1 level set.
+        :param delta: threshold to make dilation and erosion, larger delta
+            gives more dilation and erosion
+        :param eta: middle value used as level set threshold for projection,
+            we can use 0.5 for (0, 1) levelset, but we suggest using volume fraction here
         """
         self.delta = delta
         self.beta = beta
@@ -61,13 +75,13 @@ class ProjectionFilter:
         """
         x_nom = (x - x_min) / (x_max - x_min)
 
-        phi_dilated  = tanh_projection(x_nom, self.eta - self.delta, self.beta)
-        phi_eroded   = tanh_projection(x_nom, self.eta + self.delta, self.beta)
-        phi_blueprint = tanh_projection(x_nom, self.eta, self.beta)
+        x_dilated  = tanh_projection(x_nom, self.eta - self.delta, self.beta)
+        x_eroded   = tanh_projection(x_nom, self.eta + self.delta, self.beta)
+        x_blueprint = tanh_projection(x_nom, self.eta, self.beta)
 
         # re-cast to original range
-        phi_blueprint = phi_blueprint * (x_max - x_min) + x_min
-        phi_eroded = phi_eroded * (x_max - x_min) + x_min
-        phi_dilated = phi_dilated * (x_max - x_min) + x_min
-        return phi_blueprint, phi_eroded, phi_dilated
+        x_blueprint = x_blueprint * (x_max - x_min) + x_min
+        x_eroded = x_eroded * (x_max - x_min) + x_min
+        x_dilated = x_dilated * (x_max - x_min) + x_min
+        return x_blueprint, x_eroded, x_dilated
 

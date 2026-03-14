@@ -15,6 +15,7 @@ Including convert a level-set function to a density function.
 def _density_from_phi(
     values: np.ndarray,
     alpha: float,
+    V_f: float,
     beta: float=10,
     rho_min: float=1e-3,
     rho_max: float=1.0,
@@ -30,8 +31,10 @@ def _density_from_phi(
     :param rho_max:
     :return:
     """
+    assert alpha > V_f, "Alpha must be greater than the target volume fraction."
+    gamma =  alpha / V_f - 1.0
     exp_arg = np.clip(-beta * values, -50.0, 50.0)
-    rho = alpha * (1.0 - np.exp(exp_arg)) / (1.0 +  np.exp(exp_arg))
+    rho = alpha * (1.0 - np.exp(exp_arg)) / (1.0 + gamma * np.exp(exp_arg))
     return np.clip(rho, rho_min, rho_max)
 
 
@@ -75,9 +78,10 @@ def level_set_to_density(
     phi_cells = phi_dg0.x.array
 
     upb = rho_max
-    lob = 1e-5
+    lob = vol_frac + 1e-2
     V_phi = np.dot(_density_from_phi(
         phi_cells,
+        V_f=vol_frac,
         alpha=upb,
         beta=beta,
         rho_min=rho_min,
@@ -92,9 +96,11 @@ def level_set_to_density(
 
     # bisection alpha until the volume result difference reduce to tolerance
     alpha = (upb + lob) / 2.0
-    while True:
+    rho_cells = None
+    while upb - lob > tol:
         rho_cells = _density_from_phi(
             phi_cells,
+            V_f=vol_frac,
             alpha=alpha,
             beta=beta,
             rho_min=rho_min,
@@ -110,7 +116,6 @@ def level_set_to_density(
         alpha = (upb + lob) / 2.0
 
     assert rho_cells is not None, "Density mapping failed to converge to the target volume fraction."
-    print("alpha : ", alpha)
     rho.x.array[:] = rho_cells
     rho.x.scatter_forward()
     return rho

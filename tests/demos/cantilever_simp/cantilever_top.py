@@ -43,7 +43,7 @@ class BeamProblem(SIMPOptimProblem):
         rho.x.scatter_forward()
         return rho, None
 
-    def compute_displacement(self, lmbda: fem.Function, mu: fem.Function):
+    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
         # define load and boundary conditions
         traction = np.array([0.0, -100.0])  # downward force
         t = fem.Constant(self.msh, traction)

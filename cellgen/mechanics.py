@@ -7,7 +7,10 @@ import ufl
 from dolfinx import fem
 
 # =============== BASIC  FUNCTIONS ===================== 
-# basic mechanics functions for linear elasticity 
+# basic mechanics functions for linear elasticity
+# NOTE: here we use `mu` as first parameter and `lmbda` as second parameter,
+#      This is through the whole project
+#
 # ============================================================
 
 def _lame_params(E:float, nu:float):
