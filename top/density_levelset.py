@@ -1,8 +1,12 @@
 import ufl
 from dolfinx import fem, mesh
 import numpy as np
+from abc import ABC, abstractmethod
 
 from nullspace_optimizer import nlspace_solve, EuclideanOptimizable
+
+from cellgen import MaterialProperty
+from cellgen.mechanics import stress_e, strain
 from cellgen.top.lsm_density import level_set_to_density, density_to_level_set
 from cellgen.filters import ProjectionFilter, DistanceBasedFilter
 from cellgen.optim import optimization_criteria
@@ -16,6 +20,25 @@ Topology optimization using Level-set method with density-based updating
 We use the research though similar to the topCut implement
     see https://doi.org/10.1007/s00158-020-02527-1 
 """
+
+def effective_lame_params(
+        E: float, nu: float, rho: fem.Function, penalty: float = 3.5,
+        rho_min: float = 1e-3, rho_max: float = 1.0):
+    """
+    Compute Lamé parameters.
+
+    Used for SIMP interpolation of material properties.
+    """
+    rho_arr = rho.x.array
+    E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** penalty)
+    mu = E_eff / (2 * (1 + nu))
+    lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
+
+    lmbda_func = fem.Function(rho.function_space)
+    mu_func = fem.Function(rho.function_space)
+    lmbda_func.x.array[:] = lmbda
+    mu_func.x.array[:] = mu
+    return lmbda_func, mu_func
 
 def normalize_levelset(
     phi,
@@ -38,8 +61,13 @@ def normalize_levelset(
     phi_reinit.x.scatter_forward()
     return phi_reinit
 
-class DensityLevelSetOptimProblem:
-    def __init__(self, msh, V_phi, phi0, vol_frac=0.4, penalty=3.0):
+class DensityLevelSetOptimProblem(ABC):
+    def __init__(self,
+                 mat: MaterialProperty,
+                 msh: mesh.Mesh,
+                 V_phi: fem.FunctionSpace,
+                 phi0: fem.Function,
+                 vol_frac=0.4, penalty=3.0):
         """
         Level set optimization with density-based strategy.
 
@@ -50,20 +78,93 @@ class DensityLevelSetOptimProblem:
         """
         rho_min = 1e-3
         rho_max = 1.0
+        self.rho_min = rho_min
+        self.rho_max = rho_max
+
+        self.mat = mat
         self.msh = msh
         self.vol_frac = vol_frac
         self.h_min = min_mesh_size(msh)
-        self.phi = normalize_levelset(phi0, h_min=self.h_min, factor=5.0)
+        self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=5.0)
+        # V0 : function space for density, DG0 space
         self.V0 = fem.FunctionSpace(msh, ("DG", 0))
-        self.rho = level_set_to_density(
-            self.phi, V_rho=self.V0, rho_min=rho_min, rho_max=rho_max, vol_frac=vol_frac
-        )
+        # V1 : function space for level-set function, typically CG1 space
+        self.V1 = V_phi
         self.penalty = penalty
+        self.density_filter = DistanceBasedFilter(
+            msh=msh, rmin=2.0 * self.h_min, p=1.0,
+            filter_type="element",
+        )
+        self.proj_filter = ProjectionFilter(
+            beta=10.0,
+            delta=0.05,
+            eta=vol_frac
+        )
 
-    def update_density(self):
+    @abstractmethod
+    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
+        """
+        Compute the displacement field based on the current density field
+        :return:
+        """
+        raise NotImplementedError("compute_displacement method must be implemented by subclass")
+
+    def solve(self):
+        """
+        Solve the topology optimization problem
+
+        :return:
+        """
+        pass
+
+    def global_sensitivity(
+        self,
+        phi: fem.Function,
+    ):
+        """
+        Global sensitivity analysis on whole phi domain,
+            making faster iteration and better hole generation.
+
+        :param phi:
+        :return:
+        """
+        rho = level_set_to_density(
+            phi, V_rho=self.V0,
+            vol_frac=self.vol_frac,
+            rho_min=self.rho_min
+        )
+        rho_filtered = self.density_filter.apply_to_function(rho)
+        rho_b, rho_e, rho_d = self.proj_filter.apply(
+            rho_filtered,
+            x_min=self.rho_min,
+            x_max=self.rho_max,
+        )
+        # compute the displacement
+        mu, lmbda = effective_lame_params(
+            E=self.mat.E, nu=self.mat.nu,
+            rho=rho_b, penalty=self.penalty,
+            rho_min=self.rho_min,
+            rho_max=self.rho_max,
+        )
+        u = self.compute_displacement(mu, lmbda)
+        eps_u = strain(u)
+        sgm_u = stress_e(mu, lmbda, eps_u)
+        J_i = fem.assemble_vector(fem.form(
+            1.0 * ufl.inner(sgm_u, eps_u) * ufl.dx
+        ))  # Energy density
+
+        dcdrho = - self.penalty * (1.0 - self.rho_min) *
+            (rho_b.x.array[:] ** (self.penalty - 1.0)) * J_i / self.mat.E
+
+    def update_by_density(
+        self,
+        phi: fem.Function,
+    ):
         """
         Update the level-set function based on the  density field
         :return:
         """
 
+
+        u = self.compute_displacement(mu, lmbda)
 

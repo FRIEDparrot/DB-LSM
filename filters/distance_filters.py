@@ -2,7 +2,7 @@ from scipy.sparse import csr_matrix
 import numpy as np
 from dolfinx import fem
 from scipy.special import comb
-from typing import Any
+from typing import Any, Literal
 from cellgen.utils import (
     element_volumes,
     element_centroids,
@@ -37,6 +37,8 @@ This apply on two types of data :
         }
 """
 
+FilterType = Literal["element", "node"]
+
 class DistanceBasedFilter:
     r"""
     Element-based sensitivity filter
@@ -49,7 +51,7 @@ class DistanceBasedFilter:
         msh,
         rmin: float,
         p: float = 0.7,
-        filter_type: str = "element",
+        filter_type: FilterType = "element",
     ):
         r"""
         Parameters
@@ -57,7 +59,8 @@ class DistanceBasedFilter:
         msh : dolfinx.mesh.Mesh
             Computational mesh.
         rmin : float
-            Physical filter radius (in mesh units).
+            Physical filter radius
+            Since this is not normalized in mesh, be sure to multiply h_min if you use factor
         p : float
             Tapering power for the weight function.
 
@@ -184,13 +187,13 @@ class DistanceBasedFilter:
     # Core apply
     # ------------------------------------------------------------------
 
-    def apply(self, sensitivity: np.ndarray) -> np.ndarray:
+    def apply(self, x: np.ndarray) -> np.ndarray:
         """
         Apply the filter weight matrix to a raw sensitivity array.
 
         Parameters
         ----------
-        sensitivity : np.ndarray
+        x : np.ndarray
             Element-wise (DG0) or node-wise (CG1) sensitivity values.
 
         Returns
@@ -198,7 +201,7 @@ class DistanceBasedFilter:
         np.ndarray
             Filtered sensitivity values, same shape as input.
         """
-        return self.H.dot(sensitivity)
+        return self.H.dot(x)
 
     # ------------------------------------------------------------------
     # High-level apply on fem.Function
@@ -206,7 +209,7 @@ class DistanceBasedFilter:
 
     def apply_to_function(
         self,
-        beta: fem.Function,
+        x: fem.Function,
         design_mask: np.ndarray = None,
     ) -> fem.Function:
         """
@@ -217,7 +220,7 @@ class DistanceBasedFilter:
 
         Parameters
         ----------
-        beta : fem.Function
+        x : fem.Function
             Sensitivity field to filter.
         design_mask : np.ndarray or None
             Boolean array; non-design DOFs are zeroed out after filtering.
@@ -228,9 +231,9 @@ class DistanceBasedFilter:
             Filtered sensitivity.
         """
         if self._filter_type == "element":
-            return self._apply_element(beta, design_mask)
+            return self._apply_element(x, design_mask)
         else:
-            return self._apply_node(beta, design_mask)
+            return self._apply_node(x, design_mask)
 
     def _apply_element(
         self,

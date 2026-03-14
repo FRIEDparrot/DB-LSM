@@ -16,27 +16,6 @@ from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
 from cellgen.filters import DistanceBasedFilter
 
-
-
-def effective_lame_params(
-    E: float, nu: float, rho: fem.Function, penalty: float=3.5,
-    rho_min: float=1e-3, rho_max: float=1.0):
-    """
-    Compute Lamé parameters.
-    
-    Used for SIMP interpolation of material properties.
-    """
-    rho_arr = rho.x.array
-    E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** penalty)
-    mu = E_eff / (2 * (1 + nu))
-    lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
-    
-    lmbda_func = fem.Function(rho.function_space)
-    mu_func = fem.Function(rho.function_space)
-    lmbda_func.x.array[:] = lmbda
-    mu_func.x.array[:] = mu
-    return lmbda_func, mu_func
-
 def mnd(rho, rho_min=1e-3, rho_max=1.0):
     # MND (Mean Non-discreteness) - measures deviation from 0/1
     rho_norm = (rho.x.array - rho_min) / (rho_max - rho_min)
@@ -101,7 +80,7 @@ class SIMPOptimProblem(ABC):
         self.backend = backend
         
     @abstractmethod
-    def compute_displacement(self, lmbda: Any, mu: Any):
+    def compute_displacement(self, mu: Any, lmbda: Any):
         """
         Placeholder for displacement computation method.
         
@@ -140,7 +119,6 @@ class SIMPOptimProblem(ABC):
         form = fem.form(energy_density * v * ufl.dx)
         energy_per_element = fem.assemble_vector(form) 
         # REMOVED: scatter_reverse() - not needed since we use array directly
-
         # Compute sensitivity dc/drho using pre-computed constants
         dc_drho = fem.Function(self.V0)
         dc_drho.x.array[:] = self.penalty_factor * rho_array ** self.penalty_exp * energy_per_element.array
@@ -177,7 +155,7 @@ class SIMPOptimProblem(ABC):
         if self.backend != "oc":
             raise ValueError(f"Unknown optimization backend: {self.backend}, use 'oc' or 'mma'.")
         # Apply filter with design mask
-        u = self.compute_displacement(self.lmbda_eff, self.mu_eff)
+        u = self.compute_displacement(self.mu_eff, self.lmbda_eff)
         dc_drho = self.compute_sensitivity(rho, u)
         dc_drho = self.filter.apply_to_function(dc_drho, design_mask=design)
         rho_new, _ = optimization_criteria(
@@ -303,7 +281,7 @@ class SIMPOptimProblem(ABC):
                 if not np.array_equal(x, self._cached_x):
                     self.rho_func.x.array[:] = x
                     parent.update_lame_parameters(self.rho_func)
-                    u = parent.compute_displacement(parent.lmbda_eff, parent.mu_eff)
+                    u = parent.compute_displacement(parent.mu_eff, parent.lmbda_eff)
                     epsilon = strain(u)
                     sigma = stress_e(parent.mu, parent.lmbda, epsilon)
                     v = ufl.TestFunction(parent.V0)
