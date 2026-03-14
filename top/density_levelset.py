@@ -5,6 +5,7 @@ import numpy as np
 from nullspace_optimizer import nlspace_solve, EuclideanOptimizable
 from cellgen.top.lsm_density import level_set_to_density, density_to_level_set
 from cellgen.filters import ProjectionFilter, DistanceBasedFilter
+from cellgen.optim import optimization_criteria
 from cellgen.sdf import reinitialize_level_set
 from cellgen.utils import min_mesh_size
 
@@ -15,6 +16,7 @@ Topology optimization using Level-set method with density-based updating
 We use the research though similar to the topCut implement
     see https://doi.org/10.1007/s00158-020-02527-1 
 """
+
 def normalize_levelset(
     phi,
     h_min:float,
