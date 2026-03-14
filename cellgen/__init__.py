@@ -29,7 +29,7 @@ from .sdf import (
 
 from .filters import (
     HelmholtzFilter,
-    ElementSensitivityFilter,
+    DistanceBasedFilter,
     ProjectionFilter,
 )
 from .utils.integrate_functions import (

@@ -10,13 +10,15 @@ from cellgen.utils import (
     is_dg0_space
 )
 
+r"""
+The Distance Based Filter for unstructured meshes.
+    can be applied both as Density filter and Sensitivity filter. 
 
-class ElementSensitivityFilter:
-    r"""
-    Element-based sensitivity filter for unstructured meshes.
+This apply on two types of data : 
 
-    Weighted averaging based on element centroid distances and volumes:
-
+1. Element-based filter (``type="element"``) 
+    This uses element centroid distances and volumes to compute a weighted average of DG0 sensitivities:
+    work on DG0 space
     .. math::
         e_{i} = \frac{
             \sum_{j \in \mathcal{N}_{i}} \left(\frac{r - d_{ij}}{r}\right)^{p} V_{j} s_{j}
@@ -24,15 +26,22 @@ class ElementSensitivityFilter:
             \sum_{j \in \mathcal{N}_{i}} \left(\frac{r - d_{ij}}{r}\right)^{p} V_{j}
         }
 
-    Node-based filter (``type="node"``) uses the same distance weighting
-    but without the volume term, operating on CG1 nodal values:
-
+2. Node-based filter (``type="node"``) 
+    uses the same distance weighting, operating on CG1 nodal values:
+    work on CG1 space
     .. math::
         e_{i} = \frac{
             \sum_{j \in \mathcal{N}_{i}} \left(\frac{r - d_{ij}}{r}\right)^{p} s_{j}
         }{
             \sum_{j \in \mathcal{N}_{i}} \left(\frac{r - d_{ij}}{r}\right)^{p}
         }
+"""
+
+class DistanceBasedFilter:
+    r"""
+    Element-based sensitivity filter
+
+    Weighted averaging based on element centroid distances and volumes:
     """
 
     def __init__(

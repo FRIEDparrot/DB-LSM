@@ -5,7 +5,7 @@ from dolfinx import mesh, fem
 from scipy.special import comb
 import sys
 
-from cellgen.filters.elem_sens_filters import ElementSensitivityFilter, BinomialSensitivityFilter
+from cellgen.filters.elem_sens_filters import DistanceBasedFilter, BinomialSensitivityFilter
 
 def _manual_binomial(sensitivities: np.ndarray, nelx: int, nely: int, order: int) -> np.ndarray:
     kernel_1d = np.array([comb(2 * order, i, exact=True) for i in range(2 * order + 1)], dtype=float)
@@ -33,7 +33,7 @@ def test_element_sensitivity_filter_weights_and_application():
     radius = 0.5
     sensitivity = np.array([1.0, 2.0, 4.0])
 
-    filt = ElementSensitivityFilter(domain, rmin=radius)
+    filt = DistanceBasedFilter(domain, rmin=radius)
     filtered = filt.apply(sensitivity)
 
     centroids = np.linspace(1.0 / 6.0, 5.0 / 6.0, 3)
@@ -71,7 +71,7 @@ def test_element_filter_apply_to_function_returns_projected_function():
     beta_expr = fem.Function(V)
     beta_expr.interpolate(lambda x: 1.0 + x[0])
 
-    filt = ElementSensitivityFilter(domain, rmin=0.5)
+    filt = DistanceBasedFilter(domain, rmin=0.5)
     filtered = filt.apply_to_function(beta_expr)
 
     assert isinstance(filtered, fem.Function)

@@ -14,7 +14,7 @@ from cellgen.optim import optimization_criteria
 from cellgen.utils import element_volumes
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
-from cellgen.filters.elem_sens_filters import ElementSensitivityFilter
+from cellgen.filters import DistanceBasedFilter
 
 
 
@@ -87,7 +87,7 @@ class SIMPOptimProblem(ABC):
         self.rho_min = 1e-3
         self.rho_max = 1.0
         self.lmbda, self.mu = mat.lmbda, mat.mu
-        self.filter = ElementSensitivityFilter(msh, rmin=filter_radius, p=1.0) 
+        self.filter = DistanceBasedFilter(msh, rmin=filter_radius, p=1.0)
         
         self.lmbda_eff = fem.Function(V0)
         self.mu_eff = fem.Function(V0)
