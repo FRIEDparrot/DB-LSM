@@ -22,7 +22,7 @@ from cellgen.mechanics import (
 )
 from cellgen.sdf import reinitialize_level_set
 from cellgen.filters import (
-    ElementSensitivityFilter,
+    DistanceBasedFilter,
     HelmholtzFilter,
     AllenCahnFilter
 )
@@ -210,7 +210,7 @@ class LevelSetOptimProblem(ABC):
             self.helmholtz_filter = None
 
         if config.apply_sensitivity_filter:
-            self.sensitivity_filter = ElementSensitivityFilter(
+            self.sensitivity_filter = DistanceBasedFilter(
                 msh=self.msh,
                 rmin=config.sensitivity_filter_radius * self.h_min,
                 p=config.sensitivity_filter_p,
