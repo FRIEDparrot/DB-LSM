@@ -5,7 +5,7 @@ from dolfinx import mesh, fem
 from scipy.special import comb
 import sys
 
-from cellgen.filters.elem_sens_filters import DistanceBasedFilter, BinomialSensitivityFilter
+from cellgen.filters.distance_filters import DistanceBasedFilter, BinomialSensitivityFilter
 
 def _manual_binomial(sensitivities: np.ndarray, nelx: int, nely: int, order: int) -> np.ndarray:
     kernel_1d = np.array([comb(2 * order, i, exact=True) for i in range(2 * order + 1)], dtype=float)
