@@ -12,7 +12,7 @@ from cellgen.top.lsm_density import level_set_to_density, density_to_level_set
 from cellgen.filters import DistanceBasedFilter, ThresholdProjectionFilter
 from cellgen.optim import optimization_criteria
 from cellgen.sdf import reinitialize_level_set
-from cellgen.utils import min_mesh_size
+from cellgen.utils import min_mesh_size, element_volumes
 
 """
 Topology optimization using Level-set method with density-based updating 
@@ -70,7 +70,8 @@ class DensityLevelSetOptimProblem(ABC):
                  msh: mesh.Mesh,
                  V_phi: fem.FunctionSpace,
                  phi0: fem.Function,
-                 vol_frac=0.4, penalty=3.0):
+                 vol_frac=0.4, penalty=3.0,
+                 backend: DENSITY_LSM_BACKEND_TYPE="oc"):
         """
         Level set optimization with density-based strategy.
 
@@ -103,6 +104,8 @@ class DensityLevelSetOptimProblem(ABC):
             delta=0.05,
             eta=vol_frac
         )
+        self.elem_vols = element_volumes(msh=self.msh)
+        self.backend = backend
 
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
@@ -130,12 +133,16 @@ class DensityLevelSetOptimProblem(ABC):
 
         :param phi:
         :return:
+            1. rho_b, rho_e, rho_d : filtered density
+            2. dJ_drho : sensitivity of the objective function with respect to the density
+                (used for density-based updating strategy)
+            3. drho_dphi : sensitivity of the density with respect to the level-set function
         """
         rho, drho_dphi = level_set_to_density(
             phi, V_rho=self.V0,
             vol_frac=self.vol_frac,
             rho_min=self.rho_min,
-            rho_max=self.rho_max
+            rho_max=self.rho_max,
         )
         rho_filtered = self.density_filter.apply(rho.x.array)
         rho_b, rho_e, rho_d = self.proj_filter.apply(
@@ -143,10 +150,11 @@ class DensityLevelSetOptimProblem(ABC):
             x_min=self.rho_min,
             x_max=self.rho_max,
         )
-        # compute the displacement
+        # Compute the displacement in eroded space,
+        #   the boundary condition is defined outside
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
-            rho=rho_b, penalty=self.penalty,
+            rho=rho_e, penalty=self.penalty,
             rho_min=self.rho_min,
             rho_max=self.rho_max,
         )
@@ -155,41 +163,39 @@ class DensityLevelSetOptimProblem(ABC):
         sgm_u = stress_e(mu, lmbda, eps_u)
         J_i = fem.assemble_vector(fem.form(
             1.0 * ufl.inner(sgm_u, eps_u) * ufl.dx
-        ))  # Energy density
-
+        ))  # Energy density at each element
         dJ_drho = - self.penalty * (1.0 - self.rho_min) * \
-            (rho_b.x.array[:] ** (self.penalty - 1.0)) * J_i / self.mat.E
-        return , dc_dphi
+            (rho_e.x.array[:] ** (self.penalty - 1.0)) * J_i / self.mat.E
+        return rho_b, rho_e, rho_d, dJ_drho, drho_dphi
 
     def update_by_density(
         self,
         phi: fem.Function,
-        backend: DENSITY_LSM_BACKEND_TYPE,
     ):
         """
         Update the level-set function based on the  density field
 
         :return:
         """
-        if backend == "oc":
+        if self.backend == "oc":
             # use optimality criteria method to update the level-set function
-            rho, _ = level_set_to_density(
-                phi, V_rho=self.V0,
+            rho_b, _, _, dJ_drho, drho_dphi = self.element_sensitivity(phi)
+            rho_new, _ = optimization_criteria(
+                rho=rho_b,
+                dc_drho=dJ_drho,
+                elem_vols=self.elem_vols,
                 vol_frac=self.vol_frac,
                 rho_min=self.rho_min,
-                rho_max=self.rho_max
-            )
-            rho_filtered = self.density_filter.apply(rho.x.array)
-            rho_b, _, _ = self.proj_filter.apply(
-                rho_filtered,
-                x_min=self.rho_min,
-                x_max=self.rho_max,
+                rho_max=self.rho_max,
+                method="asymptotic"
             )
             phi_new = density_to_level_set(
-                rho_b, V_phi=self.V1,
+                rho_new, V_phi=self.V1,
                 vol_frac=self.vol_frac,
-                rho_min=self.rho_min,
-                rho_max=self.rho_max
+                offset=1e-3,
             )
-            return phi_new
+            return
+        else:
+            raise NotImplementedError
+
 
