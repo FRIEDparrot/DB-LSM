@@ -1,21 +1,13 @@
 import numpy as np 
 from dolfinx import fem
+from typing import Literal
 
+OC_Method = Literal["asymptotic", "bisection"]
 
-def optimization_criteria(
-    rho: fem.Function,
-    elem_vols: np.ndarray,
-    dc_drho: fem.Function,
-    vol_frac: float,
-    design_mask: np.ndarray = None,  # ADD: design mask
-    zeta: float=0.2,
-    precision: float=0.001,
-    lmbda_range: tuple=(1e-15, 1e6),
-    lmbda_precision: float=1e-15,
-    rho_min: float=1e-3,
-    rho_max: float=1.0,
-    method: str = "asymptotic"
-) -> tuple[fem.Function, float]:
+def optimization_criteria(rho: fem.Function, dc_drho: fem.Function, elem_vols: np.ndarray, vol_frac: float,
+                          design_mask: np.ndarray = None, zeta: float = 0.2, precision: float = 0.001,
+                          lmbda_range: tuple = (1e-15, 1e6), lmbda_precision: float = 1e-15, rho_min: float = 1e-3,
+                          rho_max: float = 1.0, method: OC_Method = "asymptotic") -> tuple[fem.Function, float]:
     """
     Vectorized OC update with design domain support.
     
@@ -32,17 +24,17 @@ def optimization_criteria(
         lmbda_precision (float): Tolerance for Lagrange multiplier bisection.
         rho_min (float): Minimum density.
         rho_max (float): Maximum density.
+        method (str): Method for Lagrange multiplier update ("bisection" or "asymptotic").
     
     Returns:
         fem.Function: Updated density function after OC update.
         float: Final Lagrange multiplier value used for update.
     """
-    V = rho.function_space
     # If no mask provided, optimize everything
     if design_mask is None:
-        design_mask = np.ones(len(rho_array), dtype=bool)
-        
+        design_mask = np.ones(len(rho.x.array), dtype=bool)
     rho_array = rho.x.array[design_mask]
+
     dc_array = dc_drho.x.array[design_mask]
     vols = elem_vols[design_mask]
     
@@ -51,32 +43,32 @@ def optimization_criteria(
     if method == "bisection":
         lb, ub = lmbda_range
         Lmbda = 0.5 * (lb + ub)
-        iter = 0
-        while ub - lb > lmbda_precision and iter < 60:
+        it = 0
+        while ub - lb > lmbda_precision and it < 60:
             Lmbda = 0.5 * (ub + lb)
             B_k = np.maximum(-dc_array / Lmbda, 1e-20)
             lower = np.maximum(rho_min, rho_array * (1 - zeta))
             upper = np.minimum(rho_max, rho_array * (1 + zeta))
             
             # Apply OC update only to design region
-            rho_new_arr = np.ones_like(rho_array) * rho_max # Start with max density 
             rho_new_arr = np.clip(
                 rho_array * np.sqrt(B_k),
                 lower,
                 upper,
             )
-            vfrac = np.sum(rho_new_arr * vols) / design_volume_tot
-            if np.abs(vfrac - vol_frac) <= precision:
+            v_frac = np.sum(rho_new_arr * vols) / design_volume_tot
+            if np.abs(v_frac - vol_frac) <= precision:
                 break
-            iter += 1
-            if vfrac > vol_frac:
+            it += 1
+            if v_frac > vol_frac:
                 lb = Lmbda
             else:
                 ub = Lmbda
+
     elif method == "asymptotic":
-        Lmbda = - np.sum(dc_array * vols) / (vol_frac * design_volume_tot) ** 2
-        iter = 0 
-        while iter < 60:
+        Lmbda = -np.sum(dc_array * vols) / (vol_frac * design_volume_tot) ** 2
+        it = 0
+        while it < 60:
             B_k = np.maximum(-dc_array / Lmbda, 1e-10)
             
             rho_ast = rho_array * np.sqrt(B_k) 
@@ -85,12 +77,12 @@ def optimization_criteria(
                 np.maximum(rho_min, rho_array * (1 - zeta)),
                 np.minimum(rho_max, rho_array * (1 + zeta)),
             )
-            vfrac = np.sum(rho_new * vols) / design_volume_tot 
-            if np.abs(vfrac - vol_frac) <= precision: 
+            v_frac = np.sum(rho_new * vols) / design_volume_tot
+            if np.abs(v_frac - vol_frac) <= precision:
                 break
             else :
-                Lmbda = Lmbda * (vfrac / vol_frac) ** 2 
-            iter = iter + 1
+                Lmbda = Lmbda * (v_frac / vol_frac) ** 2
+            it = it + 1
     else:
         raise ValueError("Invalid method for Lagrange multiplier update. Choose 'bisection' or 'asymptotic'.")     
     # Optimized: avoid redundant array creation and computation
