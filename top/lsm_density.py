@@ -1,7 +1,10 @@
 import warnings
 
 import numpy as np
+import ufl
 from dolfinx import fem
+from dolfinx.fem.petsc import LinearProblem
+
 from cellgen.utils import element_volumes
 
 """
@@ -198,9 +201,14 @@ def density_to_level_set(
     phi_dg0.x.array[:] = phi_cells
     phi_dg0.x.scatter_forward()
 
-    # this often gives in the cg1 space
-    phi = fem.Function(V_phi)
-    phi.interpolate(phi_dg0)
+    # Instead of using interpolation,
+    # We can use L2 projection for better accuracy for casting to a higher order function space
+    u = ufl.TrialFunction(V_phi)
+    v = ufl.TestFunction(V_phi)
+    a = ufl.inner(u, v) * ufl.dx
+    L = ufl.inner(phi_dg0, v) * ufl.dx
+    problem = LinearProblem(a, L, petsc_options_prefix="density_to_level_set_")
+    phi = problem.solve()
     phi.x.scatter_forward()
     return phi
 
