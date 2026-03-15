@@ -1,10 +1,9 @@
 import warnings
 
 import numpy as np
-from dolfinx import fem, io, mesh
-from cellgen.utils import heaviside_smooth_array, element_volumes
-from cellgen.sdf import reinitialize_level_set
-import ufl
+from dolfinx import fem
+from cellgen.optim import optimization_criteria
+from cellgen.utils import element_volumes
 
 """
 interface of LSM to the Density-based method 
@@ -12,7 +11,7 @@ interface of LSM to the Density-based method
 Including convert a level-set function to a density function.
 """
 
-def _density_from_phi(
+def _rho_from_phi(
     values: np.ndarray,
     alpha: float,
     V_f: float,
@@ -37,6 +36,26 @@ def _density_from_phi(
     rho = alpha * (1.0 - np.exp(exp_arg)) / (1.0 + gamma * np.exp(exp_arg))
     return np.clip(rho, rho_min, rho_max)
 
+def _phi_from_rho(
+    rho: np.ndarray,
+    alpha: float,
+    V_f: float,
+    beta: float=10,
+) -> np.ndarray:
+    """
+    Map the density value to level-set value.
+    Level set should in  range (-1, 1)
+
+    :param rho:
+    :param alpha: scale parameter, maximum 1 to map level-set field to density
+    :param beta: sharpness parameter, use 25 as default value (can increase beta during optimization)
+    :return: phi
+    """
+    assert alpha > V_f, "Alpha must be greater than the target volume fraction."
+    gamma = alpha / V_f - 1.0
+    exp_arg = 1 / (alpha * gamma) * (alpha - rho)  * 1.0
+    phi = - 1.0 / beta * np.log(exp_arg - 1.0)
+    return np.clip(phi, -1.0, 1.0)
 
 def level_set_to_density(
     phi: fem.Function,
@@ -46,18 +65,20 @@ def level_set_to_density(
     rho_max: float=1.0,
     beta=10,
     tol: float=1e-5,
-):
+    clip: float=0.05,
+) -> tuple[fem.Function, fem.Function]:
     """
     Convert level-set function to density function space
 
     :param phi: level-set function, range (-1, 1)
     :param V_rho: space for the density function, typically a DG0
-    :param h_min: minimum mesh size, used for normalizing the level-set function
     :param vol_frac: target volume fraction for the design
     :param rho_min:
     :param rho_max:
     :param beta: sharpness parameter for the density mapping
     :param tol: tolerance for the bisection method to find the beta parameter
+    :param clip: clip the rho value to calculate drho/dphi to prevent gradient vanish
+        when the level-set value is far from the boundary
     :return:
     """
     assert 0 <= vol_frac <= 1, "Volume fraction must be between 0 and 1."
@@ -79,7 +100,7 @@ def level_set_to_density(
 
     upb = rho_max
     lob = vol_frac + 1e-2
-    V_phi = np.dot(_density_from_phi(
+    V_phi = np.dot(_rho_from_phi(
         phi_cells,
         V_f=vol_frac,
         alpha=upb,
@@ -89,16 +110,18 @@ def level_set_to_density(
         vols
     )
     rho = fem.Function(V_rho)
+    drho_dphi = fem.Function(V_rho)
     if V_phi <= vol_frac * total_volume:
         # density function is 1
         rho.x.array[:] = rho_max
-        return rho
+        drho_dphi.x.array[:] = 0.0
+        return rho, drho_dphi
 
     # bisection alpha until the volume result difference reduce to tolerance
     alpha = (upb + lob) / 2.0
     rho_cells = None
     while upb - lob > tol:
-        rho_cells = _density_from_phi(
+        rho_cells = _rho_from_phi(
             phi_cells,
             V_f=vol_frac,
             alpha=alpha,
@@ -118,7 +141,16 @@ def level_set_to_density(
     assert rho_cells is not None, "Density mapping failed to converge to the target volume fraction."
     rho.x.array[:] = rho_cells
     rho.x.scatter_forward()
-    return rho
+
+    # also compute the derivative of density with respect to level-set for sensitivity analysis
+    gamma = alpha / vol_frac - 1.0
+    phi_min = _phi_from_rho(clip)
+    phi_max = _phi_from_rho(alpha - clip)
+    phi_clip = np.clip(phi_cells, phi_min, phi_max)  # clip to prevent gradient vanish
+    drho_dphi_cells = alpha * beta * gamma * np.exp(-beta * phi_clip) / (1.0 + gamma * np.exp(-beta * phi_clip)) ** 2
+    drho_dphi.x.array[:] = drho_dphi_cells
+    drho_dphi.x.scatter_forward()
+    return rho, drho_dphi
 
 def density_to_level_set(
     rho: fem.Function,

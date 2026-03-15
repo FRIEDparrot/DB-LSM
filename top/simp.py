@@ -158,15 +158,8 @@ class SIMPOptimProblem(ABC):
         u = self.compute_displacement(self.mu_eff, self.lmbda_eff)
         dc_drho = self.compute_sensitivity(rho, u)
         dc_drho = self.filter.apply_to_function(dc_drho, design_mask=design)
-        rho_new, _ = optimization_criteria(
-            rho, self.elem_vols, dc_drho,
-            vol_frac=self.vol_frac,
-            design_mask=design,  # <- CRITICAL: pass the mask
-            zeta=zeta,
-            rho_min=self.rho_min,
-            rho_max=self.rho_max,
-            method="asymptotic"
-        )
+        rho_new, _ = optimization_criteria(rho, dc_drho, self.elem_vols, vol_frac=self.vol_frac, design_mask=design,
+                                           zeta=zeta, rho_min=self.rho_min, rho_max=self.rho_max, method="asymptotic")
         return rho_new
         
     def solve(self, max_iteration=100, filename="simp_result.xdmf") -> fem.Function:

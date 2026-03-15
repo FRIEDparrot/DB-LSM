@@ -2,6 +2,7 @@ import ufl
 from dolfinx import fem, mesh
 import numpy as np
 from abc import ABC, abstractmethod
+from typing import Literal
 
 from nullspace_optimizer import nlspace_solve, EuclideanOptimizable
 
@@ -20,6 +21,8 @@ Topology optimization using Level-set method with density-based updating
 We use the research though similar to the topCut implement
     see https://doi.org/10.1007/s00158-020-02527-1 
 """
+
+DENSITY_LSM_BACKEND_TYPE = Literal["oc", "nlspace"]
 
 def effective_lame_params(
         E: float, nu: float, rho: fem.Function, penalty: float = 3.5,
@@ -117,7 +120,7 @@ class DensityLevelSetOptimProblem(ABC):
         """
         pass
 
-    def global_sensitivity(
+    def element_sensitivity(
         self,
         phi: fem.Function,
     ):
@@ -128,12 +131,13 @@ class DensityLevelSetOptimProblem(ABC):
         :param phi:
         :return:
         """
-        rho = level_set_to_density(
+        rho, drho_dphi = level_set_to_density(
             phi, V_rho=self.V0,
             vol_frac=self.vol_frac,
-            rho_min=self.rho_min
+            rho_min=self.rho_min,
+            rho_max=self.rho_max
         )
-        rho_filtered = self.density_filter.apply_to_function(rho)
+        rho_filtered = self.density_filter.apply(rho.x.array)
         rho_b, rho_e, rho_d = self.proj_filter.apply(
             rho_filtered,
             x_min=self.rho_min,
@@ -153,20 +157,39 @@ class DensityLevelSetOptimProblem(ABC):
             1.0 * ufl.inner(sgm_u, eps_u) * ufl.dx
         ))  # Energy density
 
-        dcdrho = - self.penalty * (1.0 - self.rho_min) * \
+        dJ_drho = - self.penalty * (1.0 - self.rho_min) * \
             (rho_b.x.array[:] ** (self.penalty - 1.0)) * J_i / self.mat.E
-
-
+        return , dc_dphi
 
     def update_by_density(
         self,
         phi: fem.Function,
+        backend: DENSITY_LSM_BACKEND_TYPE,
     ):
         """
         Update the level-set function based on the  density field
+
         :return:
         """
-
-
-        u = self.compute_displacement(mu, lmbda)
+        if backend == "oc":
+            # use optimality criteria method to update the level-set function
+            rho, _ = level_set_to_density(
+                phi, V_rho=self.V0,
+                vol_frac=self.vol_frac,
+                rho_min=self.rho_min,
+                rho_max=self.rho_max
+            )
+            rho_filtered = self.density_filter.apply(rho.x.array)
+            rho_b, _, _ = self.proj_filter.apply(
+                rho_filtered,
+                x_min=self.rho_min,
+                x_max=self.rho_max,
+            )
+            phi_new = density_to_level_set(
+                rho_b, V_phi=self.V1,
+                vol_frac=self.vol_frac,
+                rho_min=self.rho_min,
+                rho_max=self.rho_max
+            )
+            return phi_new
 
