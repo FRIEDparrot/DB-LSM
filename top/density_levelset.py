@@ -8,7 +8,7 @@ from nullspace_optimizer import nlspace_solve, EuclideanOptimizable
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain
 from cellgen.top.lsm_density import level_set_to_density, density_to_level_set
-from cellgen.filters import ProjectionFilter, DistanceBasedFilter
+from cellgen.filters import DistanceBasedFilter, ThresholdProjectionFilter
 from cellgen.optim import optimization_criteria
 from cellgen.sdf import reinitialize_level_set
 from cellgen.utils import min_mesh_size
@@ -95,7 +95,7 @@ class DensityLevelSetOptimProblem(ABC):
             msh=msh, rmin=2.0 * self.h_min, p=1.0,
             filter_type="element",
         )
-        self.proj_filter = ProjectionFilter(
+        self.proj_filter = ThresholdProjectionFilter(
             beta=10.0,
             delta=0.05,
             eta=vol_frac
@@ -153,8 +153,10 @@ class DensityLevelSetOptimProblem(ABC):
             1.0 * ufl.inner(sgm_u, eps_u) * ufl.dx
         ))  # Energy density
 
-        dcdrho = - self.penalty * (1.0 - self.rho_min) *
+        dcdrho = - self.penalty * (1.0 - self.rho_min) * \
             (rho_b.x.array[:] ** (self.penalty - 1.0)) * J_i / self.mat.E
+
+
 
     def update_by_density(
         self,

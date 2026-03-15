@@ -1,4 +1,6 @@
+import numpy as np
 
+from cellgen.utils.integrate_functions import sigmoid
 
 r"""
 Thresholded projection filter for smoothing of the level-set projection density function.
@@ -6,12 +8,52 @@ Thresholded projection filter for smoothing of the level-set projection density 
 - 1. Filter goes through (eta, eta), where eta should be volume fraction, preserving the geometry.
 - 2. The steepness of the transition can be controlled by beta, larger beta gives sharper transition.
 
-
 ..math::
-    F(s)= \frac{\alpha \sigma (\beta (x - \eta))}{1 + (\alpha - 1) \sigma( \beta ( x - \eta ))} = \frac{\eta \sigma  (\beta ( x - \eta )) }{1 -\eta  + (2 \eta - 1 ) \sigma (x - \eta)})
+    F(s) =  \frac{\eta \sigma  (\beta ( x - \eta + \theta )) }{1 -\eta  + (2 \eta - 1 ) \sigma (x - \eta + \theta )}
 
 Where \sigma is sigmoid function, given by :
 
 ..math::
     \sigma(x) = \frac{1}{1 + e^{-x}}
 """
+
+def threshold_heaviside(x:np.ndarray, eta, beta, theta):
+    """
+    Threshold heaviside smooth function, do it at center of (eta, eta)
+
+    :param x:
+    :param eta: threshold value, should be in (0, 1), we suggest using volume fraction here
+    :param beta: steepness value, larger beta gives sharper transition
+    :param theta: offset, > 0 is dilated , < 0 is eroded
+    :return:
+    """
+    s = sigmoid(beta * (x - eta + theta))
+    num = eta * s
+    den = 1.0 - eta + (2.0 * eta - 1.0) * s
+    return np.clip(num / den, 0.0, 1.0)
+
+
+class ThresholdProjectionFilter:
+    def __init__(self, beta=10.0, delta=0.05, eta=0.5):
+        """
+        :param beta: steepness value, larger beta gives sharper transition
+        :param delta: threshold to make dilation and erosion, larger delta
+            gives more dilation and erosion
+        :param eta: middle value used as level set threshold for projection,
+            we can use 0.5 for (0, 1) levelset, but we suggest using volume fraction here
+        """
+        self.beta = beta
+        self.delta = delta
+        self.eta = eta
+
+    def apply(self, x: np.ndarray):
+        """
+        Apply the threshold projection filter to the input function x.
+
+        :param x: The input function (typically a density function).
+        :return: The projected function after applying the threshold projection filter.
+        """
+        x_proj = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=0.0)
+        x_dilated = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=self.delta)
+        x_eroded = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=-self.delta)
+        return x_proj, x_eroded, x_dilated
