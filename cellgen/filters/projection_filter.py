@@ -48,7 +48,6 @@ class ProjectionFilter:
         beta:float=10.0,
         delta:float=0.05,
         eta=0.5,
-        cut=False,
         ):
         """
 
@@ -61,27 +60,17 @@ class ProjectionFilter:
         self.delta = delta
         self.beta = beta
         self.eta = eta
-        self.cut = cut
 
     def apply(self,
-        x: fem.Function, x_min: float=0.0, x_max: float=1.0
+        x: fem.Function,
     ):
         """
 
-        :param x:
-        :param x_min: The minimum x value (0-1).
-        :param x_max: The maximum x value (0-1).
+        :param x: should be in range (0, 1)
         :return: tuple of (phi_blueprint, phi_eroded, phi_dilated)
         """
-        x_nom = (x - x_min) / (x_max - x_min)
+        x_dilated  = tanh_projection(x, self.eta - self.delta, self.beta)
+        x_eroded   = tanh_projection(x, self.eta + self.delta, self.beta)
+        x_blueprint = tanh_projection(x, self.eta, self.beta)
 
-        x_dilated  = tanh_projection(x_nom, self.eta - self.delta, self.beta)
-        x_eroded   = tanh_projection(x_nom, self.eta + self.delta, self.beta)
-        x_blueprint = tanh_projection(x_nom, self.eta, self.beta)
-
-        # re-cast to original range
-        x_blueprint = x_blueprint * (x_max - x_min) + x_min
-        x_eroded = x_eroded * (x_max - x_min) + x_min
-        x_dilated = x_dilated * (x_max - x_min) + x_min
         return x_blueprint, x_eroded, x_dilated
-

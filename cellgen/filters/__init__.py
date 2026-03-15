@@ -1,4 +1,5 @@
 from .helmholtz_filter import HelmholtzFilter
 from .distance_filters import DistanceBasedFilter
 from .projection_filter import ProjectionFilter
+from .threshold_projection_filter import ThresholdProjectionFilter, threshold_heaviside
 from .allen_cahn_filter import AllenCahnFilter

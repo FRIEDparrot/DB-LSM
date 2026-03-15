@@ -1,3 +1,5 @@
+from typing import Union
+
 import numpy as np
 import ufl
 from ufl import exp, sqrt, atan, pi
@@ -212,3 +214,24 @@ def smoothed_sign_function(x: fem.Function, epsilon=1e-6):
     eps = fem.Constant(V, epsilon)
     return x / ufl.sqrt(x**2 + eps**2)
 
+# =================== sigmoid function ========================
+
+def sigmoid(x: np.ndarray, beta: float=1.0):
+    r"""Sigmoid function for smooth approximation of step functions.
+
+    Standard logistic sigmoid function that transitions smoothly from 0 to 1.
+
+    .. math::
+        \sigma(x) = \frac{1}{1 + e^{-\beta x}}
+
+    where :math:`\beta` controls the steepness of the transition (larger :math:`\beta` gives a sharper transition).
+
+    :param x: The input function (typically a level set function).
+    :type x: fem.Function or ufl.core.expr.Expr
+    :param beta: Steepness parameter controlling the sharpness of the transition (default: 10.0).
+    :type beta: float
+    :return: Sigmoid function value.
+    :rtype: ufl.core.expr.Expr | np.ndarray
+    """
+    exp_arg = np.clip(-beta * x, -50.0, 50.0)
+    return 1.0 / (1.0 + np.exp(exp_arg))

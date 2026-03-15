@@ -10,6 +10,7 @@ from .integrate_functions import (
     dirac_delta_cubic,
     dirac_delta_gaussian,
     smoothed_sign_function,
+    sigmoid,
 )
 from .msc import (
     element_volumes,
