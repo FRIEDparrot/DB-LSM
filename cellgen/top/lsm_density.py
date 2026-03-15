@@ -18,9 +18,14 @@ def _rho_from_phi(
     rho_min: float=1e-3,
     rho_max: float=1.0,
 ) -> np.ndarray:
-    """
+    r"""
     Map the level-set to a density value.
     Level set should in  range (-1, 1)
+
+    .. math::
+        \mathcal{H} (\phi,\alpha, \beta, \gamma) =  \max \left(\alpha\frac{1}{1 + \gamma e^{-\beta \phi}} , \rho_{\min} \right)
+
+        \gamma  =  \frac{\alpha}{V_{f}} - 1   \qquad V_{f} < \alpha \leq 1
 
     :param values:
     :param alpha: scale parameter, maximum 1 to map level-set field to density
@@ -32,7 +37,7 @@ def _rho_from_phi(
     assert alpha > V_f, "Alpha must be greater than the target volume fraction."
     gamma =  alpha / V_f - 1.0
     exp_arg = np.clip(-beta * values, -50.0, 50.0)
-    rho = alpha * (1.0 - np.exp(exp_arg)) / (1.0 + gamma * np.exp(exp_arg))
+    rho = alpha / (1.0 + gamma * np.exp(exp_arg))
     return np.clip(rho, rho_min, rho_max)
 
 def _phi_from_rho(
@@ -41,14 +46,16 @@ def _phi_from_rho(
     V_f: float,
     beta: float=10,
 ) -> np.ndarray:
-    """
-    Map the density value to level-set value.
-    Level set should in  range (-1, 1)
+    r"""
+    Map the density value to level-set value. result Level set range is in (-1, 1)
 
-    :param rho:
+    ..math ::
+        \phi = - \frac{1}{\beta} \ln \left(\frac{\alpha - \rho }{\rho \cdot \gamma}\right)
+
+    :param rho: density value
     :param alpha: scale parameter, maximum 1 to map level-set field to density
     :param beta: sharpness parameter, use 25 as default value (can increase beta during optimization)
-    :return: phi
+    :param V_f: target volume fraction for the design, should be less than alpha
     """
     assert alpha > V_f, "Alpha must be greater than the target volume fraction."
     gamma = alpha / V_f - 1.0
