@@ -80,7 +80,7 @@ def unit_strain_tensors(dim=3):
     
     return basis
 
-def stress_u(mu: float, lmbda: float, u):
+def stress_u(mu: Any, lmbda: Any, u: fem.Function):
     r"""Calculate the stress tensor from the displacement field using Hooke's law.
     
     The stress tensor is computed from the displacement field using the constitutive

@@ -103,13 +103,10 @@ class SIMPOptimProblem(ABC):
         rho.x.scatter_forward()
         return rho, None
 
-    def compute_sensitivity(self, rho: fem.Function, u: fem.Function):
+    def compute_sensitivity(self, rho: np.ndarray, u: fem.Function) -> np.ndarray:
         """
         OPTIMIZED: Compute sensitivity using direct array operations
         """
-        # Compute strain energy density directly
-        rho_array = rho.x.array
-        
         # Compute compliance density
         epsilon = strain(u)
         sigma  = stress_e(self.mu, self.lmbda, epsilon)
@@ -120,11 +117,10 @@ class SIMPOptimProblem(ABC):
         energy_per_element = fem.assemble_vector(form) 
         # REMOVED: scatter_reverse() - not needed since we use array directly
         # Compute sensitivity dc/drho using pre-computed constants
-        dc_drho = fem.Function(self.V0)
-        dc_drho.x.array[:] = self.penalty_factor * rho_array ** self.penalty_exp * energy_per_element.array
+        dc_drho = self.penalty_factor * rho ** self.penalty_exp * energy_per_element.array
         return dc_drho
         
-    def update_lame_parameters(self, rho): 
+    def update_lame_parameters(self, rho: np.ndarray):
         """
         Compute Lamé parameters.
         
@@ -134,17 +130,17 @@ class SIMPOptimProblem(ABC):
         nu = self.mat.nu
         rho_min = self.rho_min
         rho_max = self.rho_max
-        rho_arr = rho.x.array
+        rho_arr = rho
         E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** self.penalty)
         self.mu_eff.x.array[:] = E_eff / (2 * (1 + nu))
         self.lmbda_eff.x.array[:] = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
     
     def _select_optimization_backend(
         self,
-        rho: fem.Function,
+        rho: np.ndarray,
         design: np.ndarray,
         zeta: float=0.2
-        ) -> fem.Function:
+        ) -> np.ndarray:
         """
         Select optimization backend and compute updated density field.
         
@@ -157,7 +153,7 @@ class SIMPOptimProblem(ABC):
         # Apply filter with design mask
         u = self.compute_displacement(self.mu_eff, self.lmbda_eff)
         dc_drho = self.compute_sensitivity(rho, u)
-        dc_drho = self.filter.apply_to_function(dc_drho, design_mask=design)
+        dc_drho = self.filter.apply(dc_drho, design_mask=design)
         rho_new, _ = optimization_criteria(rho, dc_drho, self.elem_vols, vol_frac=self.vol_frac, design_mask=design,
                                            zeta=zeta, rho_min=self.rho_min, rho_max=self.rho_max, method="asymptotic")
         return rho_new
@@ -182,18 +178,17 @@ class SIMPOptimProblem(ABC):
             pbar = tqdm(range(max_iteration), desc="Optimization", ncols=100)
             for it in pbar:
                 t0 = time.time()
-                self.update_lame_parameters(rho)
-                rho_new = self._select_optimization_backend(
-                    rho, design, zeta=0.2
+                self.update_lame_parameters(rho.x.array)
+                rho_new_arr = self._select_optimization_backend(
+                    rho.x.array, design, zeta=0.2
                 )
                 # Compute change only in design region
-                change = np.max(np.abs(rho_new.x.array[design] - rho.x.array[design]))
+                change = np.max(np.abs(rho_new_arr[design] - rho.x.array[design]))
                 if change < 1e-3:
                     pbar.close()
                     print(f"\nSolution Converged after {it+1} iterations.")
                     break
-                rho.x.array[:] = rho_new.x.array[:]
-                # REMOVED: scatter_forward() - only needed when writing output
+                rho.x.array[:] = rho_new_arr
 
                 # Compute volume fraction (cheap operation)
                 rho_array = rho.x.array
@@ -253,7 +248,7 @@ class SIMPOptimProblem(ABC):
 
         # all arithmetic inside TopoOptimizer uses these
         vols_design: np.ndarray = parent.elem_vols[design].copy()  # (n_design,)
-        vol_total: float = float(vols_design.sum()) 
+        vol_total: float = vols_design.sum()
         
         # Open XDMF here so accept() can close over it
         xdmf = io.XDMFFile(MPI.COMM_WORLD, filename, "w")
@@ -262,7 +257,6 @@ class SIMPOptimProblem(ABC):
         
         class TopoOptimizer(EuclideanOptimizable):
             def __init__(self):
-                self.rho_func=fem.Function(parent.V0)
                 self._cached_x = None
                 self._energy_vec = None
 
@@ -272,8 +266,7 @@ class SIMPOptimProblem(ABC):
             def compute_energy_density(self, x):
                 # Only recompute if x changed
                 if not np.array_equal(x, self._cached_x):
-                    self.rho_func.x.array[:] = x
-                    parent.update_lame_parameters(self.rho_func)
+                    parent.update_lame_parameters(x)
                     u = parent.compute_displacement(parent.mu_eff, parent.lmbda_eff)
                     epsilon = strain(u)
                     sigma = stress_e(parent.mu, parent.lmbda, epsilon)
@@ -327,14 +320,14 @@ class SIMPOptimProblem(ABC):
             optimizer = TopoOptimizer()
             result = nlspace_solve(
                 optimizer, params={
-                "dt":                      0.5,
+                "dt":                      1.0,
                 "alphaJ":                  1.0,
                 "alphaC":                  1.0,
                 "maxit":                   max_iteration,
                 "maxtrials":               3,
                 "itnormalisation":         30,
                 "normalize_tol":           -1,
-                "save_only_N_iterations":  1,
+                "save_only_N_iterations":  10,
                 "save_only_Q_constraints": 5,
                 "qp_solver":               "qpalm",
                 "tol_qp":                  1e-9,
