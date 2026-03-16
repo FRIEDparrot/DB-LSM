@@ -1,4 +1,4 @@
-from dolfinx import fem, mesh
+from dolfinx import fem
 import numpy as np
 import ufl
 from cellgen.problems import initialize_cantilever_problem
@@ -19,7 +19,7 @@ class BeamProblem(SIMPOptimProblem):
         self.phi0 = phi0
         h_min = min_mesh_size(msh)
         V_rho = fem.functionspace(msh, ("DG", 0))
-        self.simp_rho = level_set_to_density(
+        self.simp_rho, _, _ = level_set_to_density(
             phi=self.phi0,
             V_rho=V_rho,
             vol_frac=vol_frac,
@@ -39,7 +39,7 @@ class BeamProblem(SIMPOptimProblem):
         
     def initialize_density(self):
         rho = fem.Function(self.V0)
-        rho.x.array[:] = self.simp_rho.x.array
+        rho.x.array[:] = self.simp_rho.x.array[:]
         rho.x.scatter_forward()
         return rho, None
 
@@ -64,8 +64,8 @@ def beam_problem():
     problem = BeamProblem(vol_frac=0.4)
     # problem.solve(max_iteration=50, filename="simp_result.xdmf")
     result = problem.nlspace_solve(
-        max_iteration=300,
-        filename="simp_nlspace_result.xdmf"
+        max_iteration=100,
+        filename="simp_nlspace_result.xdmf",
     )
     print(result)
 

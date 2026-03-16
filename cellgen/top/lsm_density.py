@@ -5,6 +5,7 @@ import ufl
 from dolfinx import fem
 from dolfinx.fem.petsc import LinearProblem
 
+from cellgen.sdf import reinitialize_level_set
 from cellgen.utils import element_volumes
 
 """
@@ -176,33 +177,31 @@ def density_to_level_set(
     rho: fem.Function,
     V_phi: fem.FunctionSpace,
     vol_frac: float,
-    meta: dict,
+    beta: float=10.0,
 ):
     """
     Convert density function to level-set function space
+        Now only preserve the sign of phi (do initialize and normalize outside)
 
     :param rho: density function, typically defined on DG0 space
     :param V_phi: target function space, typically a CG1 function space
     :param vol_frac: target volume fraction for the design
-    :param meta: dictionary containing the parameters used for the mapping,
-        should be obtained using `level_set_to_density`, including "alpha" and "beta"
+    :param beta: sharpness parameter for the density mapping, should be the same as the one used in level_set_to_density
     :return:
     """
-    alpha =  meta["alpha"]
-    beta = meta["beta"]
     V_rho = rho.function_space
-    phi_dg0 = fem.Function(V_rho)
+
     phi_cells = _phi_from_rho(
         rho.x.array,
+        alpha=1.0,
         V_f=vol_frac,
-        alpha=alpha,
         beta=beta,
     )
+    phi_dg0 = fem.Function(V_rho)
     phi_dg0.x.array[:] = phi_cells
     phi_dg0.x.scatter_forward()
 
-    # Instead of using interpolation,
-    # We can use L2 projection for better accuracy for casting to a higher order function space
+    # Use L2 projection for better accuracy for casting to a higher order function space
     u = ufl.TrialFunction(V_phi)
     v = ufl.TestFunction(V_phi)
     a = ufl.inner(u, v) * ufl.dx

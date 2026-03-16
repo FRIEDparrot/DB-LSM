@@ -1,16 +1,19 @@
-from dolfinx import fem, mesh, io
+from dolfinx import fem, mesh, io, plot
 from mpi4py import MPI 
 import ufl 
 import numpy as np
+import pyvista as pv
+import os
+
 from cellgen.sdf import (
-    circle, reinitialize_sdf, 
-    HelmholtzFilter, 
-    compute_gradient_variance,
+    circle, reinitialize_sdf,
+    compute_gradient_variance, reinitialize_level_set,
 )
+from cellgen.filters import HelmholtzFilter
+from cellgen.problems import initialize_cantilever_problem
+from cellgen.top import level_set_to_density
 from cellgen.utils import min_mesh_size
 from dolfinx.plot import vtk_mesh 
-import pyvista as pv 
-import os 
 
 os.chdir(os.path.dirname(__file__))
 
@@ -71,7 +74,6 @@ def test_reinitialize_sdf():
         # Check gradient magnitude is close to 1 (within reasonable tolerance)
         grad_deviation = np.abs(grad_norm_proj.x.array - 1.0).max()
         assert grad_deviation < 0.4, f"Gradient magnitude deviates too much from 1: max deviation = {grad_deviation}"
-
 
 def test_helmholtz_filter_smoothing():
     """Test the Helmholtz filter smoothing functionality.
@@ -176,7 +178,20 @@ def test_helmholtz_filter_with_reinit():
         
         print("Helmholtz + reinitialization test passed!")
 
+def test_reinitialize_on_element():
+    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
+    V0 = fem.functionspace(msh, ("DG", 0))
+    rho, _, _ = level_set_to_density(phi0, V_rho=V0, vol_frac=0.4)
+
+    rho_reinit = reinitialize_level_set(rho - 0.4)
+    plot.vtk_mesh(msh, rho_reinit, "rho_reinit", "DG", 0, save_path="reinit_on_element.pvd")
+    plotter = pv.Plotter()
+    plotter.add_mesh(pv.UnstructuredGrid(*vtk_mesh(msh)), scalars=rho_reinit.x.array, cmap="viridis")
+    plotter.show()
+
+
 if __name__ == "__main__":
     test_reinitialize_sdf()
     test_helmholtz_filter_smoothing()
     test_helmholtz_filter_with_reinit()
+    test_reinitialize_on_element()

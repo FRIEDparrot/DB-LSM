@@ -1,10 +1,11 @@
+import time
+
 import ufl
-from dolfinx import fem, mesh
+from dolfinx import fem, mesh, plot
 import numpy as np
 from abc import ABC, abstractmethod
 from typing import Literal
-
-from nullspace_optimizer import nlspace_solve, EuclideanOptimizable
+import pyvista as pv
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain
@@ -29,8 +30,6 @@ def effective_lame_params(
         rho_min: float = 1e-3, rho_max: float = 1.0):
     """
     Compute Lamé parameters.
-
-    Used for SIMP interpolation of material properties.
     """
     rho_arr = rho.x.array
     E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** penalty)
@@ -80,10 +79,8 @@ class DensityLevelSetOptimProblem(ABC):
         :param vol_frac:
         :param penalty:
         """
-        rho_min = 1e-3
-        rho_max = 1.0
-        self.rho_min = rho_min
-        self.rho_max = rho_max
+        self.rho_min = 1e-3
+        self.rho_max = 1.0 - 1e-3
 
         self.mat = mat
         self.msh = msh
@@ -91,7 +88,7 @@ class DensityLevelSetOptimProblem(ABC):
         self.h_min = min_mesh_size(msh)
         self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=5.0)
         # V0 : function space for density, DG0 space
-        self.V0 = fem.FunctionSpace(msh, ("DG", 0))
+        self.V0 = fem.functionspace(msh, ("DG", 0))
         # V1 : function space for level-set function, typically CG1 space
         self.V1 = V_phi
         self.penalty = penalty
@@ -106,6 +103,7 @@ class DensityLevelSetOptimProblem(ABC):
         )
         self.elem_vols = element_volumes(msh=self.msh)
         self.backend = backend
+        self.reinit_epoch = 10
 
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
@@ -121,81 +119,97 @@ class DensityLevelSetOptimProblem(ABC):
 
         :return:
         """
-        pass
+        if self.backend == "oc":
+            # use optimality criteria method to update the level-set function
+            phi = self.phi0
 
-    def element_sensitivity(
+            print("Begin Density level set optimization")
+            rho, _, _ = level_set_to_density(
+                phi, V_rho=self.V0,
+                vol_frac=self.vol_frac,
+                rho_min=self.rho_min,
+                rho_max=self.rho_max,
+            )
+            
+            # plot the density field
+            grid = pv.UnstructuredGrid(*plot.vtk_mesh(self.msh))
+            plotter = pv.Plotter()
+            plotter.view_xy()
+
+            grid.cell_data["density"] = rho.x.array.real
+            grid_actor = plotter.add_mesh(grid, cmap="viridis")
+            plotter.show(auto_close=False, interactive_update=True)
+
+            for epoch in range(100):
+                t0 = time.time()
+                rho_b, rho_e, rho_d, dJ_drho = self.optim_target(rho)
+                rho_new_arr, _ = optimization_criteria(
+                    rho=rho_b,
+                    dc_drho=dJ_drho,
+                    elem_vols=self.elem_vols,
+                    vol_frac=self.vol_frac,
+                    rho_min=self.rho_min,
+                    rho_max=self.rho_max,
+                    method="asymptotic"
+                )
+                rho.x.array[:] = rho_new_arr
+                if (epoch + 1) % self.reinit_epoch == 0:
+                    # Extract the levelset function
+                    rho_new = fem.Function(self.V0)
+                    rho_new.x.array[:] = rho_new_arr
+                    rho_new.x.scatter_forward()
+                    phi_new = density_to_level_set(
+                        rho_new, V_phi=self.V1,
+                        vol_frac=self.vol_frac,
+                    )
+                    phi_new = normalize_levelset(
+                        phi_new, h_min=self.h_min, factor=5.0
+                    )
+                    phi.x.array[:] = phi_new.x.array[:]
+                    phi.x.scatter_forward()
+                print("epoch: {}, time: {:.2f}s".format(epoch, time.time() - t0))
+                plotter.remove_actor(grid_actor)
+                grid_actor = plotter.add_mesh(
+                    grid, cmap="viridis", scalars=rho.x.array.real, show_scalar_bar=False
+                )
+            return phi
+        else:
+            raise NotImplementedError(f"Backend {self.backend} not implemented yet")
+
+    def optim_target(
         self,
-        phi: fem.Function,
+        rho: fem.Function,
     ):
         """
         Global sensitivity analysis on whole phi domain,
             making faster iteration and better hole generation.
 
-        :param phi:
+        :param rho: density function in the design domain, typically in DG0 space
         :return:
             1. rho_b, rho_e, rho_d : filtered density
             2. dJ_drho : sensitivity of the objective function with respect to the density
                 (used for density-based updating strategy)
             3. drho_dphi : sensitivity of the density with respect to the level-set function
         """
-        rho, drho_dphi = level_set_to_density(
-            phi, V_rho=self.V0,
-            vol_frac=self.vol_frac,
-            rho_min=self.rho_min,
-            rho_max=self.rho_max,
-        )
         rho_filtered = self.density_filter.apply(rho.x.array)
-        rho_b, rho_e, rho_d = self.proj_filter.apply(
-            rho_filtered,
-            x_min=self.rho_min,
-            x_max=self.rho_max,
-        )
+        rho_b, rho_e, rho_d = self.proj_filter.apply(rho_filtered)
         # Compute the displacement in eroded space,
         #   the boundary condition is defined outside
+        rho_eroded = fem.Function(self.V0)
+        rho_eroded.x.array[:] = rho_e
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
-            rho=rho_e, penalty=self.penalty,
+            rho=rho_eroded, penalty=self.penalty,
             rho_min=self.rho_min,
             rho_max=self.rho_max,
         )
         u = self.compute_displacement(mu, lmbda)
         eps_u = strain(u)
         sgm_u = stress_e(mu, lmbda, eps_u)
+        v = ufl.TestFunction(self.V0)   # V is the vector in target space
         J_i = fem.assemble_vector(fem.form(
-            1.0 * ufl.inner(sgm_u, eps_u) * ufl.dx
+            ufl.inner(sgm_u, eps_u) * v * ufl.dx
         ))  # Energy density at each element
         dJ_drho = - self.penalty * (1.0 - self.rho_min) * \
-            (rho_e.x.array[:] ** (self.penalty - 1.0)) * J_i / self.mat.E
-        return rho_b, rho_e, rho_d, dJ_drho, drho_dphi
-
-    def update_by_density(
-        self,
-        phi: fem.Function,
-    ):
-        """
-        Update the level-set function based on the  density field
-
-        :return:
-        """
-        if self.backend == "oc":
-            # use optimality criteria method to update the level-set function
-            rho_b, _, _, dJ_drho, drho_dphi = self.element_sensitivity(phi)
-            rho_new, _ = optimization_criteria(
-                rho=rho_b,
-                dc_drho=dJ_drho,
-                elem_vols=self.elem_vols,
-                vol_frac=self.vol_frac,
-                rho_min=self.rho_min,
-                rho_max=self.rho_max,
-                method="asymptotic"
-            )
-            phi_new = density_to_level_set(
-                rho_new, V_phi=self.V1,
-                vol_frac=self.vol_frac,
-                offset=1e-3,
-            )
-            return
-        else:
-            raise NotImplementedError
-
-
+            (rho_e ** (self.penalty - 1.0)) * J_i.array / self.mat.E
+        return rho_b, rho_e, rho_d, dJ_drho

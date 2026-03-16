@@ -187,7 +187,7 @@ class DistanceBasedFilter:
     # Core apply
     # ------------------------------------------------------------------
 
-    def apply(self, x: np.ndarray) -> np.ndarray:
+    def apply(self, x: np.ndarray, design_mask: np.ndarray=None) -> np.ndarray:
         """
         Apply the filter weight matrix to a raw sensitivity array.
 
@@ -201,7 +201,10 @@ class DistanceBasedFilter:
         np.ndarray
             Filtered sensitivity values, same shape as input.
         """
-        return self.H.dot(x)
+        beta = self.H.dot(x)
+        if design_mask is not None:
+            beta[~design_mask] = 0.0
+        return beta
 
     # ------------------------------------------------------------------
     # High-level apply on fem.Function

@@ -56,7 +56,9 @@ def dof_array_to_grid(func:fem.Function, dim=2):
     convert the fem function in rectangle mesh to structured grid array
     
     Convert DOF array of rectangle mesh to structured grid using lexicographic sorting
-    
+
+    Only work for CG1 space
+
     grid[i][j][k] corresponds to coordinate (x_coords[i], y_coords[j], z_coords[k])
     """
     V = func.function_space

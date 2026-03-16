@@ -4,17 +4,19 @@ from typing import Literal
 
 OC_Method = Literal["asymptotic", "bisection"]
 
-def optimization_criteria(rho: fem.Function, dc_drho: fem.Function, elem_vols: np.ndarray, vol_frac: float,
-                          design_mask: np.ndarray = None, zeta: float = 0.2, precision: float = 0.001,
-                          lmbda_range: tuple = (1e-15, 1e6), lmbda_precision: float = 1e-15, rho_min: float = 1e-3,
-                          rho_max: float = 1.0, method: OC_Method = "asymptotic") -> tuple[fem.Function, float]:
+def optimization_criteria(
+        rho: np.ndarray, dc_drho: np.ndarray,
+        elem_vols: np.ndarray, vol_frac: float,
+        design_mask: np.ndarray = None, zeta: float = 0.2, precision: float = 0.001,
+        lmbda_range: tuple = (1e-15, 1e6), lmbda_precision: float = 1e-15, rho_min: float = 1e-3,
+        rho_max: float = 1.0, method: OC_Method = "asymptotic") -> tuple[np.ndarray, float]:
     """
     Vectorized OC update with design domain support.
     
     Args:
-        rho (fem.Function): Current density function.
+        rho : Current density function.
+        dc_drho : Sensitivity of the objective function w.r.t. density.
         elem_vols (np.ndarray): Element volumes.
-        dc_drho (fem.Function): Sensitivity of the objective function w.r.t. density.
         vol_frac (float): Target volume fraction.
         design_mask (np.ndarray): Boolean mask for design region (True = designable).
                                   If None, all elements are designable.
@@ -32,13 +34,13 @@ def optimization_criteria(rho: fem.Function, dc_drho: fem.Function, elem_vols: n
     """
     # If no mask provided, optimize everything
     if design_mask is None:
-        design_mask = np.ones(len(rho.x.array), dtype=bool)
-    rho_array = rho.x.array[design_mask]
+        design_mask = np.ones(len(rho), dtype=bool)
+    rho_array = rho[design_mask]
 
-    dc_array = dc_drho.x.array[design_mask]
+    dc_array = dc_drho[design_mask]
     vols = elem_vols[design_mask]
     
-    design_volume_tot = np.sum(vols) 
+    design_volume_tot = float(np.sum(vols))
 
     if method == "bisection":
         lb, ub = lmbda_range
@@ -66,7 +68,7 @@ def optimization_criteria(rho: fem.Function, dc_drho: fem.Function, elem_vols: n
                 ub = Lmbda
 
     elif method == "asymptotic":
-        Lmbda = -np.sum(dc_array * vols) / (vol_frac * design_volume_tot) ** 2
+        Lmbda = -float(np.sum(dc_array * vols))/ (vol_frac * design_volume_tot) ** 2
         it = 0
         while it < 60:
             B_k = np.maximum(-dc_array / Lmbda, 1e-10)
@@ -91,8 +93,7 @@ def optimization_criteria(rho: fem.Function, dc_drho: fem.Function, elem_vols: n
     upper = np.minimum(rho_max, rho_array * (1 + zeta))
     
     # Create result array and fill non-design region with max density
-    rho_sol_array = np.full_like(rho.x.array, rho_max)
-    # Update design region using already computed B_k, lower, upper
+    rho_sol_array = np.full_like(rho, rho_max)
     rho_sol_array[design_mask] = np.clip(rho_array * np.sqrt(B_k), lower, upper)
     
     # Check volume constraint in design region only
@@ -103,7 +104,4 @@ def optimization_criteria(rho: fem.Function, dc_drho: fem.Function, elem_vols: n
             f"Warning: Volume constraint not satisfied! "
             f"Current: {current_volume:.4f}, Target: {vol_frac:.4f}"
         )
-    
-    rho_sol = fem.Function(rho.function_space)
-    rho_sol.x.array[:] = rho_sol_array
-    return rho_sol, Lmbda
+    return rho_sol_array, Lmbda
