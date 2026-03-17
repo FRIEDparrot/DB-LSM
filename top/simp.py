@@ -78,7 +78,7 @@ class SIMPOptimProblem(ABC):
         self.penalty_factor = -self.penalty * (1.0 - self.rho_min)
         self.penalty_exp = self.penalty - 1.0
         self.backend = backend
-        
+
     @abstractmethod
     def compute_displacement(self, mu: Any, lmbda: Any):
         """
@@ -92,6 +92,8 @@ class SIMPOptimProblem(ABC):
     def initialize_density(self) -> tuple[fem.Function, None]:
         """
         initialize density and design domain
+
+        Override this method if you want to specify a custom initial density or design domain.
         
         Design region: initialized to vol_frac
         Non-design regions: initialized based on non_design_density dict
