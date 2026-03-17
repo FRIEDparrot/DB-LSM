@@ -1,23 +1,16 @@
-import numpy as np
 from dolfinx import fem
 import ufl
 from dolfinx.fem.petsc import LinearProblem
+import os
 
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import initialize_cantilever_problem
 from cellgen.top import DensityLevelSetOptimProblem
 
+os.chdir(os.path.dirname(__file__))
+
 # global parameters + region load definition
 elx, ely = 100, 50    # elements in x and y direction
-
-def fixed_end(x):
-    return np.isclose(x[0], 0.0, atol=1e-6)
-
-def load_surface(x, Delta):
-    x_at_range = np.isclose(x[0], 0.7, atol=Delta)
-    y_at_range = np.isclose(x[1], 0.15, atol=0.03)
-    in_region = np.logical_and(x_at_range, y_at_range)
-    return in_region.astype(np.float64)
 
 class MyBeamProblem(DensityLevelSetOptimProblem):
     def __init__(self):
@@ -46,6 +39,8 @@ class MyBeamProblem(DensityLevelSetOptimProblem):
 
 def main():
     problem = MyBeamProblem()
+
+    print("Begin Density level set optimization")
     problem.solve()
 
 if __name__ == "__main__":

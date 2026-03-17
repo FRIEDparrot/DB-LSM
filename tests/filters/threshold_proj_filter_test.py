@@ -76,8 +76,8 @@ def test_morphological_operations():
     x = np.linspace(0, 1, 500)
     input_step = np.where(x < 0.5, 0.1, 0.9)
 
-    filter_obj = ThresholdProjectionFilter(beta=beta, delta=delta, eta=eta)
-    x_proj, x_eroded, x_dilated = filter_obj.apply(input_step)
+    filter_obj = ThresholdProjectionFilter(beta=beta, eta=eta)
+    x_proj, x_eroded, x_dilated = filter_obj.apply_with_offset(input_step, delta=delta)
 
     mid_idx = len(x) // 2
     print(f"\nComparing operations in transition region around x={x[mid_idx]:.3f}:")
@@ -126,7 +126,7 @@ def plot_comprehensive_results():
 
     # Parameters
     eta = 0.4
-    beta = 15.0
+    beta = 10.0
     delta = 0.08
 
     # Generate 1D input data - SMOOTH transition without disturbance
@@ -141,8 +141,8 @@ def plot_comprehensive_results():
     # input_smooth = np.clip(input_smooth, 0, 1)
 
     # Apply filter
-    filter_obj = ThresholdProjectionFilter(beta=beta, delta=delta, eta=eta)
-    x_proj, x_eroded, x_dilated = filter_obj.apply(input_smooth)
+    filter_obj = ThresholdProjectionFilter(beta=beta, eta=eta)
+    x_proj, x_eroded, x_dilated = filter_obj.apply_with_offset(input_smooth, delta)
 
     # Find where input(x) = eta (the correct intersection point)
     idx_cross = np.argmin(np.abs(input_smooth - eta))

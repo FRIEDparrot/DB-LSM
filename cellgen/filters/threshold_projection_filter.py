@@ -15,6 +15,10 @@ Where \sigma is sigmoid function, given by :
 
 ..math::
     \sigma(x) = \frac{1}{1 + e^{-x}}
+    
+Projection filter helps :
+1. push grayscale toward 0/1, improves late-stage convergence to crisp topology.
+2. give cleaner boundaries 
 """
 
 def threshold_heaviside(x:np.ndarray, eta, beta, theta):
@@ -30,30 +34,53 @@ def threshold_heaviside(x:np.ndarray, eta, beta, theta):
     s = sigmoid(beta * (x - eta + theta))
     num = eta * s
     den = 1.0 - eta + (2.0 * eta - 1.0) * s
+    den = np.maximum(den, 1e-8) 
     return np.clip(num / den, 0.0, 1.0)
 
+def threshold_heaviside_grad(x: np.ndarray, eta, beta, theta):
+    s = sigmoid(beta * (x - eta + theta))
+    num = eta * s
+    den = 1.0 - eta + (2.0 * eta - 1.0) * s
+    den = np.maximum(den, 1e-8)
+
+    # ds/dx
+    ds = beta * s * (1.0 - s)
+
+    # y = num/den, dy/ds = (eta*den - num*(2eta-1))/den^2
+    dy_ds = (eta * den - num * (2.0 * eta - 1.0)) / (den ** 2)
+    dy_dx = dy_ds * ds
+    return dy_dx
 
 class ThresholdProjectionFilter:
-    def __init__(self, beta=10.0, delta=0.05, eta=0.5):
+    def __init__(self, beta=10.0, eta=0.5):
         """
         :param beta: steepness value, larger beta gives sharper transition
-        :param delta: threshold to make dilation and erosion, larger delta
-            gives more dilation and erosion
+
         :param eta: middle value used as level set threshold for projection,
             we can use 0.5 for (0, 1) levelset, but we suggest using volume fraction here
         """
         self.beta = beta
-        self.delta = delta
         self.eta = eta
 
-    def apply(self, x: np.ndarray):
+    def apply(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """
         Apply the threshold projection filter to the input function x.
 
         :param x: The input function (typically a density function).
         :return: The projected function after applying the threshold projection filter.
         """
+        x_new = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=0.0)
+        dx_new = threshold_heaviside_grad(x, eta=self.eta, beta=self.beta, theta=0.0)
+        return x_new, dx_new
+
+    def apply_with_offset(self, x: np.ndarray, delta=0.01):
+        """
+
+        :param x:
+        :param delta: threshold to make dilation and erosion, larger delta gives more dilation and erosion
+        :return:
+        """
         x_proj = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=0.0)
-        x_dilated = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=self.delta)
-        x_eroded = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=-self.delta)
+        x_dilated = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=delta)
+        x_eroded = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=-delta)
         return x_proj, x_eroded, x_dilated

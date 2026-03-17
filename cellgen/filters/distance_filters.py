@@ -195,6 +195,8 @@ class DistanceBasedFilter:
         ----------
         x : np.ndarray
             Element-wise (DG0) or node-wise (CG1) sensitivity values.
+        design_mask: np.ndarray or None
+            Boolean array indicating design DOFs; non-design DOFs will be zeroed out after filtering
 
         Returns
         -------
