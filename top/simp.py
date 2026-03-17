@@ -151,9 +151,10 @@ class SIMPOptimProblem(ABC):
         if self.backend != "oc":
             raise ValueError(f"Unknown optimization backend: {self.backend}, use 'oc' or 'mma'.")
         # Apply filter with design mask
+        rho = self.filter.apply(rho, design_mask=design)
         u = self.compute_displacement(self.mu_eff, self.lmbda_eff)
         dc_drho = self.compute_sensitivity(rho, u)
-        dc_drho = self.filter.apply(dc_drho, design_mask=design)
+        dc_drho = self.filter.apply(dc_drho, design_mask=design)  # Filter sensitivity
         rho_new, _ = optimization_criteria(rho, dc_drho, self.elem_vols, vol_frac=self.vol_frac, design_mask=design,
                                            zeta=zeta, rho_min=self.rho_min, rho_max=self.rho_max, method="asymptotic")
         return rho_new
@@ -266,14 +267,15 @@ class SIMPOptimProblem(ABC):
             def compute_energy_density(self, x):
                 # Only recompute if x changed
                 if not np.array_equal(x, self._cached_x):
-                    parent.update_lame_parameters(x)
+                    x_phys = x  # Filter density for physics
+                    parent.update_lame_parameters(x_phys)
                     u = parent.compute_displacement(parent.mu_eff, parent.lmbda_eff)
                     epsilon = strain(u)
                     sigma = stress_e(parent.mu, parent.lmbda, epsilon)
                     v = ufl.TestFunction(parent.V0)
                     form = fem.form(ufl.inner(sigma, epsilon) * v * ufl.dx)
                     self._energy_vec = fem.assemble_vector(form).array.copy()  # (n_elem,)
-                    self._cached_x = x.copy()
+                    self._cached_x = x_phys.copy()
                 return self._energy_vec
 
             def J(self, x):
@@ -288,8 +290,8 @@ class SIMPOptimProblem(ABC):
                 energy_vec = self.compute_energy_density(x)  # free — already cached
                 dc_all = parent.penalty_factor * x ** parent.penalty_exp * energy_vec
                 dc_fn = fem.Function(parent.V0)
-                dc_fn.x.array[:] = dc_all
-                dc_fn = parent.filter.apply_to_function(dc_fn, design_mask=design)
+                dc_fn.x.array[:] = parent.filter.apply(dc_all,design_mask=design)
+                dc_fn.x.scatter_forward()
                 return dc_fn.x.array[design].copy()
 
             def G(self, x):

@@ -13,8 +13,6 @@ from cellgen.utils import Region, scale_mesh_to_unit, unit_scales
 import tqdm
 import os
 
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
-
 class CellHomogenization:
     def __init__(self, 
                  filename, 

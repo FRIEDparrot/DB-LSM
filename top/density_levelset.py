@@ -1,11 +1,10 @@
 import time
 
 import ufl
-from dolfinx import fem, mesh, plot
+from dolfinx import fem, mesh, io
 import numpy as np
 from abc import ABC, abstractmethod
 from typing import Literal
-import pyvista as pv
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain
@@ -26,21 +25,16 @@ We use the research though similar to the topCut implement
 DENSITY_LSM_BACKEND_TYPE = Literal["oc", "nlspace"]
 
 def effective_lame_params(
-        E: float, nu: float, rho: fem.Function, penalty: float = 3.5,
+        E: float, nu: float, rho: np.ndarray, penalty: float = 3.5,
         rho_min: float = 1e-3, rho_max: float = 1.0):
     """
     Compute Lamé parameters.
     """
-    rho_arr = rho.x.array
+    rho_arr = rho
     E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** penalty)
     mu = E_eff / (2 * (1 + nu))
     lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
-
-    lmbda_func = fem.Function(rho.function_space)
-    mu_func = fem.Function(rho.function_space)
-    lmbda_func.x.array[:] = lmbda
-    mu_func.x.array[:] = mu
-    return lmbda_func, mu_func
+    return lmbda, mu
 
 def normalize_levelset(
     phi,
@@ -93,13 +87,12 @@ class DensityLevelSetOptimProblem(ABC):
         self.V1 = V_phi
         self.penalty = penalty
         self.density_filter = DistanceBasedFilter(
-            msh=msh, rmin=2.0 * self.h_min, p=1.0,
+            msh=msh, rmin=1.5 * self.h_min, p=1.0,
             filter_type="element",
         )
         self.proj_filter = ThresholdProjectionFilter(
-            beta=10.0,
-            delta=0.05,
-            eta=vol_frac
+            beta=6.0,
+            eta=vol_frac,
         )
         self.elem_vols = element_volumes(msh=self.msh)
         self.backend = backend
@@ -113,7 +106,7 @@ class DensityLevelSetOptimProblem(ABC):
         """
         raise NotImplementedError("compute_displacement method must be implemented by subclass")
 
-    def solve(self):
+    def solve(self, max_epoch = 50, filename="density_lsm_optim.xdmf"):
         """
         Solve the topology optimization problem
 
@@ -122,8 +115,6 @@ class DensityLevelSetOptimProblem(ABC):
         if self.backend == "oc":
             # use optimality criteria method to update the level-set function
             phi = self.phi0
-
-            print("Begin Density level set optimization")
             rho, _, _ = level_set_to_density(
                 phi, V_rho=self.V0,
                 vol_frac=self.vol_frac,
@@ -132,19 +123,14 @@ class DensityLevelSetOptimProblem(ABC):
             )
             
             # plot the density field
-            grid = pv.UnstructuredGrid(*plot.vtk_mesh(self.msh))
-            plotter = pv.Plotter()
-            plotter.view_xy()
+            xdmf = io.XDMFFile(self.msh.comm, filename, "w")
+            xdmf.write_mesh(self.msh)
 
-            grid.cell_data["density"] = rho.x.array.real
-            grid_actor = plotter.add_mesh(grid, cmap="viridis")
-            plotter.show(auto_close=False, interactive_update=True)
-
-            for epoch in range(100):
+            for epoch in range(max_epoch):
                 t0 = time.time()
-                rho_b, rho_e, rho_d, dJ_drho = self.optim_target(rho)
+                rho_filtered, J_i, dJ_drho = self.optim_target(rho)
                 rho_new_arr, _ = optimization_criteria(
-                    rho=rho_b,
+                    rho=rho_filtered,
                     dc_drho=dJ_drho,
                     elem_vols=self.elem_vols,
                     vol_frac=self.vol_frac,
@@ -167,11 +153,9 @@ class DensityLevelSetOptimProblem(ABC):
                     )
                     phi.x.array[:] = phi_new.x.array[:]
                     phi.x.scatter_forward()
-                print("epoch: {}, time: {:.2f}s".format(epoch, time.time() - t0))
-                plotter.remove_actor(grid_actor)
-                grid_actor = plotter.add_mesh(
-                    grid, cmap="viridis", scalars=rho.x.array.real, show_scalar_bar=False
-                )
+                print("epoch: {},  J: {:.4f} time: {:.2f}s".format(epoch, np.sum(J_i), time.time() - t0))
+                xdmf.write_function(rho, epoch)
+            xdmf.close()
             return phi
         else:
             raise NotImplementedError(f"Backend {self.backend} not implemented yet")
@@ -192,24 +176,29 @@ class DensityLevelSetOptimProblem(ABC):
             3. drho_dphi : sensitivity of the density with respect to the level-set function
         """
         rho_filtered = self.density_filter.apply(rho.x.array)
-        rho_b, rho_e, rho_d = self.proj_filter.apply(rho_filtered)
-        # Compute the displacement in eroded space,
-        #   the boundary condition is defined outside
-        rho_eroded = fem.Function(self.V0)
-        rho_eroded.x.array[:] = rho_e
+        rho_b, drho_b = self.proj_filter.apply(rho_filtered)
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
-            rho=rho_eroded, penalty=self.penalty,
+            rho=rho_b, penalty=self.penalty,
             rho_min=self.rho_min,
             rho_max=self.rho_max,
         )
-        u = self.compute_displacement(mu, lmbda)
+        mu_func = fem.Function(self.V0)
+        mu_func.x.array[:] = mu
+        lmbda_func = fem.Function(self.V0)
+        lmbda_func.x.array[:] = lmbda
+
+        u = self.compute_displacement(mu_func, lmbda_func)
         eps_u = strain(u)
-        sgm_u = stress_e(mu, lmbda, eps_u)
+        sgm_u = stress_e(mu_func, lmbda_func, eps_u)
         v = ufl.TestFunction(self.V0)   # V is the vector in target space
         J_i = fem.assemble_vector(fem.form(
             ufl.inner(sgm_u, eps_u) * v * ufl.dx
         ))  # Energy density at each element
+
+        # compute gradient, and also apply gradient filter
         dJ_drho = - self.penalty * (1.0 - self.rho_min) * \
-            (rho_e ** (self.penalty - 1.0)) * J_i.array / self.mat.E
-        return rho_b, rho_e, rho_d, dJ_drho
+            (rho_b ** (self.penalty - 1.0)) * J_i.array / self.mat.E
+        dJ_drho = self.density_filter.apply(dJ_drho) * drho_b # filter the sensitivity as well
+
+        return rho_filtered, J_i.array, dJ_drho
