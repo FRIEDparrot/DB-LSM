@@ -168,6 +168,8 @@ class DensityLevelSetOptimProblem(ABC):
         Global sensitivity analysis on whole phi domain,
             making faster iteration and better hole generation.
 
+        This part filter
+
         :param rho: density function in the design domain, typically in DG0 space
         :return:
             1. rho_b, rho_e, rho_d : filtered density
@@ -176,10 +178,10 @@ class DensityLevelSetOptimProblem(ABC):
             3. drho_dphi : sensitivity of the density with respect to the level-set function
         """
         rho_filtered = self.density_filter.apply(rho.x.array)
-        rho_b, drho_b = self.proj_filter.apply(rho_filtered)
+        rho_p, drho_p_drho_f = self.proj_filter.apply(rho_filtered)
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
-            rho=rho_b, penalty=self.penalty,
+            rho=rho_p, penalty=self.penalty,
             rho_min=self.rho_min,
             rho_max=self.rho_max,
         )
@@ -197,8 +199,8 @@ class DensityLevelSetOptimProblem(ABC):
         ))  # Energy density at each element
 
         # compute gradient, and also apply gradient filter
-        dJ_drho = - self.penalty * (1.0 - self.rho_min) * \
-            (rho_b ** (self.penalty - 1.0)) * J_i.array / self.mat.E
-        dJ_drho = self.density_filter.apply(dJ_drho) * drho_b # filter the sensitivity as well
+        dJ_drho_b = - self.penalty * (1.0 - self.rho_min) * \
+            (rho_p ** (self.penalty - 1.0)) * J_i.array / self.mat.E
+        dJ_drho = self.density_filter.apply(dJ_drho_b * drho_p_drho_f) # filter the sensitivity as well
 
         return rho_filtered, J_i.array, dJ_drho
