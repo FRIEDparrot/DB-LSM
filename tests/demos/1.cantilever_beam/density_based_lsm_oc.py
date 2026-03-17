@@ -14,7 +14,9 @@ elx, ely = 100, 50    # elements in x and y direction
 
 class MyBeamProblem(DensityLevelSetOptimProblem):
     def __init__(self):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(L=1.0, H=0.5, elx=elx, ely=ely)
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(
+            L=1.0, H=0.5, elx=elx, ely=ely, hole_x=1, hole_y=1
+        )
         super().__init__(mat, msh, V_phi=V1, phi0=phi0, vol_frac=0.4, penalty=3.0)
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load
@@ -39,9 +41,8 @@ class MyBeamProblem(DensityLevelSetOptimProblem):
 
 def main():
     problem = MyBeamProblem()
-
     print("Begin Density level set optimization")
-    problem.solve()
+    problem.solve(filename="density-lsm-poor-condition.xdmf", max_epoch=100)
 
 if __name__ == "__main__":
     main()

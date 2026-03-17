@@ -147,70 +147,70 @@ def test_lsm_to_density():
 # Test 2 – roundtrip: level-set → density → level-set
 # ---------------------------------------------------------------------------
 
-# def test_lsm_density_roundtrip():
-#     """
-#     phi → rho → phi'  should preserve the zero-isocontour topology.
-#
-#     We check only that sign(phi) is preserved at each node, i.e. material
-#     nodes (phi < 0) remain material and void nodes (phi > 0) remain void
-#     after the roundtrip.  A sign-flip rate <= 0.5% is accepted to allow for
-#     a thin numerical transition layer near the interface.
-#
-#     Value accuracy is explicitly NOT checked: the rho_min floor collapses all
-#     deep-void phi values to the same level, and normalize_levelset re-derives
-#     a fresh SDF, so far-field magnitudes will differ by design.
-#     """
-#     mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
-#     vol_frac = 0.3
-#     h_min    = min_mesh_size(msh)
-#     phi0     = normalize_levelset(phi0, h_min)
-#
-#     # 1. phi → rho
-#     V_rho = fem.functionspace(msh, ("DG", 0))
-#     rho, _, meta = level_set_to_density(phi=phi0, V_rho=V_rho, vol_frac=vol_frac)
-#
-#
-#     # 2. rho → phi'
-#     phi_rt = density_to_level_set(rho=rho, V_phi=V_phi, vol_frac=vol_frac, meta=meta)
-#
-#     # 3. Normalize phi' to [-1, 1] for a consistent representation
-#     phi_rt_norm = normalize_levelset(phi_rt, h_min)
-#
-#     # 4. Sign-flip rate (primary check) — exclude the near-zero transition band
-#     phi0_vals  = phi0.x.array[:]
-#     phi_rt_vals = phi_rt_norm.x.array[:]
-#
-#     near_zero  = np.abs(phi0_vals) < 0.05
-#     phi0_far   = phi0_vals[~near_zero]
-#     phi_rt_far = phi_rt_vals[~near_zero]
-#
-#     sign_flips = np.sum(np.sign(phi0_far) != np.sign(phi_rt_far))
-#     flip_rate  = sign_flips / len(phi0_far)
-#     print(f"Sign flips outside near-zero band: {sign_flips}/{len(phi0_far)}  ({flip_rate*100:.2f}%)")
-#
-#     # Informational: relative L2
-#     diff_vals = phi0_vals - phi_rt_vals
-#     rel_l2    = np.linalg.norm(diff_vals) / (np.linalg.norm(phi0_vals) + 1e-12)
-#     print(f"Relative L2 error (FYI only):      {rel_l2:.4f}")
-#
-#     assert flip_rate <= 0.02, (
-#         f"Too many sign flips in roundtrip: {sign_flips}/{len(phi0_far)} "
-#         f"({flip_rate*100:.2f}% > 2%). "
-#         "The phi<->rho conversion is corrupting the zero-isocontour."
-#     )
-#     print("test_lsm_density_roundtrip  PASSED")
-#
-#     # --- visual ---
-#     diff_fn = fem.Function(V_phi)
-#     diff_fn.x.array[:] = diff_vals
-#
-#     _plot_scalar_field(msh, phi0_vals,          "phi original",
-#                        data_type="point", cmap="coolwarm")
-#     _plot_scalar_field(msh, phi_rt_vals,        "phi roundtrip (normalised)",
-#                        data_type="point", cmap="coolwarm")
-#     _plot_scalar_field(msh, diff_fn.x.array[:], "phi diff",
-#                        data_type="point", cmap="RdBu")
-#
+def test_lsm_density_roundtrip():
+    """
+    phi → rho → phi'  should preserve the zero-isocontour topology.
+
+    We check only that sign(phi) is preserved at each node, i.e. material
+    nodes (phi < 0) remain material and void nodes (phi > 0) remain void
+    after the roundtrip.  A sign-flip rate <= 0.5% is accepted to allow for
+    a thin numerical transition layer near the interface.
+
+    Value accuracy is explicitly NOT checked: the rho_min floor collapses all
+    deep-void phi values to the same level, and normalize_levelset re-derives
+    a fresh SDF, so far-field magnitudes will differ by design.
+    """
+    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
+    vol_frac = 0.3
+    h_min    = min_mesh_size(msh)
+    phi0     = normalize_levelset(phi0, h_min)
+
+    # 1. phi → rho
+    V_rho = fem.functionspace(msh, ("DG", 0))
+    rho, _, meta = level_set_to_density(phi=phi0, V_rho=V_rho, vol_frac=vol_frac)
+
+
+    # 2. rho → phi'
+    phi_rt = density_to_level_set(rho=rho, V_phi=V_phi, vol_frac=vol_frac)
+
+    # 3. Normalize phi' to [-1, 1] for a consistent representation
+    phi_rt_norm = normalize_levelset(phi_rt, h_min)
+
+    # 4. Sign-flip rate (primary check) — exclude the near-zero transition band
+    phi0_vals  = phi0.x.array[:]
+    phi_rt_vals = phi_rt_norm.x.array[:]
+
+    near_zero  = np.abs(phi0_vals) < 0.05
+    phi0_far   = phi0_vals[~near_zero]
+    phi_rt_far = phi_rt_vals[~near_zero]
+
+    sign_flips = np.sum(np.sign(phi0_far) != np.sign(phi_rt_far))
+    flip_rate  = sign_flips / len(phi0_far)
+    print(f"Sign flips outside near-zero band: {sign_flips}/{len(phi0_far)}  ({flip_rate*100:.2f}%)")
+
+    # Informational: relative L2
+    diff_vals = phi0_vals - phi_rt_vals
+    rel_l2    = np.linalg.norm(diff_vals) / (np.linalg.norm(phi0_vals) + 1e-12)
+    print(f"Relative L2 error (FYI only):      {rel_l2:.4f}")
+
+    assert flip_rate <= 0.02, (
+        f"Too many sign flips in roundtrip: {sign_flips}/{len(phi0_far)} "
+        f"({flip_rate*100:.2f}% > 2%). "
+        "The phi<->rho conversion is corrupting the zero-isocontour."
+    )
+    print("test_lsm_density_roundtrip  PASSED")
+
+    # --- visual ---
+    diff_fn = fem.Function(V_phi)
+    diff_fn.x.array[:] = diff_vals
+
+    _plot_scalar_field(msh, phi0_vals,          "phi original",
+                       data_type="point", cmap="coolwarm")
+    _plot_scalar_field(msh, phi_rt_vals,        "phi roundtrip (normalised)",
+                       data_type="point", cmap="coolwarm")
+    _plot_scalar_field(msh, diff_fn.x.array[:], "phi diff",
+                       data_type="point", cmap="RdBu")
+
 
 def test_density_to_level_set():
     """

@@ -18,7 +18,6 @@ letop
 
 **/iter_*.png
 **/*.bak
-**/*.pptx
 
 **/bak
 __pycache__/
