@@ -1,4 +1,3 @@
-from colorama import reinit
 from dolfinx import fem
 import numpy as np
 import ufl
@@ -17,26 +16,24 @@ os.chdir(os.path.dirname(__file__))
 class BeamProblem(SIMPOptimProblem):
     def __init__(self, vol_frac=0.4):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(
-            L=0.7, H=0.3, elx=70, ely=30, hole_x=1, hole_y=1,
+            L=1.0, H=0.5, elx=100, ely=50, hole_x=1, hole_y=1,
         )
-        self.phi0 = phi0
-        h_min = min_mesh_size(msh)
         V_rho = fem.functionspace(msh, ("DG", 0))
 
         self.simp_rho, _, _ = level_set_to_density(
-            phi=self.phi0,
+            phi=phi0,
             V_rho=V_rho,
             vol_frac=vol_frac,
             rho_min=1e-3,
             rho_max=1.0,
             tol=1e-5,
         )
-        self.simp_rho.x.array[:] = np.where(self.simp_rho.x.array > 0.4, 1.0, 1e-3)
+        self.simp_rho.x.array[:] = np.where(self.simp_rho.x.array > 0.4, 0.8, 1e-3)
 
         super().__init__(
             mat, msh, V0=V_rho,
             vol_frac=vol_frac, penalty=3.0,
-            filter_radius=h_min*2, backend="oc",
+            backend="oc",
         )
         # create the function space for displacement
         self.bcs = bcs
@@ -51,7 +48,7 @@ class BeamProblem(SIMPOptimProblem):
 
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
         # define load and boundary conditions
-        traction = np.array([0.0, -100.0])  # downward force
+        traction = np.array([0.0, -1.5e6])  # downward force
         t = fem.Constant(self.msh, traction)
 
         u = ufl.TrialFunction(self.V)
@@ -70,7 +67,7 @@ def beam_problem():
     problem = BeamProblem(vol_frac=0.4)
     # problem.solve(max_iteration=50, filename="simp_result.xdmf")
     result = problem.solve(
-        max_iteration=100,
+        max_iteration=200,
         filename="simp_result_poor_condition.xdmf",
     )
     print(result)

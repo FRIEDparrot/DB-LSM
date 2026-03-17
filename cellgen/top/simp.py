@@ -10,8 +10,9 @@ import time
 from nullspace_optimizer import EuclideanOptimizable, nlspace_solve
 from tqdm import tqdm
 
+from cellgen import ProjectionFilter
 from cellgen.optim import optimization_criteria
-from cellgen.utils import element_volumes
+from cellgen.utils import element_volumes, min_mesh_size
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
 from cellgen.filters import DistanceBasedFilter
@@ -55,19 +56,20 @@ class SIMPOptimProblem(ABC):
         V0: fem.FunctionSpace,
         vol_frac: float = 0.5,
         penalty: float=3.5,
-        filter_radius: float=0.02,
+        filter_radius: float=1.5,
         backend: str="oc",
     ):
         self.mat = mat
         self.msh = msh
+        self.h_min = min_mesh_size(msh)
         self.V0 = V0
         self.penalty = penalty
         self.vol_frac = vol_frac
         self.rho_min = 1e-3
         self.rho_max = 1.0
         self.lmbda, self.mu = mat.lmbda, mat.mu
-        self.filter = DistanceBasedFilter(msh, rmin=filter_radius, p=1.0)
-        
+        self.dist_filter = DistanceBasedFilter(msh, rmin=filter_radius * self.h_min, p=1.0)
+        self.proj_filter = ProjectionFilter(beta=0.6)
         self.lmbda_eff = fem.Function(V0)
         self.mu_eff = fem.Function(V0)
         self.dc_drho = fem.Function(V0)
@@ -151,13 +153,17 @@ class SIMPOptimProblem(ABC):
         design: Boolean mask for design region 
         """
         if self.backend != "oc":
-            raise ValueError(f"Unknown optimization backend: {self.backend}, use 'oc' or 'mma'.")
+            raise ValueError(f"Unknown optimization backend: {self.backend}, use 'oc'.")
+
         # Apply filter with design mask
-        rho = self.filter.apply(rho, design_mask=design)
+        rho_f = self.dist_filter.apply(rho, design_mask=design)
+        rho_p, drho_p_drho_f = self.proj_filter.apply(rho_f)
+
+        self.update_lame_parameters(rho_p)
         u = self.compute_displacement(self.mu_eff, self.lmbda_eff)
-        dc_drho = self.compute_sensitivity(rho, u)
-        dc_drho = self.filter.apply(dc_drho, design_mask=design)  # Filter sensitivity
-        rho_new, _ = optimization_criteria(rho, dc_drho, self.elem_vols, vol_frac=self.vol_frac, design_mask=design,
+        dc_drho_f = self.compute_sensitivity(rho_p, u) * drho_p_drho_f
+        dc_drho = self.dist_filter.apply(dc_drho_f, design_mask=design)   # Filter sensitivity
+        rho_new, _ = optimization_criteria(rho_p, dc_drho, self.elem_vols, vol_frac=self.vol_frac, design_mask=design,
                                            zeta=zeta, rho_min=self.rho_min, rho_max=self.rho_max, method="asymptotic")
         return rho_new
         
@@ -181,7 +187,6 @@ class SIMPOptimProblem(ABC):
             pbar = tqdm(range(max_iteration), desc="Optimization", ncols=100)
             for it in pbar:
                 t0 = time.time()
-                self.update_lame_parameters(rho.x.array)
                 rho_new_arr = self._select_optimization_backend(
                     rho.x.array, design, zeta=0.2
                 )
@@ -292,7 +297,7 @@ class SIMPOptimProblem(ABC):
                 energy_vec = self.compute_energy_density(x)  # free — already cached
                 dc_all = parent.penalty_factor * x ** parent.penalty_exp * energy_vec
                 dc_fn = fem.Function(parent.V0)
-                dc_fn.x.array[:] = parent.filter.apply(dc_all,design_mask=design)
+                dc_fn.x.array[:] = parent.dist_filter.apply(dc_all, design_mask=design)
                 dc_fn.x.scatter_forward()
                 return dc_fn.x.array[design].copy()
 

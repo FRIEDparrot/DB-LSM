@@ -42,7 +42,7 @@ class MyBeamProblem(DensityLevelSetOptimProblem):
 def main():
     problem = MyBeamProblem()
     print("Begin Density level set optimization")
-    problem.solve(filename="density-lsm-poor-condition.xdmf", max_epoch=100)
+    problem.solve(filename="density-lsm-poor-condition.xdmf", max_epoch=200)
 
 if __name__ == "__main__":
     main()
