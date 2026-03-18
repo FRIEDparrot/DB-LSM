@@ -13,10 +13,16 @@ from cellgen.mechanics import stress_e, strain
 from cellgen.sdf import normalize_levelset
 from cellgen.protocols import DensityDisplacementInterface
 from cellgen.top.optim_history import OptimizationHistory
-from cellgen.filters import DistanceBasedFilter, ThresholdProjectionFilter
+from cellgen.filters import (
+    DistanceBasedFilter,
+    ThresholdProjectionFilter,
+    HelmholtzFilter,
+    AllenCahnFilter,
+)
 from cellgen.optim.optim_backend_oc import OCBackendConfig
 from cellgen.protocols.optim_backends import ObjectiveResult
 from cellgen.utils import min_mesh_size, element_volumes
+from cellgen.top.simp import mnd, gsr
 
 """
 Topology optimization using Level-set method with density-based updating 
@@ -51,7 +57,7 @@ class DensityLevelSetOptimProblemConfig:
     rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
     use_density_filter: bool = True
     use_proj_filter: bool = True
-
+    history_filename: str = "history.csv"
     result_dir: str = "density_lsm_optim_results/"
     result_filename: str ="density_lsm_optim.xdmf"
 
@@ -96,6 +102,7 @@ class DensityLevelSetOptimProblem(
         ) if config.use_proj_filter else None
         self.elem_vols = element_volumes(msh=self.msh)
         self.optim_history = OptimizationHistory()
+        self._prev_interface_area: float | None = None
 
         # backend-specific configuration
         self.oc_backend_config = None
@@ -165,13 +172,44 @@ class DensityLevelSetOptimProblem(
                     phi.x.array[:] = phi_new.x.array[:]
                     phi.x.scatter_forward()
 
+                interface_area = self._compute_interface_measure(rho, threshold=cfg.vol_frac)
+                tai = (
+                    (interface_area - self._prev_interface_area) / self._prev_interface_area
+                    if self._prev_interface_area is not None and self._prev_interface_area != 0.0
+                    else None
+                )
+                self._prev_interface_area = interface_area
+
+                mnd_val = mnd(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+                gsr_val = gsr(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+                avg_grad = float(np.mean(objective.gradient)) if objective.gradient is not None else None
+                strain_energy = float(np.sum(objective.objective)) if objective.objective is not None else None
+
+                self.optim_history.add_iteration(
+                    iter_num=epoch,
+                    strain_energy=strain_energy,
+                    mnd=mnd_val,
+                    target_gradient=avg_grad,
+                    gsr=gsr_val,
+                    interface_area=interface_area,
+                    tai=tai,
+                )
+
                 print(
-                    "epoch: {},  J: {:.4f} time: {:.2f}s".format(
-                        epoch, np.sum(objective.objective), time.time() - t0
+                    "epoch: {},  J: {:.4f} time: {:.2f}s, area: {:.3f}, tai: {}, mnd: {:.3f}, gsr: {:.3f}".format(
+                        epoch,
+                        strain_energy if strain_energy is not None else 0.0,
+                        time.time() - t0,
+                        interface_area,
+                        f"{tai:.3f}" if tai is not None else "n/a",
+                        mnd_val,
+                        gsr_val,
                     )
                 )
                 xdmf.write_function(rho, epoch)
             xdmf.close()
+            history_path = Path(cfg.result_dir) / cfg.history_filename
+            self.optim_history.save_csv(str(history_path))
             return phi
         else:
             raise NotImplementedError(f"Backend {cfg.backend} not implemented yet")
@@ -235,3 +273,26 @@ class DensityLevelSetOptimProblem(
         )
 
         return rho_filtered, J_i.array, dJ_drho
+
+    def _compute_interface_measure(
+        self,
+        rho: fem.Function,
+        threshold: float,
+        window: float = 0.05,
+    ) -> float:
+        """
+        Approximate interface measure |Gamma| from a density field using a band around the threshold.
+
+        Elements whose density lies within `window` of `threshold` are counted as
+        interface cells; their contribution is scaled by volume^(d-1)/d to estimate
+        area/length depending on dimensionality.
+        """
+        rho_arr = rho.x.array
+        mask = np.abs(rho_arr - threshold) <= window
+        if not np.any(mask):
+            return 0.0
+        vols = self.elem_vols[mask]
+        dim = self.msh.topology.dim
+        area_equiv = np.power(vols, (dim - 1) / dim)
+        return float(np.sum(area_equiv))
+

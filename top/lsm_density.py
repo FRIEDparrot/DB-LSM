@@ -4,6 +4,7 @@ import numpy as np
 import ufl
 from dolfinx import fem
 from dolfinx.fem.petsc import LinearProblem
+from scipy.optimize import minimize_scalar
 
 from cellgen.sdf import reinitialize_level_set
 from cellgen.utils import element_volumes
@@ -71,105 +72,97 @@ def level_set_to_density(
     phi: fem.Function,
     V_rho: fem.FunctionSpace,
     vol_frac: float,
-    rho_min: float=1e-3,
-    rho_max: float=1.0,
+    rho_min: float = 1e-3,
+    rho_max: float = 1.0,
     beta=10,
-    tol: float=1e-5,
-    clip: float=0.05,
-) -> tuple[fem.Function, fem.Function, dict|None]:
-    """
-    Convert level-set function to density function space
-
-    :param phi: level-set function, range (-1, 1)
-    :param V_rho: space for the density function, typically a DG0
-    :param vol_frac: target volume fraction for the design
-    :param rho_min:
-    :param rho_max:
-    :param beta: sharpness parameter for the density mapping
-    :param tol: tolerance for the bisection method to find the beta parameter
-    :param clip: clip the rho value to calculate drho/dphi to prevent gradient vanish
-        when the level-set value is far from the boundary
-
-    :return:
-        rho: (dg0) density function in the target function space
-        drho_dphi: (dg0) sensitivity of density with respect to level-set function, used for optimization
-        meta: dictionary containing the parameters used for the mapping,
-            useful for debugging and analysis, return None only no valid mapping was found
-    """
+    tol: float = 1e-5,
+    clip: float = 0.05,
+) -> tuple[fem.Function, fem.Function, dict | None]:
     assert 0 <= vol_frac <= 1, "Volume fraction must be between 0 and 1."
     msh = phi.function_space.mesh
     vols = element_volumes(msh)
     total_volume = np.sum(vols)
 
-    # cast phi in dg0 function space
     phi_dg0 = fem.Function(V_rho)
     phi_dg0.interpolate(phi)
     phi_dg0.x.scatter_forward()
-    # check the phi must be normalized
-    if np.max(np.abs(phi_dg0.x.array)) > 1.0 or np.min(np.abs(phi_dg0.x.array)) < -1.0:
-        warnings.warn(
-            "Level-set function values exceed the expected range of (-1, 1)."
-            "Considering call `normalize_levelset` first"
-        )
     phi_cells = phi_dg0.x.array
 
-    upb = rho_max
-    lob = vol_frac + 1e-2
-    V_phi = np.dot(_rho_from_phi(
-        phi_cells,
-        V_f=vol_frac,
-        alpha=upb,
-        beta=beta,
-        rho_min=rho_min,
-        rho_max=rho_max),
-        vols
-    )
-    rho = fem.Function(V_rho)
-    drho_dphi = fem.Function(rho.function_space)
-    if V_phi <= vol_frac * total_volume:
-        # density function is 1
-        rho.x.array[:] = rho_max
-        drho_dphi.x.array[:] = 0.0
-        return rho, drho_dphi, None
-
-    # bisection alpha until the volume result difference reduce to tolerance
-    alpha = (upb + lob) / 2.0
-    rho_cells = None
-    while upb - lob > tol:
-        rho_cells = _rho_from_phi(
-            phi_cells,
-            V_f=vol_frac,
-            alpha=alpha,
-            beta=beta,
-            rho_min=rho_min,
-            rho_max=rho_max
+    if np.max(np.abs(phi_cells)) > 1.0:
+        warnings.warn(
+            "Level-set function values exceed the expected range of (-1, 1). "
+            "Consider calling `normalize_levelset` first."
         )
-        V_res = np.dot(rho_cells, vols) / total_volume
-        if abs(V_res - vol_frac) <= tol:
-            break
-        elif V_res > vol_frac:
-            upb = alpha   # decrease alpha
-        else:
-            lob = alpha   # increase alpha
-        alpha = (upb + lob) / 2.0
 
-    assert rho_cells is not None, "Density mapping failed to converge to the target volume fraction."
+    rho = fem.Function(V_rho)
+    drho_dphi = fem.Function(V_rho)
+
+    upb = rho_max
+    lob = min(upb - 1e-8, vol_frac + 1e-2)
+
+    def rho_from_alpha(a: float) -> np.ndarray:
+        return _rho_from_phi(
+            phi_cells, V_f=vol_frac, alpha=a, beta=beta, rho_min=rho_min, rho_max=rho_max
+        )
+
+    def vfrac_from_alpha(a: float) -> float:
+        return np.dot(rho_from_alpha(a), vols) / total_volume
+
+    # Eq (1.2.3): if V(alpha=1) <= V_f, use alpha=1 directly
+    V_phi = vfrac_from_alpha(upb)
+    if V_phi <= vol_frac:
+        alpha = upb
+        rho_cells = rho_from_alpha(alpha)
+        method = "alpha=1-branch"
+    else:
+        # Try bisection if bracket exists
+        f_lo = vfrac_from_alpha(lob) - vol_frac
+        f_hi = V_phi - vol_frac
+
+        if f_lo * f_hi <= 0:
+            a, b = lob, upb
+            for _ in range(80):
+                alpha = 0.5 * (a + b)
+                f_mid = vfrac_from_alpha(alpha) - vol_frac
+                if abs(f_mid) <= tol or (b - a) <= tol:
+                    break
+                if f_lo * f_mid <= 0:
+                    b = alpha
+                    f_hi = f_mid
+                else:
+                    a = alpha
+                    f_lo = f_mid
+            rho_cells = rho_from_alpha(alpha)
+            method = "bisection"
+        else:
+            # Non-monotone / no bracket: find closest alpha quickly
+            res = minimize_scalar(
+                lambda a: abs(vfrac_from_alpha(a) - vol_frac),
+                bounds=(lob, upb),
+                method="bounded",
+                options={"xatol": tol},
+            )
+            alpha = float(res.x)
+            rho_cells = rho_from_alpha(alpha)
+            method = "bounded-minimize"
+
     rho.x.array[:] = rho_cells
     rho.x.scatter_forward()
 
-    # also compute the derivative of density with respect to level-set for sensitivity analysis
     gamma = alpha / vol_frac - 1.0
     phi_min = _phi_from_rho(np.full(rho.x.array.shape, clip), alpha=alpha, beta=beta, V_f=vol_frac)
     phi_max = _phi_from_rho(np.full(rho.x.array.shape, alpha - clip), alpha=alpha, beta=beta, V_f=vol_frac)
-    phi_clip = np.clip(phi_cells, phi_min, phi_max)  # clip to prevent gradient vanish
+    phi_clip = np.clip(phi_cells, phi_min, phi_max)
     drho_dphi_cells = alpha * beta * gamma * np.exp(-beta * phi_clip) / (1.0 + gamma * np.exp(-beta * phi_clip)) ** 2
 
-    # The sensitivity is w.r.t phi, so it should be in the same space as phi
     drho_dphi.x.array[:] = drho_dphi_cells
     drho_dphi.x.scatter_forward()
+
     meta = {
-        "alpha": alpha,
-        "beta": beta,
+        "alpha": float(alpha),
+        "beta": float(beta),
+        "method": method,
+        "volume_fraction": float(np.dot(rho_cells, vols) / total_volume),
     }
     return rho, drho_dphi, meta
 

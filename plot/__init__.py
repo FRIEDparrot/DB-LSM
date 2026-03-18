@@ -1,1 +1,1 @@
-from .plotter import ImplicitPlotter
+from .implicit_plotter import ImplicitPlotter

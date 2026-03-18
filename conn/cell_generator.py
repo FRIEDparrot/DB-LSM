@@ -1,5 +1,5 @@
 import numpy as np
-from cellgen.plot.plotter import ImplicitPlotter
+from cellgen.plot.implicit_plotter import ImplicitPlotter
 from ..utils.region import Region
 from cellgen.cells.data import (
     get_tesseract_data,
