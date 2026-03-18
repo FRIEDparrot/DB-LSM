@@ -268,7 +268,7 @@ class LevelSetOptimProblem(ABC):
     def compute_shape_sensitivity( 
         self,
         u: fem.Function,
-        phi: fem.Function
+        phi: fem.Function,
     ) -> fem.Function:
         r"""
         Compute the shape sensitivity for level set update.
