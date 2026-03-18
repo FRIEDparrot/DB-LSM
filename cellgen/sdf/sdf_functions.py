@@ -1,10 +1,5 @@
-from re import M
 import ufl
-from mpi4py import MPI
-from cellgen.utils import smoothed_sign_function, min_mesh_size
-import warnings
-from dolfinx import fem, io, mesh
-from dolfinx.fem.petsc import LinearProblem
+from dolfinx import fem
 import numpy as np 
 import skfmm 
 from scipy.interpolate import RegularGridInterpolator
@@ -165,6 +160,27 @@ def reinitialize_level_set(
     phi_res.x.array[:] = -sdf.x.array[:]
     phi_res.x.scatter_forward()
     return phi_res
+
+def normalize_levelset(
+    phi,
+    h_min:float,
+    factor:float=5.0,
+):
+    """
+    Normalize the level-set function to be in the range of (-1, 1)
+        for better density mapping.
+
+    :param phi:
+    :param h_min:
+    :param factor:
+    :return:
+    """
+    # reinitialize the level-set function to be a signed distance function
+    phi_reinit = reinitialize_level_set(phi)
+    phi_array = phi_reinit.x.array / (h_min * factor)
+    phi_reinit.x.array[:] = np.clip(phi_array, -1.0, 1.0)
+    phi_reinit.x.scatter_forward()
+    return phi_reinit
 
 # def reinitialize_sdf_fast(
 #     phi0:fem.Function,

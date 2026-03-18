@@ -5,7 +5,7 @@ import os
 
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import initialize_cantilever_problem
-from cellgen.top import DensityLevelSetOptimProblem
+from cellgen.top import DensityLevelSetOptimProblem, DensityLevelSetOptimProblemConfig
 
 os.chdir(os.path.dirname(__file__))
 
@@ -15,11 +15,22 @@ elx, ely = 100, 50    # elements in x and y direction
 class MyBeamProblem(DensityLevelSetOptimProblem):
     def __init__(self):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(
-            L=1.0, H=0.5, elx=elx, ely=ely, hole_x=1, hole_y=1
+            L=1.0, H=0.5, elx=elx, ely=ely, hole_x=6, hole_y=4
         )
-        super().__init__(mat, msh, V_phi=V1, phi0=phi0, vol_frac=0.4, penalty=3.0)
-        self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value
-        self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load
+        config = DensityLevelSetOptimProblemConfig(
+            vol_frac=0.4,
+            penalty=3.0,
+            reinit_epoch=10,
+            backend="oc",
+            rho_min=1e-3,
+            rho_max=1.0 - 1e-3,
+            use_density_filter=True,
+            use_proj_filter=True,
+            result_dir="density_lsm_optim_results/",
+            result_filename="density_lsm_optim.xdmf",
+        )
+        super().__init__(mat, msh, V_phi=V1, phi0=phi0)
+        self.traction = fem.Constant(msh, (0.0, -1.5e6))
         self.V2 = V2
         self.bcs = bcs
         self.ds_load = ds_load
@@ -31,7 +42,7 @@ class MyBeamProblem(DensityLevelSetOptimProblem):
         epsilon_u = strain(u)
         sigma_u = stress_e(mu=mu, lmbda=lmbda, epsilon=epsilon_u)
 
-        # compute a and L (since we don't remove ds_load, use it)
+        # compute a and L (since we don't remove ds_load, we use it)
         a = ufl.inner(sigma_u, epsilon_v) * ufl.dx
         L = ufl.inner(self.traction, v) * self.ds_load  # rho * g * dx + f * v * ds
 
@@ -42,7 +53,7 @@ class MyBeamProblem(DensityLevelSetOptimProblem):
 def main():
     problem = MyBeamProblem()
     print("Begin Density level set optimization")
-    problem.solve(filename="density-lsm-poor-condition.xdmf", max_epoch=200)
+    problem.solve(max_epoch=100)
 
 if __name__ == "__main__":
     main()

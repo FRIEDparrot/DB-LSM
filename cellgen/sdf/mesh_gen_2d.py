@@ -1,5 +1,5 @@
 import gmsh   
-from gmsh import occ 
+from gmsh import occ
 
 class StrutCell2d:
     def __init__(self, points, grid):

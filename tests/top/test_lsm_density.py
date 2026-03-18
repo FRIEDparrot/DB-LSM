@@ -4,7 +4,7 @@ import pyvista as pv
 from dolfinx import fem, plot
 import numpy as np
 
-from cellgen.top.density_levelset import normalize_levelset
+from cellgen.sdf import normalize_levelset
 from cellgen.top.lsm_density import (
     _rho_from_phi, _phi_from_rho,
     level_set_to_density, density_to_level_set,

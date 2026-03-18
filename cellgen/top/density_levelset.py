@@ -1,17 +1,21 @@
 import time
+from pathlib import Path
 
 import ufl
 from dolfinx import fem, mesh, io
 import numpy as np
 from abc import ABC, abstractmethod
 from typing import Literal
+from dataclasses import dataclass
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain
-from cellgen.top.lsm_density import level_set_to_density, density_to_level_set
+from cellgen.sdf import normalize_levelset
+from cellgen.protocols import DensityDisplacementInterface
+from cellgen.top.optim_history import OptimizationHistory
 from cellgen.filters import DistanceBasedFilter, ThresholdProjectionFilter
-from cellgen.optim import optimization_criteria
-from cellgen.sdf import reinitialize_level_set
+from cellgen.optim.optim_backend_oc import OCBackendConfig
+from cellgen.protocols.optim_backends import ObjectiveResult
 from cellgen.utils import min_mesh_size, element_volumes
 
 """
@@ -36,67 +40,80 @@ def effective_lame_params(
     lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
     return lmbda, mu
 
-def normalize_levelset(
-    phi,
-    h_min:float,
-    factor:float=5.0,
+
+@dataclass
+class DensityLevelSetOptimProblemConfig:
+    vol_frac: float = 0.4
+    penalty: float = 3.0
+    reinit_epoch: int = 10
+    backend: DENSITY_LSM_BACKEND_TYPE = "oc"
+    rho_min: float = 1e-3
+    rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
+    use_density_filter: bool = True
+    use_proj_filter: bool = True
+
+    result_dir: str = "density_lsm_optim_results/"
+    result_filename: str ="density_lsm_optim.xdmf"
+
+class DensityLevelSetOptimProblem(
+    ABC,
+    DensityDisplacementInterface,
 ):
-    """
-    Normalize the level-set function to be in the range of (-1, 1)
-        for better density mapping.
-
-    :param phi:
-    :param h_min:
-    :param factor:
-    :return:
-    """
-    # reinitialize the level-set function to be a signed distance function
-    phi_reinit = reinitialize_level_set(phi)
-    phi_array = phi_reinit.x.array / (h_min * factor)
-    phi_reinit.x.array[:] = np.clip(phi_array, -1.0, 1.0)
-    phi_reinit.x.scatter_forward()
-    return phi_reinit
-
-class DensityLevelSetOptimProblem(ABC):
     def __init__(self,
                  mat: MaterialProperty,
                  msh: mesh.Mesh,
                  V_phi: fem.FunctionSpace,
                  phi0: fem.Function,
-                 vol_frac=0.4, penalty=3.0,
-                 backend: DENSITY_LSM_BACKEND_TYPE="oc"):
+                 config: DensityLevelSetOptimProblemConfig = None):
         """
         Level set optimization with density-based strategy.
 
         :param msh:
         :param phi0:
-        :param vol_frac:
-        :param penalty:
+        :param config: configures for the problem solver
         """
-        self.rho_min = 1e-3
-        self.rho_max = 1.0 - 1e-3
+        if config is None:
+            config = DensityLevelSetOptimProblemConfig()
 
+        self.config = config
         self.mat = mat
         self.msh = msh
-        self.vol_frac = vol_frac
+
         self.h_min = min_mesh_size(msh)
         self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=5.0)
         # V0 : function space for density, DG0 space
         self.V0 = fem.functionspace(msh, ("DG", 0))
         # V1 : function space for level-set function, typically CG1 space
         self.V1 = V_phi
-        self.penalty = penalty
+        self.penalty = config.penalty
         self.density_filter = DistanceBasedFilter(
             msh=msh, rmin=1.5 * self.h_min, p=1.0,
             filter_type="element",
-        )
+        ) if config.use_density_filter else None
         self.proj_filter = ThresholdProjectionFilter(
             beta=6.0,
-            eta=vol_frac,
-        )
+            eta=config.vol_frac,
+        ) if config.use_proj_filter else None
         self.elem_vols = element_volumes(msh=self.msh)
-        self.backend = backend
-        self.reinit_epoch = 10
+        self.optim_history = OptimizationHistory()
+
+        # backend-specific configuration
+        self.oc_backend_config = None
+        self._objective_callback = None
+        if config.backend == "oc":
+            def objective_callback(rho_fn: fem.Function):
+                rho_filtered_arr, J_i, dJ_drho = self.optim_target(rho_fn)
+                rho_filtered_fn = fem.Function(self.V0)
+                rho_filtered_fn.x.array[:] = rho_filtered_arr
+                rho_filtered_fn.x.scatter_forward()
+                return rho_filtered_fn, ObjectiveResult(objective=J_i, gradient=dJ_drho)
+
+            self.oc_backend_config = OCBackendConfig.from_problem_config(
+                cfg=config,
+                beta=self.proj_filter.beta if self.proj_filter else None,
+                norm_factor=5.0,
+            )
+            self._objective_callback = objective_callback
 
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
@@ -106,59 +123,58 @@ class DensityLevelSetOptimProblem(ABC):
         """
         raise NotImplementedError("compute_displacement method must be implemented by subclass")
 
-    def solve(self, max_epoch = 50, filename="density_lsm_optim.xdmf"):
+    def solve(self, max_epoch = 50):
         """
         Solve the topology optimization problem
 
         :return:
         """
-        if self.backend == "oc":
-            # use optimality criteria method to update the level-set function
-            phi = self.phi0
-            rho, _, _ = level_set_to_density(
-                phi, V_rho=self.V0,
-                vol_frac=self.vol_frac,
-                rho_min=self.rho_min,
-                rho_max=self.rho_max,
-            )
-            
-            # plot the density field
-            xdmf = io.XDMFFile(self.msh.comm, filename, "w")
-            xdmf.write_mesh(self.msh)
+        cfg = self.config
+        if cfg.backend == "oc":
+            oc_cfg = self.oc_backend_config
+            if oc_cfg is None:
+                raise ValueError("OC backend config not initialized.")
 
+            backend = oc_cfg.build_backend(
+                mat=self.mat,
+                V_rho=self.V0,
+                V_phi=self.V1,
+                h_min=self.h_min,
+                compute_displacement=self.compute_displacement,
+                proj_filter=self.proj_filter,
+                elem_vols=self.elem_vols,
+                objective_callback=self._objective_callback,
+            )
+
+            phi = self.phi0
+            rho_cast = backend.forward_cast(phi)
+            rho = rho_cast.field
+
+            result_dir = Path(cfg.result_dir)
+            result_dir.mkdir(parents=True, exist_ok=True)
+            xdmf_path = result_dir / cfg.result_filename
+            xdmf = io.XDMFFile(self.msh.comm, str(xdmf_path), "w")
+            xdmf.write_mesh(self.msh)
             for epoch in range(max_epoch):
                 t0 = time.time()
-                rho_filtered, J_i, dJ_drho = self.optim_target(rho)
-                rho_new_arr, _ = optimization_criteria(
-                    rho=rho_filtered,
-                    dc_drho=dJ_drho,
-                    elem_vols=self.elem_vols,
-                    vol_frac=self.vol_frac,
-                    rho_min=self.rho_min,
-                    rho_max=self.rho_max,
-                    method="asymptotic"
-                )
-                rho.x.array[:] = rho_new_arr
-                if (epoch + 1) % self.reinit_epoch == 0:
-                    # Extract the levelset function
-                    rho_new = fem.Function(self.V0)
-                    rho_new.x.array[:] = rho_new_arr
-                    rho_new.x.scatter_forward()
-                    phi_new = density_to_level_set(
-                        rho_new, V_phi=self.V1,
-                        vol_frac=self.vol_frac,
-                    )
-                    phi_new = normalize_levelset(
-                        phi_new, h_min=self.h_min, factor=5.0
-                    )
+                objective = backend.compute_objective(rho)
+                rho = backend.update(rho, objective)
+
+                if (epoch + 1) % cfg.reinit_epoch == 0:
+                    phi_new = backend.backward_cast(rho)
                     phi.x.array[:] = phi_new.x.array[:]
                     phi.x.scatter_forward()
-                print("epoch: {},  J: {:.4f} time: {:.2f}s".format(epoch, np.sum(J_i), time.time() - t0))
+
+                print(
+                    "epoch: {},  J: {:.4f} time: {:.2f}s".format(
+                        epoch, np.sum(objective.objective), time.time() - t0
+                    )
+                )
                 xdmf.write_function(rho, epoch)
             xdmf.close()
             return phi
         else:
-            raise NotImplementedError(f"Backend {self.backend} not implemented yet")
+            raise NotImplementedError(f"Backend {cfg.backend} not implemented yet")
 
     def optim_target(
         self,
@@ -177,13 +193,23 @@ class DensityLevelSetOptimProblem(ABC):
                 (used for density-based updating strategy)
             3. drho_dphi : sensitivity of the density with respect to the level-set function
         """
-        rho_filtered = self.density_filter.apply(rho.x.array)
-        rho_p, drho_p_drho_f = self.proj_filter.apply(rho_filtered)
+        cfg = self.config
+        rho_arr = rho.x.array
+        rho_filtered = (
+            self.density_filter.apply(rho_arr)
+            if self.density_filter is not None
+            else rho_arr
+        )
+        if self.proj_filter is not None:
+            rho_p, drho_p_drho_f = self.proj_filter.apply(rho_filtered)
+        else:
+            rho_p = rho_filtered
+            drho_p_drho_f = np.ones_like(rho_p)
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
             rho=rho_p, penalty=self.penalty,
-            rho_min=self.rho_min,
-            rho_max=self.rho_max,
+            rho_min=cfg.rho_min,
+            rho_max=cfg.rho_max,
         )
         mu_func = fem.Function(self.V0)
         mu_func.x.array[:] = mu
@@ -199,8 +225,13 @@ class DensityLevelSetOptimProblem(ABC):
         ))  # Energy density at each element
 
         # compute gradient, and also apply gradient filter
-        dJ_drho_b = - self.penalty * (1.0 - self.rho_min) * \
+        dJ_drho_b = - self.penalty * (1.0 - cfg.rho_min) * \
             (rho_p ** (self.penalty - 1.0)) * J_i.array / self.mat.E
-        dJ_drho = self.density_filter.apply(dJ_drho_b * drho_p_drho_f) # filter the sensitivity as well
+        dJ_drho_pre = dJ_drho_b * drho_p_drho_f
+        dJ_drho = (
+            self.density_filter.apply(dJ_drho_pre)
+            if self.density_filter is not None
+            else dJ_drho_pre
+        )
 
         return rho_filtered, J_i.array, dJ_drho

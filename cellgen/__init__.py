@@ -16,15 +16,9 @@ from .homo import (
     HomogenizationVisualizer,
 )
 from .sdf import (
-    square_center,
-    rectangle_center, 
-    rectangle_cornor, 
-    circle,
-    sphere,
-    cube,
-    box_center,
-    box_corner,
-    blend_sdf,    
+    blend_sdf,
+    normalize_levelset,
+    reinitialize_level_set,
 )
 
 from .filters import (
