@@ -54,19 +54,14 @@ class OCBackendConfig:
 		objective_callback: Callable[[fem.Function], Any] | None = None,
 	) -> "OCBackend":
 		backend = OCBackend(
+			cfg=self,
 			mat=mat,
 			V_rho=V_rho,
 			V_phi=V_phi,
 			h_min=h_min,
-			vol_frac=self.vol_frac,
 			compute_displacement=compute_displacement,
-			penalty=self.penalty,
-			rho_min=self.rho_min,
-			rho_max=self.rho_max,
-			beta=self.beta,
 			proj_filter=proj_filter,
 			elem_vols=elem_vols,
-			norm_factor=self.norm_factor,
 			objective_callback=objective_callback,
 		)
 		return backend
@@ -79,34 +74,24 @@ class OCBackend(DensityBackend):
 
 	def __init__(
 		self,
+		cfg: OCBackendConfig,
 		mat: MaterialProperty,
 		V_rho: fem.FunctionSpace,
 		V_phi: fem.FunctionSpace,
 		h_min: float,
-		vol_frac: float,
 		compute_displacement,
-		penalty: float = 3.0,
-		rho_min: float = 1e-3,
-		rho_max: float = 1.0 - 1e-3,
-		beta: float = 10.0,
 		proj_filter: ThresholdProjectionFilter | None = None,
 		elem_vols: np.ndarray | None = None,
-		norm_factor: float = 5.0,
 		objective_callback: Callable[[fem.Function], Any] | None = None,
 	):
+		self.cfg = cfg
 		self.mat = mat
 		self.V_rho = V_rho
 		self.V_phi = V_phi
 		self.h_min = h_min
-		self.vol_frac = vol_frac
-		self.penalty = penalty
-		self.rho_min = rho_min
-		self.rho_max = rho_max
-		self.beta = beta
 		self.compute_displacement = compute_displacement
 		self.proj_filter = proj_filter
 		self.elem_vols = elem_vols
-		self.norm_factor = norm_factor
 		self.objective_callback = objective_callback
 		self._last_design_field_for_update: fem.Function | None = None
 
@@ -114,10 +99,10 @@ class OCBackend(DensityBackend):
 		rho, drho_dphi, meta = level_set_to_density(
 			phi,
 			V_rho=self.V_rho,
-			vol_frac=self.vol_frac,
-			rho_min=self.rho_min,
-			rho_max=self.rho_max,
-			beta=self.beta,
+			vol_frac=self.cfg.vol_frac,
+			rho_min=self.cfg.rho_min,
+			rho_max=self.cfg.rho_max,
+			beta=self.cfg.beta,
 		)
 		return ForwardCastResult(field=rho, sensitivity=drho_dphi, meta=meta)
 
@@ -125,18 +110,18 @@ class OCBackend(DensityBackend):
 		phi = density_to_level_set(
 			rho,
 			V_phi=self.V_phi,
-			vol_frac=self.vol_frac,
-			beta=self.beta,
+			vol_frac=self.cfg.vol_frac,
+			beta=self.cfg.beta,
 		)
 		phi_norm = normalize_levelset(
 			phi,
 			h_min=self.h_min,
-			factor=self.norm_factor,
+			factor=self.cfg.norm_factor,
 		)
 		return phi_norm
 
 	def set_beta(self, beta: float) -> None:
-		self.beta = beta
+		self.cfg.beta = beta
 
 	def compute_objective(self, rho: fem.Function) -> ObjectiveResult:
 		if self.objective_callback is None:
@@ -163,9 +148,9 @@ class OCBackend(DensityBackend):
 			rho=rho_arr,
 			dc_drho=objective.gradient,
 			elem_vols=self.elem_vols,
-			vol_frac=self.vol_frac,
-			rho_min=self.rho_min,
-			rho_max=self.rho_max,
+			vol_frac=self.cfg.vol_frac,
+			rho_min=self.cfg.rho_min,
+			rho_max=self.cfg.rho_max,
 			method="asymptotic",
 		)
 		design_field.x.array[:] = rho_new_arr

@@ -1,27 +1,67 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
+from enum import Enum
+from typing import Optional
 
+from cellgen.schedulers.plateau_detector import PlateauDetectorConfig, PlateauDetector
 
+class SchedulerStage(Enum):
+    DENSITY = "density"
+    HEURISTIC = "heuristic"
+    LEVEL_SET = "level_set"
 
 @dataclass
 class DensityLSMSchedulerConfig:
-    """
-    Configuration for DensityLSMScheduler.
-    """
+    """Configuration for DensityLSMScheduler."""
     max_iterations: int = 100
-    reinit_interval: int = 10
-    density_iteration_prop: float = 0.3   #
+    density_reinit_interval: int = 5
+    level_set_reinit_interval: int = 3
+    density_iteration_prop: float = 0.30      # stage-1 proportion
+    heuristic_prop: float = 0.40              # stage-2 proportion
+    plateau_window: int = 10
+    plateau_mean_threshold: float = 5.0e-3    # mean |ΔJ|/|J| threshold
+    plateau_cv_threshold: float = 0.10        # coefficient of variation threshold on J
+    plateau_eps: float = 1.0e-12
+    min_plateau_interval: int = 3             # min epochs between plateau-driven actions
+
+
+@dataclass
+class SchedulerDecision:
+    stage: SchedulerStage
+    density_update: bool
+    plateau: bool
+    mean_relative_change: Optional[float]
+    objective_cv: Optional[float]
+    should_compare_gradients: bool
+    should_switch_to_level_set: bool
 
 
 class DensityLSMScheduler:
-    """
-    Scheduler for density-based level-set optimization.
-    This scheduler manages the optimization flow, including when to perform
-    density updates and level-set reinitialization.
-    """
+    """Three-stage scheduler with plateau detection gating backend switches."""
+
     def __init__(self, config: DensityLSMSchedulerConfig):
         self.config = config
         self.iteration = 0
-        self._density_update = True   #
+        self._density_update = True
+        self._stage1_end = int(config.max_iterations * config.density_iteration_prop)
+        self._stage2_end = self._stage1_end + int(config.max_iterations * config.heuristic_prop)
+        plateau_cfg = PlateauDetectorConfig(
+            window=config.plateau_window,
+            mean_threshold=config.plateau_mean_threshold,
+            cv_threshold=config.plateau_cv_threshold,
+            eps=config.plateau_eps,
+        )
+        self._plateau_detector = PlateauDetector(plateau_cfg)
+        self._last_plateau_action_iter = -config.min_plateau_interval
+
+    @property
+    def stage(self) -> SchedulerStage:
+        if self.iteration < self._stage1_end:
+            return SchedulerStage.DENSITY
+        if self.iteration < self._stage2_end:
+            return SchedulerStage.HEURISTIC
+        return SchedulerStage.LEVEL_SET
 
     @property
     def density_update(self) -> bool:
@@ -31,20 +71,59 @@ class DensityLSMScheduler:
     def level_set_update(self) -> bool:
         return not self._density_update
 
-    def should_update_density(self) -> bool:
-        """
-        Determine if the density should be updated at the current iteration.
-        """
-        return self.iteration < int(self.config.max_iterations * self.config.density_iteration_prop)
-
     def should_reinitialize(self) -> bool:
-        """
-        Determine if the level-set function should be reinitialized at the current iteration.
-        """
-        return self.iteration > 0 and self.iteration % self.config.reinit_interval == 0
+        """Reinitialize based on current update mode and configured interval."""
+        interval = (
+            self.config.density_reinit_interval
+            if self._density_update
+            else self.config.level_set_reinit_interval
+        )
+        return interval > 0 and self.iteration > 0 and self.iteration % interval == 0
 
-    def step(self, ):
+    def _can_take_plateau_action(self) -> bool:
+        return (self.iteration - self._last_plateau_action_iter) >= self.config.min_plateau_interval
+
+    def step(self, objective: Optional[float] = None) -> SchedulerDecision:
         """
-        Advance the scheduler to the next iteration.
+        Advance scheduler one epoch.
+
+        Plateau detection is active only in stages 2 and 3. In stage 2 a plateau
+        triggers gradient-comparison request; in stage 3 a plateau while on
+        density-based updates triggers an immediate switch to level-set updates.
         """
+        stage = self.stage
+        detection = None
+        if objective is not None and stage != SchedulerStage.DENSITY:
+            detection = self._plateau_detector.update(objective)
+
+        should_compare = False
+        should_switch = False
+        plateau_flag = False
+        mean_rc = None
+        obj_cv = None
+
+        if detection is not None:
+            plateau_flag = detection.plateau
+            mean_rc = detection.mean_relative_change
+            obj_cv = detection.objective_cv
+
+            if plateau_flag and self._can_take_plateau_action():
+                if stage == SchedulerStage.HEURISTIC:
+                    should_compare = True  # caller should compute both gradients
+                    self._last_plateau_action_iter = self.iteration
+                elif stage == SchedulerStage.LEVEL_SET and self._density_update:
+                    should_switch = True
+                    self._density_update = False
+                    self._last_plateau_action_iter = self.iteration
+
         self.iteration += 1
+
+        return SchedulerDecision(
+            stage=stage,
+            density_update=self._density_update,
+            plateau=plateau_flag,
+            mean_relative_change=mean_rc,
+            objective_cv=obj_cv,
+            should_compare_gradients=should_compare,
+            should_switch_to_level_set=should_switch,
+        )

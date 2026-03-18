@@ -12,9 +12,13 @@ class OptimizationHistory:
         self.volume_fractions: List[Optional[float]] = []
         self.strain_energies: List[Optional[float]] = []
         self.vol_frac_changes: List[Optional[float]] = []
-        self.mean_nondiscreteness: List[Optional[float]] = []
+        self.mean_non_discreteness: List[Optional[float]] = []
         self.avg_material_moves: List[Optional[float]] = []
         self.beta_values: List[Optional[float]] = []
+        self.target_gradients: List[Optional[float]] = []
+        self.gray_scale_ratios: List[Optional[float]] = []
+        self.interface_areas: List[Optional[float]] = []
+        self.topo_activity_index: List[Optional[float]] = []
         self.custom_metrics: Dict[str, List[Any]] = {}
 
     def add_iteration(
@@ -27,6 +31,10 @@ class OptimizationHistory:
         mnd: Optional[float] = None,
         avg_material_move: Optional[float] = None,
         beta: Optional[float] = None,
+        target_gradient: Optional[float] = None,
+        gsr: Optional[float] = None,
+        interface_area: Optional[float] = None,
+        tai: Optional[float] = None,
         **custom: Any,
     ) -> None:
         """Add data from an iteration.
@@ -45,9 +53,13 @@ class OptimizationHistory:
         self.volume_fractions.append(vol_frac)
         self.strain_energies.append(strain_energy)
         self.vol_frac_changes.append(vol_change)
-        self.mean_nondiscreteness.append(mnd)
+        self.mean_non_discreteness.append(mnd)
         self.avg_material_moves.append(avg_material_move)
         self.beta_values.append(beta)
+        self.target_gradients.append(target_gradient)
+        self.gray_scale_ratios.append(gsr)
+        self.interface_areas.append(interface_area)
+        self.topo_activity_index.append(tai)
 
         for key, value in custom.items():
             if key not in self.custom_metrics:
@@ -66,9 +78,13 @@ class OptimizationHistory:
             'volume_fraction': self.volume_fractions[idx],
             'strain_energy': self.strain_energies[idx],
             'vol_frac_change': self.vol_frac_changes[idx],
-            'mnd': self.mean_nondiscreteness[idx],
+            'mnd': self.mean_non_discreteness[idx],
             'avg_material_move': self.avg_material_moves[idx],
             'beta': self.beta_values[idx],
+            'target_gradient': self.target_gradients[idx],
+            'gsr': self.gray_scale_ratios[idx],
+            'interface_area': self.interface_areas[idx],
+            'tai': self.topo_activity_index[idx],
         }
         for key, values in self.custom_metrics.items():
             record[key] = values[idx] if values else None
@@ -84,9 +100,13 @@ class OptimizationHistory:
                 'volume_fraction': self.volume_fractions[i],
                 'strain_energy': self.strain_energies[i],
                 'vol_frac_change': self.vol_frac_changes[i],
-                'mnd': self.mean_nondiscreteness[i],
+                'mnd': self.mean_non_discreteness[i],
                 'avg_material_move': self.avg_material_moves[i],
                 'beta': self.beta_values[i],
+                'target_gradient': self.target_gradients[i],
+                'gsr': self.gray_scale_ratios[i],
+                'interface_area': self.interface_areas[i],
+                'tai': self.topo_activity_index[i],
             }
             for key, values in self.custom_metrics.items():
                 row[key] = values[i] if i < len(values) else None
@@ -101,9 +121,13 @@ class OptimizationHistory:
             'volume_fractions': self.volume_fractions,
             'strain_energies': self.strain_energies,
             'vol_frac_changes': self.vol_frac_changes,
-            'mean_nondiscreteness': self.mean_nondiscreteness,
+            'mean_non_discreteness': self.mean_non_discreteness,
             'avg_material_moves': self.avg_material_moves,
             'beta_values': self.beta_values,
+            'target_gradients': self.target_gradients,
+            'gray_scale_ratios': self.gray_scale_ratios,
+            'interface_areas': self.interface_areas,
+            'topo_activity_index': self.topo_activity_index,
             **self.custom_metrics,
         }
 
@@ -128,6 +152,10 @@ class OptimizationHistory:
             'mnd',
             'avg_material_move',
             'beta',
+            'target_gradient',
+            'gsr',
+            'interface_area',
+            'tai',
         ]
         custom_fields = [k for k in self.custom_metrics.keys() if k not in base_fields]
         fieldnames = base_fields + custom_fields

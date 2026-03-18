@@ -29,7 +29,7 @@ class MyBeamProblem(DensityLevelSetOptimProblem):
             result_dir="density_lsm_optim_results/",
             result_filename="density_lsm_optim.xdmf",
         )
-        super().__init__(mat, msh, V_phi=V1, phi0=phi0)
+        super().__init__(mat, msh, V_phi=V1, phi0=phi0, config=config)
         self.traction = fem.Constant(msh, (0.0, -1.5e6))
         self.V2 = V2
         self.bcs = bcs

@@ -113,7 +113,7 @@ F, coords = gen.generateTRUSS(num_types=3)
 ## Visualization
 
 ```python
-from cellgen.plot.plotter import ImplicitPlotter
+from cellgen.plot.implicit_plotter import ImplicitPlotter
 
 # Generate TRUSS
 gen = LatticeGenerator(resolution=50)

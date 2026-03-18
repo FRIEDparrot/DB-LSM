@@ -5,6 +5,7 @@
       <w>boomeramg</w>
       <w>cahn</w>
       <w>dcdrho</w>
+      <w>denom</w>
       <w>dolfinx</w>
       <w>dphi</w>
       <w>drho</w>
@@ -21,6 +22,7 @@
       <w>qquad</w>
       <w>rmin</w>
       <w>rtol</w>
+      <w>vfrac</w>
       <w>xdmf</w>
     </words>
   </dictionary>
