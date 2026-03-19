@@ -7,21 +7,6 @@ import matplotlib.pyplot as plt
 from cellgen.utils import finite_difference
 from tqdm import tqdm
 
-r"""
-A MMA problem solver in python for general optimization problem
-
-.. math :: 
-    \begin{aligned}
-    \text{minimize}  &  \quad f_{0} (x)  \\
-    \text{subject to} &  \quad f_{i} (x) \leq  \hat{f}_{i} \qquad \text{for } i = 1, \dots m \\
-    &  \quad  \underline{x}_{j} \leq  x_{j} \leq \overline{x}_{j}  \quad  \text{for } j = 1, \dots n \\
-    \end{aligned}
-
-The function x and constraints are needed. by default it use finite difference to compute gradient,
-
-but users can also override the objective_function_derivative method to provide more efficient gradient computation.
-"""
-
 @dataclass
 class MMAConfig:
     s0: float  = field(
@@ -50,6 +35,20 @@ class MMAConfig:
     )
 
 class MMAProblem(ABC):
+    r"""
+    A MMA problem solver in python for general gradient optimization problem
+
+    .. math ::
+        \begin{aligned}
+        \text{minimize}  &  \quad f_{0} (x)  \\
+        \text{subject to} &  \quad f_{i} (x) \leq  \hat{f}_{i} \qquad \text{for } i = 1, \dots m \\
+        &  \quad  \underline{x}_{j} \leq  x_{j} \leq \overline{x}_{j}  \quad  \text{for } j = 1, \dots n \\
+        \end{aligned}
+
+    The function x and constraints are needed. by default it use finite difference to compute gradient,
+
+    but users can also override the objective_function_derivative method to provide more efficient gradient computation.
+    """
     def __init__(
         self,
         x_min: np.ndarray | None = None,

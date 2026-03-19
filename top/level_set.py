@@ -13,13 +13,13 @@ import os
 import csv
 import matplotlib.pyplot as plt
 import pyvista as pv
-from dolfinx.fem.petsc import LinearProblem
-from typing import Any
+
 
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_strain_energy, effective_stress_u
 )
+from cellgen.optim.lsm import compute_velocity_field, update_level_set
 from cellgen.sdf import reinitialize_level_set
 from cellgen.filters import (
     DistanceBasedFilter,
@@ -27,21 +27,18 @@ from cellgen.filters import (
     AllenCahnFilter
 )
 from cellgen.utils import (
-    solve_linear_problem,
     dirac_delta_cp,
     volume_fraction,
     min_mesh_size,
-    Hilbertian_norm
+
 )
 from cellgen.utils.integrate_functions import heaviside_smooth
 
 
-"""
-Level set Topology Optimization Solver Module
-"""
 @dataclass
 class LevelSetConfig:
-    """Configuration parameters for level set topology optimization.
+    """
+    Configuration parameters for level set topology optimization.
     """
     target_volume: float = field(
         default=0.5, 
@@ -67,12 +64,12 @@ class LevelSetConfig:
         metadata={"doc": "If True, use sensitivity filter for smoothing the shape sensitivity field."}
     )
     sensitivity_filter_radius: float = field(
-        # this defines the factor, it multiple the h_min automatically in code for filter
-        default=2.5,
+        # this defines the factor, it multiply the h_min automatically in code for filter
+        default=2.0,
         metadata={"doc": "Filter radius factor for sensitivity filter (only used if use_sensitivity_filter=True)."}
     )
     sensitivity_filter_p: float = field(
-        default=1.0,
+        default=1.25,
         metadata={"doc": "Exponent p for sensitivity filter weight function."}
     )
     apply_helmholtz_filter: bool = field(
@@ -95,7 +92,7 @@ class LevelSetConfig:
         metadata={"doc": "If True, use Allen-Cahn filter for smoothing."}
     )
     allenChain_filter_epsilon_scale: float = field(
-        default=0.75,
+        default=0.6,
         metadata={"doc": "Epsilon scale factor for Allen-Cahn filter (only used if apply_allenChain_filter=True)."}
     )
     allenChain_filter_mobility: float = field(
@@ -155,8 +152,7 @@ class LevelSetConfig:
         default=False,
         metadata={"doc": "If True, show live plot of level set function during optimization."},
     )
-    
-    
+
 class LevelSetOptimProblem(ABC):
     """
     Abstract base class for level set topology optimization problems.
@@ -195,7 +191,7 @@ class LevelSetOptimProblem(ABC):
         self.phi = reinitialize_level_set(phi0)
         self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
         self._fixed_dofs = self.locate_fixed_dofs(self.V0, self.Delta) # fixed dofs for level set (on V0)
-        self.bcs = [fem.dirichletbc(0.0, self._fixed_dofs, self.V0)] if self._fixed_dofs is not None else []
+        self.bcs = [fem.dirichletbc(fem.Constant(msh,0.0), self._fixed_dofs, self.V0)] if self._fixed_dofs is not None else []
         self.result_dir = config.result_dir
         self.history = None
         
@@ -230,6 +226,10 @@ class LevelSetOptimProblem(ABC):
             )
         else:
             self.allen_chain_filter = None
+
+        # TODO: remove this part later
+        self.log_file = None
+        self.logger = None
 
     @abstractmethod
     def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> Union[np.ndarray | None]:
@@ -272,7 +272,7 @@ class LevelSetOptimProblem(ABC):
         self,
         u: fem.Function,
         phi: fem.Function,
-    ) -> fem.Function:
+    ) -> np.ndarray:
         r"""
         Compute the shape sensitivity for level set update.
         
@@ -286,81 +286,48 @@ class LevelSetOptimProblem(ABC):
         :return: Normal velocity field V_n for level set update.
         """
         epsilon_u = strain(u)
+        v = ufl.TestFunction(self.V0)
+
         mu, lmbda = self.mat.mu, self.mat.lmbda
         rho = heaviside_smooth(phi, self.Delta)
         sigma_u = effective_stress_u(mu, lmbda, rho, u)
-        beta = -ufl.inner(sigma_u, epsilon_u)
+        beta_vec = fem.assemble_vector(fem.form(
+                -ufl.inner(sigma_u, epsilon_u) * v * ufl.dx
+        ))
 
-        # compute the function value of beta
-        beta_func = fem.Function(self.V0)
-        beta_func.interpolate(
-            fem.Expression(beta, self.V0.element.interpolation_points)
-        )
-        
         # normalize  beta to avoid too large/small values causing instability in level set update
-        beta_max = np.max(np.abs(beta_func.x.array)) 
+        beta_max = np.max(np.abs(beta_vec.array))
+        beta_vec.scatter_forward()  # update ghost values after normalization
+
         if beta_max > 1e-8:
-            beta_func.x.array[:] = beta_func.x.array / beta_max
-            beta_func.x.scatter_forward()  # update ghost values after normalization
+            # make normalization
+            return beta_vec.array / beta_max
         else:
             print(f"Warning: beta_max {beta_max} is very small, might cause instability in level set update.")
-        return beta_func
+            return beta_vec.array
     
     def compute_velocity_function(
         self, 
         phi: fem.Function,
-        beta: fem.Function,
+        beta: np.ndarray,
     ) -> fem.Function:
-        r"""
-        Compute the normal velocity field V_n for level set update.
-        
-        .. math::
-
-            V_{n}(x) = - \mu^{-2} (\lambda_{lsm} + \beta(x))
-        
-        or in weak form:
-
-        .. math::
-
-            \int \mu^{2} V_{n} \Psi(x) d \Omega 
-            = \int - (\beta + \lambda) \delta (\Phi) \Psi d \Omega 
-
-        :return: Normal velocity field V_n.
-        """
         cfg = self.config
-        mu_lsm = fem.Constant(self.msh, cfg.mu_lsm)   # regularization parameter for level set method
-
-        grad_phi = ufl.grad(phi)
-        nom_grad_phi = ufl.sqrt(ufl.inner(grad_phi, grad_phi) + 1e-8) 
-        delta_phi = dirac_delta_cp(phi, self.Delta)
-        
-        lmbda_lsm_num = assemble_scalar(fem.form((1.0 / mu_lsm**2) * beta * delta_phi * nom_grad_phi * ufl.dx))
-        lmbda_lsm_den = assemble_scalar(fem.form((1.0 / mu_lsm**2) * delta_phi * nom_grad_phi * ufl.dx))
-        lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8**2)  # calculate lmbda
-        vol_frac = volume_fraction(self.msh, phi)
-
-        # correct the volume penalty into a correct scale. 
-        vol_error = vol_frac - cfg.target_volume
-        volume_correction = (cfg.volume_penalty * (abs(lmbda_lsm) + 1e-8) * vol_error)
-        lmbda_lsm = lmbda_lsm + volume_correction
-        if vol_frac < cfg.target_volume:
-            lmbda_lsm = 0.0 # ufl.max_value(lmbda_lsm, 0.0)
-
-        if cfg.use_hilbertian_extension:
-            V_sol = solve_hilbertian_velocity(
-                V0=self.V0, a_diff=1.0*self.h_min**2,
-                beta=beta, lmbda=lmbda_lsm, delta_phi=delta_phi,
-                bcs=self.bcs,
-            )
-            return V_sol
-        else:
-            V_n = ufl.TrialFunction(self.V0)
-            psi = ufl.TestFunction(self.V0)
-            a = ufl.inner(mu_lsm ** 2 * V_n, psi) * ufl.dx
-            L = - ufl.inner((beta + lmbda_lsm) * delta_phi, psi) * ufl.dx
-            V_sol = fem.Function(self.V0)
-            solve_linear_problem(a, L, V_sol, bcs=self.bcs)
-            return V_sol
+        beta_func = fem.Function(self.V0)
+        beta_func.x.array[:] = beta
+        beta_func.x.scatter_forward()
+        return compute_velocity_field(
+            phi=phi,
+            beta=beta_func,
+            msh=self.msh,
+            V_phi=self.V0,
+            h_min=self.h_min,
+            Delta=self.Delta,
+            mu_lsm=cfg.mu_lsm,
+            target_volume=cfg.target_volume,
+            volume_penalty=cfg.volume_penalty,
+            use_hilbertian_extension=cfg.use_hilbertian_extension,
+            bcs=self.bcs,
+        )
 
     def _initialize_solver(self):
         """
@@ -491,7 +458,7 @@ class LevelSetOptimProblem(ABC):
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
             if self.sensitivity_filter is not None:
-                beta = self.sensitivity_filter.apply_to_function(beta)
+                beta = self.sensitivity_filter.apply(beta)
 
             # 3. Compute normal velocity field 
             V_n = self.compute_velocity_function(phi, beta)
@@ -619,155 +586,4 @@ class LevelSetOptimProblem(ABC):
         rel_change_expr = V_n_abs * delta_phi * nom_grad_phi * ufl.dx
         Gamma = assemble_scalar(fem.form(rel_change_expr))
         return Gamma
-    
-def update_level_set(
-    phi0: fem.Function,
-    V_n: fem.Function,
-    w: float=0.0,
-    g: fem.Function = None,
-    dt: float=1e-5
-) -> fem.Function:
-    r"""
-    Spread the velocity field defined on the level set to the entire domain.
-    This function solves the Hamilton-Jacobi equation for level set update.
-    
-    .. math::
-        \frac{ \partial \Phi }{ \partial t } = V_{n}(x) \left| \nabla \Phi \right| - w \circ g(x)
-        
-    boundary conditions:
-        NO BOUNDARY CONDITIONS APPLIED here, SINCE V_n = 0 should be enforced by 
-            compute_velocity_function method on fixed dofs.
-    
-    :param phi0: Initial level set function.
-    :param V_n: Velocity field on the level set.
-    :param w: Weight for the additional term g (if any).
-    :param g: Additional term for level set update (e.g., regularization, user-defined field).
-    :param dt: Time step.
-    :return: Updated level set function.
-    """
-    V = phi0.function_space
-    phi_new = fem.Function(V)
-    nom_grad_phi = ufl.sqrt(ufl.inner(ufl.grad(phi0), ufl.grad(phi0)) + 1e-10**2)
-    
-    if g is None:
-        g = fem.Function(V)
-        g.x.array[:] = 0.0
-    
-    expr_update = phi0 + dt * (V_n * nom_grad_phi + w * g)
-    phi_new.interpolate(fem.Expression(expr_update, V.element.interpolation_points))
-    return phi_new
 
-def solve_hilbertian_velocity(
-    V0: fem.FunctionSpace,
-    a_diff: float | fem.Constant,
-    beta: fem.Function,
-    lmbda: float,
-    delta_phi: Any,
-    bcs: list[fem.DirichletBC] | None = None,
-    normalize: bool = True,
-) -> fem.Function:
-    r"""
-    Solve for the Hilbertian-regularized velocity extension :math:`V^*`.
-
-    **Mathematical background**
-
-    Instead of the standard mass-matrix formulation
-
-    .. math::
-        \int_D \mu^2 V_n \psi \, dx
-        = -\int_D (\beta + \lambda)\,\delta(\Phi)\,\psi \, dx,
-
-    the Hilbertian method replaces the LHS with the :math:`H^1(D)` inner product,
-    yielding the reaction-diffusion weak problem: find
-    :math:`\bar V \in H^1(D)` s.t.
-
-    .. math::
-        \underbrace{\int_D a\,\nabla\bar V \cdot \nabla X
-        + \bar V\, X \, dx}_{\text{LHS: }(\bar V, X)_{H^1}}
-        = \underbrace{-\int_D (\beta + \lambda)\,\delta(\Phi)\, X \, dx}_{\text{RHS}}
-        \quad \forall X \in H^1(D).
-
-    This is the weak form of the PDE
-
-    .. math::
-        -a\,\Delta \bar V + \bar V
-        = -(\beta + \lambda)\,\delta(\Phi) \quad \text{in } D,
-
-    where the diffusion coefficient :math:`a = (c \cdot h_{\min})^2` sets the
-    characteristic smoothing length :math:`l = \sqrt{a}`.
-
-    After solving, the velocity is normalized as:
-
-    .. math::
-        V^* = \frac{\bar V}{\|\bar V\|_{H^1}}.
-
-    **Why this is better than the standard formulation**
-
-    * Gains 2 derivatives in regularity (:math:`H^{s+2}` vs :math:`H^s`).
-    * Mesh-independent convergence — no need to increase transport iterations
-      with mesh refinement.
-    * Smooth extension into the void region; no "void problem" where the velocity
-      collapses to :math:`-\eta`.
-
-    :param V0:        Scalar ``fem.FunctionSpace`` on the design domain :math:`D`.
-    :param a_diff:    Diffusion coefficient :math:`a = (c \cdot h_{\min})^2`.
-                      Pass either a plain ``float`` or a ``fem.Constant``.
-    :param beta:      Shape derivative density :math:`\beta` (``fem.Function`` on ``V0``).
-    :param lmbda:     Lagrange multiplier (volume constraint), scalar ``float``.
-    :param delta_phi: UFL expression for the smeared Dirac delta
-                      :math:`\delta(\Phi)` (e.g. from ``dirac_delta_cp``).
-    :param bcs:       Optional list of Dirichlet BCs applied to the velocity.
-                      Pass ``None`` (default) for a pure Neumann problem.
-    :param normalize: If ``True`` (default), return :math:`V^* = -\bar V / \|\bar V\|_{H^1}`.
-                      If ``False``, return the raw solution :math:`\bar V` (useful for
-                      debugging or when the caller handles normalization).
-    :return:          ``fem.Function`` on ``V0`` containing :math:`V^*`
-                      (or :math:`\bar V` when ``normalize=False``).
-    """
-    if bcs is None:
-        bcs = []
-
-    # Ensure a_diff is a UFL-compatible scalar
-    if isinstance(a_diff, (int, float)):
-        a_diff = fem.Constant(V0.mesh, float(a_diff))
-
-    V_bar = ufl.TrialFunction(V0)
-    X = ufl.TestFunction(V0)
-
-    # LHS: (V_bar, X)_{H^1} = int_D (a grad V_bar . grad X + V_bar X) dx
-    a_form = (
-        a_diff * ufl.inner(ufl.grad(V_bar), ufl.grad(X))
-        + ufl.inner(V_bar, X)
-    ) * ufl.dx
-
-    # RHS: -int_D (beta + lmbda) * delta(phi) * X dx
-    #   Note: |grad phi| is intentionally omitted here.  The smeared delta
-    #   delta_phi already carries units of 1/length; the Hilbertian method
-    #   does not require the |grad phi| surface-measure factor because the
-    #   H^1 extension distributes the boundary information globally through
-    #   the diffusion term.
-    lmbda_const = fem.Constant(V0.mesh, float(lmbda))
-    L_form = ufl.inner(-(beta + lmbda_const) * delta_phi, X) * ufl.dx
-
-    # Solve the linear system
-    problem = LinearProblem(
-        a_form,
-        L_form,
-        bcs=bcs,
-        petsc_options_prefix="lsm_sens",
-        petsc_options={"ksp_type": "cg", "pc_type": "hypre"},
-    )
-    V_bar_sol: fem.Function = problem.solve()
-
-    if not normalize:
-        return V_bar_sol
-
-    # Normalise: V* = -V_bar / ||V_bar||_{H^1}
-    norm_val = Hilbertian_norm(a_diff, V_bar_sol)
-    if norm_val < 1e-14:
-        # Degenerate case — velocity is essentially zero; return as-is
-        return V_bar_sol
-
-    V_star = fem.Function(V0)
-    V_star.x.array[:] = V_bar_sol.x.array / norm_val
-    return V_star

@@ -13,6 +13,7 @@ from cellgen.mechanics import stress_e, strain, effective_lame_params
 from cellgen.sdf import normalize_levelset
 from cellgen.protocols import DensityDisplacementInterface
 from cellgen.top.optim_history import OptimizationHistory
+from cellgen.top.level_set import compute_velocity_field
 from cellgen.filters import (
     DistanceBasedFilter,
     ThresholdProjectionFilter,
@@ -33,7 +34,7 @@ We use the research though similar to the topCut implement
     see https://doi.org/10.1007/s00158-020-02527-1 
 """
 
-DENSITY_LSM_BACKEND_TYPE = Literal["oc", "nlspace"]
+DENSITY_LSM_BACKEND_TYPE = Literal["oc", "mma" , "nlspace"]
 
 @dataclass
 class DensityLevelSetOptimProblemConfig:
@@ -48,6 +49,22 @@ class DensityLevelSetOptimProblemConfig:
     history_filename: str = "history.csv"
     result_dir: str = "density_lsm_optim_results/"
     result_filename: str ="density_lsm_optim.xdmf"
+    # velocity / smoothing controls (mirrored from level-set config)
+    apply_sensitivity_filter: bool = True
+    sensitivity_filter_radius: float = 2.0
+    sensitivity_filter_p: float = 1.25
+    apply_helmholtz_filter: bool = False
+    helmholtz_filter_alpha: float = 0.1
+    helmholtz_apply_times: int = 1
+    apply_allen_chain_filter: bool = True
+    allen_chain_filter_epsilon_scale: float = 0.6
+    allen_chain_filter_mobility: float = 1.0
+    allen_chain_filter_dt: float = 0.1
+    allen_chain_filter_steps: int = 1
+    mu_lsm: float = 0.1
+    use_hilbertian_extension: bool = True
+    velocity_factor: float = 1.0
+    volume_penalty: float = 10.0
 
 
 class DensityLevelSetOptimProblem(
@@ -90,6 +107,26 @@ class DensityLevelSetOptimProblem(
             beta=6.0,
             eta=config.vol_frac,
         ) if config.use_proj_filter else None
+        self.sensitivity_filter = DistanceBasedFilter(
+            msh=msh,
+            rmin=config.sensitivity_filter_radius * self.h_min,
+            p=config.sensitivity_filter_p,
+            filter_type="node",
+        ) if config.apply_sensitivity_filter else None
+        self.helmholtz_filter = HelmholtzFilter(
+            V=self.V1,
+            h_min=self.h_min,
+            alpha=config.helmholtz_filter_alpha,
+        ) if config.apply_helmholtz_filter else None
+        self.allen_chain_filter = AllenCahnFilter(
+            V=self.V1,
+            h_min=self.h_min,
+            epsilon_scale=config.allen_chain_filter_epsilon_scale,
+            mobility=config.allen_chain_filter_mobility,
+            dt=config.allen_chain_filter_dt,
+            steps=config.allen_chain_filter_steps,
+        ) if config.apply_allen_chain_filter else None
+        self.Delta = 1.5 * self.h_min
         self.elem_vols = element_volumes(msh=self.msh)
         self.optim_history = OptimizationHistory()
         self._prev_interface_area: float | None = None
@@ -98,12 +135,13 @@ class DensityLevelSetOptimProblem(
         self.oc_backend_config = None
         self._objective_callback = None
         if config.backend == "oc":
-            def objective_callback(rho_fn: fem.Function):
-                rho_filtered_arr, J_i, dJ_drho = self.optim_target(rho_fn)
-                rho_filtered_fn = fem.Function(self.V0)
-                rho_filtered_fn.x.array[:] = rho_filtered_arr
-                rho_filtered_fn.x.scatter_forward()
-                return rho_filtered_fn, ObjectiveResult(objective=J_i, gradient=dJ_drho)
+            def objective_callback(rho_filtered_fn: fem.Function):
+                rho_filtered_arr, J_i, dJ_drho, shape_sens = self.optim_target(
+                    rho_filtered_fn,
+                    is_filtered=True,
+                )
+                self._last_shape_sensitivity = shape_sens
+                return ObjectiveResult(objective=J_i, gradient=dJ_drho)
 
             self.oc_backend_config = OCBackendConfig.from_problem_config(
                 cfg=config,
@@ -122,7 +160,8 @@ class DensityLevelSetOptimProblem(
 
     def solve(
         self,
-        scheduler:DensityLSMScheduler,
+        scheduler:DensityLSMScheduler=None,
+        max_epoch=100,
     ):
         """
         Solve the topology optimization problem
@@ -140,8 +179,6 @@ class DensityLevelSetOptimProblem(
                 V_rho=self.V0,
                 V_phi=self.V1,
                 h_min=self.h_min,
-                compute_displacement=self.compute_displacement,
-                proj_filter=self.proj_filter,
                 elem_vols=self.elem_vols,
                 objective_callback=self._objective_callback,
             )
@@ -157,8 +194,17 @@ class DensityLevelSetOptimProblem(
             xdmf.write_mesh(self.msh)
             for epoch in range(max_epoch):
                 t0 = time.time()
-                objective = backend.compute_objective(rho)
-                rho = backend.update(rho, objective)
+                rho_filtered_arr, J_i, dJ_drho, shape_sens = self.optim_target(rho)
+                rho_filtered_fn = fem.Function(self.V0)
+                rho_filtered_fn.x.array[:] = rho_filtered_arr
+                rho_filtered_fn.x.scatter_forward()
+
+                objective = ObjectiveResult(objective=J_i, gradient=dJ_drho)
+                rho, objective = backend.update(
+                    rho_filtered=rho_filtered_fn,
+                    design_field=rho,
+                    objective=objective,
+                )
 
                 if (epoch + 1) % cfg.reinit_epoch == 0:
                     phi_new = backend.backward_cast(rho)
@@ -236,6 +282,7 @@ class DensityLevelSetOptimProblem(
         else:
             rho_p = rho_filtered
             drho_p_drho_f = np.ones_like(rho_p)
+
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
             rho=rho_p, penalty=self.penalty,
@@ -264,8 +311,39 @@ class DensityLevelSetOptimProblem(
             if self.density_filter is not None
             else dJ_drho_pre
         )
+        shape_sensitivity = -J_i.array
+        return rho_filtered, J_i.array, dJ_drho, shape_sensitivity
 
-        return rho_filtered, J_i.array, dJ_drho
+    def compute_velocity_from_shape(
+        self,
+        phi: fem.Function,
+        shape_sensitivity: np.ndarray,
+    ) -> fem.Function:
+        """Build V_n from a shape sensitivity field using the shared velocity helper."""
+        shape_sensitivity = self._last_shape_sensitivity
+        beta_arr = shape_sensitivity
+        if self.sensitivity_filter is not None:
+            beta_arr = self.sensitivity_filter.apply(shape_sensitivity)
+
+        beta_fn = fem.Function(self.V0)
+        beta_fn.x.array[:] = beta_arr
+        beta_fn.x.scatter_forward()
+
+        V_n = compute_velocity_field(
+            phi=phi,
+            beta=beta_fn,
+            msh=self.msh,
+            V_phi=self.V1,
+            h_min=self.h_min,
+            Delta=self.Delta,
+            mu_lsm=self.config.mu_lsm,
+            target_volume=self.config.vol_frac,
+            volume_penalty=self.config.volume_penalty,
+            use_hilbertian_extension=self.config.use_hilbertian_extension,
+            bcs=[],
+        )
+
+        return V_n
 
     def _compute_interface_measure(
         self,
