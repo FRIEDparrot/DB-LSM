@@ -11,21 +11,19 @@ def solve_linear_problem(
     a, L, u:fem.Function, bcs: list,
 ) -> None :
     """
-    Use PETSc's direct solvers to solve the linear problem defined
-        by the bilinear form `a` and linear form `L`,
+    Use PETSc's direct solvers to solve the linear problem defined by bilinear
+    form ``a`` and linear form ``L``.
 
-    Optimized for speed and is suitable for large-scale problems.
-
-    Usage :
-        u_sol = fem.Function(self.V)
-        solve_linear_problem(a, L, u_sol, self.bcs,self.msh.comm)
-        return u_sol
-    :param a:
-    :param L:
-    :param u: function to store the solution
-    :param bcs: boundary conditions
-    :param comm:
-    :return:
+    Parameters
+    ----------
+    a : ufl.Form
+        Bilinear form of the system.
+    L : ufl.Form
+        Linear form of the system.
+    u : fem.Function
+        Function to store the solution.
+    bcs : list
+        Boundary conditions.
     """
     comm = u.function_space.mesh.comm
     

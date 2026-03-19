@@ -33,13 +33,14 @@ class ObjectiveResult:
 
 
 class DensityLSMBackend(Protocol):
-    """
+    r"""
     Shared interface for density-based and gradient-based LSM optimization backends.
 
     Two concrete flavors are expected:
-    - Density backend: updates density, requires forward and backward casts
-      between phi and rho.
-    - Gradient backend: updates phi directly, only needs forward cast.
+
+    - Density backend: updates density, requires forward and backward casts between
+      :math:`\phi` and :math:`\rho`.
+    - Gradient backend: updates :math:`\phi` directly, only needs forward cast.
     """
 
     backend_type: Literal["density", "gradient"]

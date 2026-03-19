@@ -14,6 +14,7 @@
       <w>linesearch</w>
       <w>linspace</w>
       <w>mathbb</w>
+      <w>mathbf</w>
       <w>nelx</w>
       <w>nely</w>
       <w>newtonls</w>
@@ -23,6 +24,7 @@
       <w>rmin</w>
       <w>rtol</w>
       <w>vfrac</w>
+      <w>viewcode</w>
       <w>xdmf</w>
     </words>
   </dictionary>

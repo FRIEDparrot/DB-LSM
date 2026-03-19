@@ -21,3 +21,8 @@ letop
 
 **/bak
 __pycache__/
+
+# Ignore built docs except HTML output
+docs/build/*
+!docs/build/html/
+!docs/build/html/**

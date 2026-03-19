@@ -15,7 +15,10 @@ def heaviside(x: fem.Function):
             0, & x < 0 \\
             1, & x \geq 0
         \end{cases}
-    return ufl.conditional(ufl.lt(x, 0.0), 0.0, 1.0) is not stable, use sharp smooth instead.
+
+    Note:
+        ``ufl.conditional(ufl.lt(x, 0.0), 0.0, 1.0)`` is not stable; use the
+        smooth version instead.
     """
     return heaviside_smooth(x, h=1.0e-6)
     

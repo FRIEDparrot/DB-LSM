@@ -115,13 +115,17 @@ class CellHomogenization:
         r"""
         1. Solve the displacement under each load case
         2. Apply the periodic boundary conditions
-        3. Calculate the effective stiffness tensor C_H
-        
-        Effective stiffness tensor
-            C_{ijkl}^{H} = \frac{1}{|Y|} \int_{Y} C_{pqrs} (
-                \varepsilon_{pq}^{0(ij)} -\varepsilon_{pq}^{(ij)}) (\varepsilon_{rs}^{0(kl)} - \varepsilon_{rs}^{(kl)}
-            ) d\Omega
-        :return:
+        3. Calculate the effective stiffness tensor :math:`C_H`
+
+        Effective stiffness tensor:
+
+        .. math::
+
+            C_{ijkl}^{H} = \frac{1}{\lvert Y \rvert} \int_{Y}
+            C_{pqrs} \left(\varepsilon_{pq}^{0(ij)} - \varepsilon_{pq}^{(ij)}\right)
+            \left(\varepsilon_{rs}^{0(kl)} - \varepsilon_{rs}^{(kl)}\right) \, d\Omega
+
+        :return: Effective stiffness tensor in Voigt notation.
         """
         # Define function space
         V = self.V  

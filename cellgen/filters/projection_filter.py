@@ -24,13 +24,14 @@ def tanh_projection(
     eta: float,
     beta: float = 10.0,
 ):
-    r"""Tanh projection is also smooth Heaviside approximation of a 0-1 function with adjustable threshold
+    r"""
+    Tanh projection is also smooth Heaviside approximation of a 0-1 function with adjustable threshold
     given in https://link.springer.com/article/10.1007/s00158-020-02527-1
 
     This function provides a smooth transition from 0 to 1 around a specified threshold value.
     Since this only works for x \in [0, 1]. so we can add a projection
 
-    ...math::
+    .. math::
         \hat{s} = \mathcal{H}(\mathcal{F}(s)) = \frac{\tanh (\beta \eta ) +
             \tanh (\beta (\tilde{s} - \eta))}{\tanh (\beta \eta ) + \tanh (\beta ( 1- \eta ))}
 
