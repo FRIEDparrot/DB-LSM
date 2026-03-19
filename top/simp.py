@@ -18,7 +18,11 @@ from cellgen.mechanics import strain, stress_e
 from cellgen.filters import DistanceBasedFilter
 
 def mnd(rho, rho_min=1e-3, rho_max=1.0):
-    # MND (Mean Non-discreteness) - measures deviation from 0/1
+    r"""MND (Mean Non-discreteness) - measures deviation from 0/1
+
+    .. math::
+        \text{MND} = \frac{1}{N} \times 4  \rho \times  (1 - \rho )
+    """
     rho_norm = (rho.x.array - rho_min) / (rho_max - rho_min)
     return np.mean(4 * rho_norm * (1 - rho_norm))  # 0=B&W, 1=fully gray
 
@@ -29,11 +33,11 @@ def gsr(
     rho_max: float=1.0,
     eps: float=0.05,
 ) -> float:
-    """
+    r"""
     GSR(Gray scale ratio) for the current density field.
 
     .. math::
-        GSR = \\frac{\\text{Number of elements with } \\rho \\in (\\rho_{min} + \\epsilon, \\rho_{max} - \\epsilon)}{
+        \text{GSR} =  \frac{1}{N} \sum ( \rho > \rho_{\min} + \epsilon \quad  \&\quad  \rho < \rho_{\max} - \epsilon  )
 
     :param rho: current density field.
     :param design_mask: Boolean array where True indicates designable elements. If None, all elements are considered designable.
@@ -117,14 +121,18 @@ class SIMPOptimProblem(ABC):
         # Compute compliance density
         epsilon = strain(u)
         sigma  = stress_e(self.mu, self.lmbda, epsilon)
-        energy_density = ufl.inner(sigma, epsilon)  #  E_{ijkl}^0 \epsilon_{ij}   \epsilon_{kl} 
         # Assemble element-wise
-        v = ufl.TestFunction(self.V0) 
+        energy_density = ufl.inner(sigma, epsilon)  #  E_{ijkl}^0 \epsilon_{ij}   \epsilon_{kl}
+        v = ufl.TestFunction(self.V0)
         form = fem.form(energy_density * v * ufl.dx)
-        energy_per_element = fem.assemble_vector(form) 
+
+        J_i = fem.assemble_vector(form)
+        J_cell = J_i.array
+        J_avg = J_cell / self.elem_vols
+
         # REMOVED: scatter_reverse() - not needed since we use array directly
         # Compute sensitivity dc/drho using pre-computed constants
-        dc_drho = self.penalty_factor * rho ** self.penalty_exp * energy_per_element.array
+        dc_drho = self.penalty_factor * rho ** self.penalty_exp * J_avg
         return dc_drho
         
     def update_lame_parameters(self, rho: np.ndarray):

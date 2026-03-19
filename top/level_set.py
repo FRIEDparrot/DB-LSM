@@ -41,7 +41,7 @@ class LevelSetConfig:
     Configuration parameters for level set topology optimization.
     """
     target_volume: float = field(
-        default=0.5, 
+        default=0.5,
         metadata={"doc": "Target volume fraction for the optimization."}
     )  # target volume fraction
     max_iterations: int = field(
@@ -49,7 +49,7 @@ class LevelSetConfig:
         metadata={"doc": "Maximum number of optimization iterations."}
     )
     tol: float = field(
-        default=1e-5, 
+        default=1e-5,
         metadata={"doc": "Tolerance for convergence."}
     )
     volume_penalty: float = field(
@@ -64,16 +64,16 @@ class LevelSetConfig:
         metadata={"doc": "If True, use sensitivity filter for smoothing the shape sensitivity field."}
     )
     sensitivity_filter_radius: float = field(
-        # this defines the factor, it multiply the h_min automatically in code for filter
-        default=2.0,
+        # this defines the factor, it multiple the h_min automatically in code for filter
+        default=3.0,
         metadata={"doc": "Filter radius factor for sensitivity filter (only used if use_sensitivity_filter=True)."}
     )
     sensitivity_filter_p: float = field(
-        default=1.25,
+        default=1.0,
         metadata={"doc": "Exponent p for sensitivity filter weight function."}
     )
     apply_helmholtz_filter: bool = field(
-        # helmholtz filter implemented from https://doi.org/10.1007/s00158-024-03870-3 
+        # helmholtz filter implemented from https://doi.org/10.1007/s00158-024-03870-3
         # this might have bad effect on the result quality, use with caution.
         default=False,
         metadata={"doc": "If True, use Helmholtz filter for level set function smoothing."}
@@ -177,27 +177,27 @@ class LevelSetOptimProblem(ABC):
     """
     
     def __init__(self,
-            mat: MaterialProperty,
-            msh: mesh.Mesh,
-            V0: fem.FunctionSpace,
-            phi0: fem.Function,
-            config: LevelSetConfig=LevelSetConfig(),
-        ):
+                 mat: MaterialProperty,
+                 msh: mesh.Mesh,
+                 V1: fem.FunctionSpace,
+                 phi0: fem.Function,
+                 config: LevelSetConfig=LevelSetConfig(),
+                 ):
         self.config = config
         self.mat = mat
         self.msh = msh
-        self.V0 = V0                   # V0 for scalar fields of phi
+        self.V1 = V1     # V0 for scalar fields of phi
         self.h_min = min_mesh_size(msh)
         self.phi = reinitialize_level_set(phi0)
         self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
-        self._fixed_dofs = self.locate_fixed_dofs(self.V0, self.Delta) # fixed dofs for level set (on V0)
-        self.bcs = [fem.dirichletbc(fem.Constant(msh,0.0), self._fixed_dofs, self.V0)] if self._fixed_dofs is not None else []
+        self._fixed_dofs = self.locate_fixed_dofs(self.V1, self.Delta) # fixed dofs for level set (on V0)
+        self.bcs = [fem.dirichletbc(fem.Constant(msh,0.0), self._fixed_dofs, self.V1)] if self._fixed_dofs is not None else []
         self.result_dir = config.result_dir
         self.history = None
         
         if config.apply_helmholtz_filter:
             self.helmholtz_filter = HelmholtzFilter(
-                V=self.V0,
+                V=self.V1,
                 bcs=self.bcs,
                 h_min=self.h_min,
                 alpha=config.helmholtz_filter_alpha
@@ -217,7 +217,7 @@ class LevelSetOptimProblem(ABC):
 
         if config.apply_allenChain_filter:
             self.allen_chain_filter = AllenCahnFilter(
-                V=self.V0,
+                V=self.V1,
                 h_min=self.h_min,
                 epsilon_scale=config.allenChain_filter_epsilon_scale,
                 mobility=config.allenChain_filter_mobility,
@@ -272,7 +272,7 @@ class LevelSetOptimProblem(ABC):
         self,
         u: fem.Function,
         phi: fem.Function,
-    ) -> np.ndarray:
+    ) -> fem.Function:
         r"""
         Compute the shape sensitivity for level set update.
         
@@ -286,40 +286,37 @@ class LevelSetOptimProblem(ABC):
         :return: Normal velocity field V_n for level set update.
         """
         epsilon_u = strain(u)
-        v = ufl.TestFunction(self.V0)
-
         mu, lmbda = self.mat.mu, self.mat.lmbda
         rho = heaviside_smooth(phi, self.Delta)
         sigma_u = effective_stress_u(mu, lmbda, rho, u)
-        beta_vec = fem.assemble_vector(fem.form(
-                -ufl.inner(sigma_u, epsilon_u) * v * ufl.dx
-        ))
 
+        beta_expr = -ufl.inner(sigma_u, epsilon_u)
+        beta_func = fem.Function(self.V1)
+        beta_func.interpolate(
+            fem.Expression(beta_expr, self.V1.element.interpolation_points)
+        )
         # normalize  beta to avoid too large/small values causing instability in level set update
-        beta_max = np.max(np.abs(beta_vec.array))
-        beta_vec.scatter_forward()  # update ghost values after normalization
+        beta_max = np.max(np.abs(beta_func.x.array))
+        beta_func.x.scatter_forward()  # update ghost values after normalization
 
         if beta_max > 1e-8:
             # make normalization
-            return beta_vec.array / beta_max
+            return beta_func
         else:
             print(f"Warning: beta_max {beta_max} is very small, might cause instability in level set update.")
-            return beta_vec.array
-    
+            return beta_func
+
     def compute_velocity_function(
         self, 
         phi: fem.Function,
-        beta: np.ndarray,
+        beta: fem.Function,
     ) -> fem.Function:
         cfg = self.config
-        beta_func = fem.Function(self.V0)
-        beta_func.x.array[:] = beta
-        beta_func.x.scatter_forward()
         return compute_velocity_field(
             phi=phi,
-            beta=beta_func,
+            beta=beta,
             msh=self.msh,
-            V_phi=self.V0,
+            V_phi=self.V1,
             h_min=self.h_min,
             Delta=self.Delta,
             mu_lsm=cfg.mu_lsm,
@@ -458,7 +455,7 @@ class LevelSetOptimProblem(ABC):
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
             if self.sensitivity_filter is not None:
-                beta = self.sensitivity_filter.apply(beta)
+                beta = self.sensitivity_filter.apply_to_function(beta)
 
             # 3. Compute normal velocity field 
             V_n = self.compute_velocity_function(phi, beta)

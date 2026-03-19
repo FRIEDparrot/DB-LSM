@@ -257,12 +257,23 @@ class DensityLevelSetOptimProblem(
         self,
         rho: fem.Function,
     ):
-        """
+        r"""
         Global sensitivity analysis on whole phi domain,
             making faster iteration and better hole generation.
 
-        This part filter
+        objective:
 
+        .. math::
+            \min_{\phi} C (\rho (\phi), u(\rho(\phi))) = \int_{\Omega} \sigma(\overline{\rho}, u(\overline{\rho})) : \epsilon (u(\overline{\rho})) d\Omega
+
+        strain energy density :
+
+        .. math::
+            \begin{aligned}
+            &  c = \int_{\Omega} \sigma : \epsilon d\Omega = \int_{\Omega} J d\Omega \\
+            &  J = u^{T} K_{0, u} u = \sigma : \epsilon \\
+            & \frac{ \partial c(\rho) }{ \partial \rho_{i} } = -  u^{T} \frac{ \partial K }{ \partial u } u  = -  p \rho_{i}^{p-1} J
+            \end{aligned}
         :param rho: density function in the design domain, typically in DG0 space
         :return:
             1. rho_b, rho_e, rho_d : filtered density
@@ -298,21 +309,26 @@ class DensityLevelSetOptimProblem(
         eps_u = strain(u)
         sgm_u = stress_e(mu_func, lmbda_func, eps_u)
         v = ufl.TestFunction(self.V0)   # V is the vector in target space
+
+        # compute strain energy density
+        J_expr = ufl.inner(sgm_u, eps_u) * v * ufl.dx
         J_i = fem.assemble_vector(fem.form(
-            ufl.inner(sgm_u, eps_u) * v * ufl.dx
+            J_expr
         ))  # Energy density at each element
+        J_cell = J_i.array
+        J_avg = J_cell / self.elem_vols
 
         # compute gradient, and also apply gradient filter
         dJ_drho_b = - self.penalty * (1.0 - cfg.rho_min) * \
-            (rho_p ** (self.penalty - 1.0)) * J_i.array / self.mat.E
+            (rho_p ** (self.penalty - 1.0)) * J_avg / self.mat.E
         dJ_drho_pre = dJ_drho_b * drho_p_drho_f
         dJ_drho = (
             self.density_filter.apply(dJ_drho_pre)
             if self.density_filter is not None
             else dJ_drho_pre
         )
-        shape_sensitivity = -J_i.array
-        return rho_filtered, J_i.array, dJ_drho, shape_sensitivity
+        shape_sensitivity = -J_avg
+        return rho_filtered, J_avg, dJ_drho, shape_sensitivity
 
     def compute_velocity_from_shape(
         self,
