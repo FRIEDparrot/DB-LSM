@@ -11,11 +11,11 @@ r"""
 A MMA problem solver in python for general optimization problem
 
 .. math :: 
-    \begin{align}
+    \begin{aligned}
     \text{minimize}  &  \quad f_{0} (x)  \\
     \text{subject to} &  \quad f_{i} (x) \leq  \hat{f}_{i} \qquad \text{for } i = 1, \dots m \\
     &  \quad  \underline{x}_{j} \leq  x_{j} \leq \overline{x}_{j}  \quad  \text{for } j = 1, \dots n \\
-    \end{align}
+    \end{aligned}
 
 The function x and constraints are needed. by default it use finite difference to compute gradient,
 

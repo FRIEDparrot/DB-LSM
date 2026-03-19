@@ -5,6 +5,7 @@ from ufl import (
 )
 import ufl
 from dolfinx import fem
+import numpy as np
 
 # =============== BASIC  FUNCTIONS ===================== 
 # basic mechanics functions for linear elasticity
@@ -13,27 +14,6 @@ from dolfinx import fem
 #
 # ============================================================
 
-def _lame_params(E:float, nu:float):
-    r"""Calculate Lamé parameters from Young's modulus and Poisson's ratio.
-    
-    The Lamé parameters :math:`\lambda` and :math:`\mu` are computed using the following relations:
-    
-    .. math::
-        \lambda = \frac{E \nu}{(1 + \nu)(1 - 2\nu)}
-    
-    .. math::
-        \mu = \frac{E}{2(1 + \nu)}
-    
-    :param E: Young's modulus.
-    :type E: float
-    :param nu: Poisson's ratio.
-    :type nu: float
-    :return: Tuple of Lamé parameters (lambda, mu).
-    :rtype: tuple
-    """
-    lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
-    mu = E / (2 * (1 + nu))
-    return lmbda, mu
 
 def strain(u):
     r"""Calculate the strain tensor from the displacement field.
@@ -290,7 +270,6 @@ def effective_strain_e(
     sigma_eff = ufl.max_value(rho, rho_min) * sigma_e
     return sigma_eff
 
-
 def effective_strain_energy(
     mu, lmbda, rho,
     u:fem.Function,
@@ -301,7 +280,7 @@ def effective_strain_energy(
     (on the region where phi > 0)
 
     .. math::
-        J = \int_{\Omega} rho(x) * \sigma(u) : \epsilon(u)   d\Omega
+        J = \int_{\Omega} \rho(x) * \sigma(u) : \epsilon(u)   d\Omega
 
     :param mu: Shear modulus (Lamé's second parameter).
     :param lmbda: First Lamé parameter.
@@ -318,11 +297,30 @@ def effective_strain_energy(
     W = inner(sigma_u, epsilon_v) * dx
     return W 
 
-
 def lame_params(E: float, nu: float):
-    """
+    r"""
     Compute Lamé parameters from Young's modulus and Poisson's ratio.
+
+    .. math::
+        \lambda = \frac{E \nu}{(1 + \nu)(1 - 2\nu)} \\
+        \mu = \frac{E}{2(1 + \nu)}
     """
     mu = E / (2 * (1 + nu))
     lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
+    return lmbda, mu
+
+def effective_lame_params(
+        E: float, nu: float, rho: np.ndarray, penalty: float = 3.5,
+        rho_min: float = 1e-3, rho_max: float = 1.0):
+    r"""
+    Compute Lamé parameters.
+
+    .. math::
+        E_{eff} = E * (\rho_{min} + (\rho_{max} - \rho_{min}) * \rho^{penalty}) \\
+        mu_{eff} = \frac{E_{eff}}{2(1 + \nu)}
+    """
+    rho_arr = rho
+    E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** penalty)
+    mu = E_eff / (2 * (1 + nu))
+    lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
     return lmbda, mu
