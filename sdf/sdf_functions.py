@@ -14,7 +14,7 @@ Helomoltz smoothing function
 
 def compute_max_deviation(sdf: fem.Function):
     """
-    return the max deviation of |grad(sdf)| from 1 
+    Return the max deviation of ``|grad(sdf)|`` from 1.
     """
     V = fem.functionspace(sdf.function_space.mesh, ("P", 1))
     sdf_ = fem.Function(V)
@@ -238,5 +238,4 @@ def normalize_levelset(
 #     phi_res = fem.Function(V0)
 #     phi_res.interpolate(phi) # map back to original function space  
 #     return phi_res
-
 

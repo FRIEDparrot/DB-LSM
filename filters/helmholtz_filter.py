@@ -18,17 +18,19 @@ class HelmholtzFilter:
     It is commonly used in computational fluid dynamics and other numerical
     simulations to reduce noise and improve the quality of the data.
 
-    ..math::
-        -R^{2} \Delta \tilde{\phi} + \tilde{\phi} = \phi \qquad \text{in } \Omega 
-        \nabla \tilde{\phi} \cdot  \vec{n} = 0 \qquad  \text{on } \partial \Omega 
-        
-    :argument:
-        bcs (list[fem.DirichletBC]): A list of Dirichlet boundary conditions to be applied to the problem.
-        hmin (float): The minimum mesh size used to compute the filter radius.
-        alpha (float): The smoothing parameter that controls the extent of smoothing.
-            Higher values result in more smoothing.
-        This often use alpha=1.0-3.0, higher values result in more smoothing.
-            we suggest using 1.0 for smooth filtering.
+    .. math::
+
+        -R^{2} \Delta \tilde{\phi} + \tilde{\phi} = \phi \qquad \text{in } \Omega \\
+        \nabla \tilde{\phi} \cdot \vec{n} = 0 \qquad \text{on } \partial \Omega
+
+    Parameters
+    ----------
+    bcs : list[fem.DirichletBC]
+        Dirichlet boundary conditions applied to the problem.
+    h_min : float
+        Minimum mesh size used to compute the filter radius.
+    alpha : float
+        Smoothing parameter controlling the extent of smoothing (typical 1.0–3.0).
     """
     
     def __init__(self,

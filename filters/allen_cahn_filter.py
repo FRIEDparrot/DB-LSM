@@ -16,10 +16,16 @@ class AllenCahnFilter:
     (high curvature regions) and smooth the boundary.
     
     Equation:
-        \frac{ \partial \phi }{ \partial t } = \varepsilon^{2} \nabla^{2} \phi  - f (\phi )
+        .. math::
+            \frac{ \partial \phi }{ \partial t } = \varepsilon^{2} \nabla^{2} \phi  - f (\phi )
     
-    Where f(\phi) is the derivative of the double-well potential W(\phi) = (1 - \phi^2)^2 / 4.
-        which yields f(\phi) = \phi^3 - \phi.
+    Where f(\phi) is the derivative of the double-well potential
+        .. math::
+            W(\phi) = (1 - \phi^2)^2 / 4.
+
+    which yields:
+        .. math::
+             f(\phi) = \phi^3 - \phi.
 
     for above equation, see https://www.sciencedirect.com/science/article/pii/S0021999125001147 
     

@@ -276,6 +276,9 @@ def effective_strain_e(
     r"""
     Compute the effective stress tensor for a material with density rho.
 
+    .. math ::
+        \sigma_{eff} = \max(\rho, \rho_{min}) * (2\mu \varepsilon + \lambda \text{tr}(\varepsilon)I)
+
     :param mu:
     :param lmbda:
     :param rho: Function | Expression of density,
@@ -296,8 +299,9 @@ def effective_strain_energy(
     r"""
     Compute the bilinear strain energy objective function. 
     (on the region where phi > 0)
-    
-    J = \int_{\Omega} \sigma(u) : \epsilon(u) * rho(x) d\Omega
+
+    .. math::
+        J = \int_{\Omega} rho(x) * \sigma(u) : \epsilon(u)   d\Omega
 
     :param mu: Shear modulus (Lamé's second parameter).
     :param lmbda: First Lamé parameter.

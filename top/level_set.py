@@ -166,7 +166,7 @@ class LevelSetOptimProblem(ABC):
     methods for computing structural displacement and shape sensitivity.
     
     Global Attributes
-    ----------
+    -----------------
     config : LevelSetConfig
         Configuration parameters for the optimization solver. 
     mat : MaterialProperty
@@ -234,16 +234,19 @@ class LevelSetOptimProblem(ABC):
     @abstractmethod
     def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> Union[np.ndarray | None]:
         """
-        Locate fixed degrees of freedom for level set function.
-        
-        example:
-        return fem.locate_dofs_geometrical(
-            self.V0,
-            lambda x: fem.locate_dofs_topological(....)    
-        )
-        return :
-            - np.ndarray[bool] of dof indices to be fixed (Dirichlet BCs applied)
-            - or None if no fixed dofs are needed
+        Locate fixed degrees of freedom for the level set function.
+
+        Example:
+
+        .. code-block:: python
+
+            return fem.locate_dofs_geometrical(self.V0, locator)
+
+        Returns
+        -------
+        numpy.ndarray | None
+            Array of dof indices to be fixed (Dirichlet BCs applied), or ``None`` if
+            no fixed dofs are needed.
         """
         raise NotImplementedError(
             "Method to locate fixed dofs should be implemented by subclasses."
@@ -311,11 +314,14 @@ class LevelSetOptimProblem(ABC):
         r"""
         Compute the normal velocity field V_n for level set update.
         
-        ..math::
+        .. math::
+
             V_{n}(x) = - \mu^{-2} (\lambda_{lsm} + \beta(x))
         
         or in weak form:
-        ..math::
+
+        .. math::
+
             \int \mu^{2} V_{n} \Psi(x) d \Omega 
             = \int - (\beta + \lambda) \delta (\Phi) \Psi d \Omega 
 
@@ -626,7 +632,7 @@ def update_level_set(
     This function solves the Hamilton-Jacobi equation for level set update.
     
     .. math::
-        \frac{ \partial \Phi }{ \partial t } = V_{n}(x) \left| \nabla \Phi \right| - w g(x)
+        \frac{ \partial \Phi }{ \partial t } = V_{n}(x) \left| \nabla \Phi \right| - w \circ g(x)
         
     boundary conditions:
         NO BOUNDARY CONDITIONS APPLIED here, SINCE V_n = 0 should be enforced by 

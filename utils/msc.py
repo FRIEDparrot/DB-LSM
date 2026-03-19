@@ -116,8 +116,10 @@ def volume_fraction(msh: mesh.Mesh, phi: fem.Function) -> float:
 
     :param msh: Computational mesh.
     :param phi: Level set function.
-    ..math ::
-        V_f = \frac{\int_{\Omega} H(\Phi(x)) d\Omega   
+
+    .. math::
+
+        V_f = \frac{\int_{\Omega} H(\Phi(x)) \, d\Omega }{\int_{\Omega} 1 \, d\Omega}
     
     :return: Volume fraction.
     """
