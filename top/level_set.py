@@ -312,7 +312,7 @@ class LevelSetOptimProblem(ABC):
         Compute the normal velocity field V_n for level set update.
         
         ..math::
-            V_{n}(x) = - \mu^{-2} \lambda_{lsm} + \beta(x)
+            V_{n}(x) = - \mu^{-2} (\lambda_{lsm} + \beta(x))
         
         or in weak form:
         ..math::
@@ -329,7 +329,7 @@ class LevelSetOptimProblem(ABC):
         delta_phi = dirac_delta_cp(phi, self.Delta)
         
         lmbda_lsm_num = assemble_scalar(fem.form((1.0 / mu_lsm**2) * beta * delta_phi * nom_grad_phi * ufl.dx))
-        lmbda_lsm_den = assemble_scalar(fem.form((1.0  / mu_lsm**2) * delta_phi * nom_grad_phi * ufl.dx))
+        lmbda_lsm_den = assemble_scalar(fem.form((1.0 / mu_lsm**2) * delta_phi * nom_grad_phi * ufl.dx))
         lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8**2)  # calculate lmbda
         vol_frac = volume_fraction(self.msh, phi)
 

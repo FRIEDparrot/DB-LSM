@@ -50,17 +50,3 @@ def initialize_cantilever_problem(
         np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1)
 
     return mat, msh, V1, V2, phi0, bcs, ds_load
-
-
-def compute_fem():
-    r"""
-
-    :return:
-    """
-    pass
-
-def main():
-    mat, msh, V0, phi0 = initialize_cantilever_problem()
-
-if __name__ == "__main__":
-    main()

@@ -22,8 +22,8 @@ class DensityLSMSchedulerConfig:
     plateau_window: int = 10
     plateau_mean_threshold: float = 5.0e-3    # mean |ΔJ|/|J| threshold
     plateau_cv_threshold: float = 0.10        # coefficient of variation threshold on J
-    plateau_eps: float = 1.0e-12
-    min_plateau_interval: int = 3             # min epochs between plateau-driven actions
+    plateau_eps: float = 1.0e-12              # used for ensure the minimal target value
+    min_plateau_interval: int = 5             # min epochs between plateau-driven actions
 
 
 @dataclass
@@ -112,7 +112,7 @@ class DensityLSMScheduler:
                     should_compare = True  # caller should compute both gradients
                     self._last_plateau_action_iter = self.iteration
                 elif stage == SchedulerStage.LEVEL_SET and self._density_update:
-                    should_switch = True
+                    should_switch = True   # should switch to level-set method immediately
                     self._density_update = False
                     self._last_plateau_action_iter = self.iteration
 
