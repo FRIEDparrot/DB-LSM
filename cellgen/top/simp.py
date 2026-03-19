@@ -32,6 +32,9 @@ def gsr(
     """
     GSR(Gray scale ratio) for the current density field.
 
+    .. math::
+        GSR = \\frac{\\text{Number of elements with } \\rho \\in (\\rho_{min} + \\epsilon, \\rho_{max} - \\epsilon)}{
+
     :param rho: current density field.
     :param design_mask: Boolean array where True indicates designable elements. If None, all elements are considered designable.
     :param rho_min: minimum density value (void).

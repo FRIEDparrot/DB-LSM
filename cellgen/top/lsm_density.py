@@ -78,6 +78,45 @@ def level_set_to_density(
     tol: float = 1e-5,
     clip: float = 0.05,
 ) -> tuple[fem.Function, fem.Function, dict | None]:
+    r"""
+    Convert level-set function to density function space, and compute the derivative of density w.r.t. level-set for sensitivity analysis
+
+    The mapping is based on a smooth Heaviside function with a scale parameter alpha and sharpness parameter beta.
+    We solve for alpha to match the target volume fraction, which can be done efficiently with bisection or bounded minimization.
+
+    .. math::
+
+        \begin{aligned}
+        &  \rho =   \mathcal{H} (\phi,\alpha, \beta, \gamma) =  \max \left(\alpha\frac{1}{1 + \gamma e^{-\beta \phi}} , \rho_{\min} \right) \qquad\qquad \\
+        &  \gamma  =  \frac{\alpha}{V_{f}} - 1   \\
+        &  V_{f} < \alpha \leq 1 \\
+        \end{aligned}
+
+    where:
+
+    .. math::
+
+        \alpha = \begin{cases}
+        \alpha_{0}  & \text{s.t.} \int_{\Omega}  \mathcal{H} (\phi, \alpha_{0}, \beta, \gamma) d \Omega = \int_{\Omega} V_{f} d \Omega  &  V_{\phi, 0} > V_{f,0}  \\
+        1  &   &  V_{\phi, 0} \leq V_{f, 0}
+        \end{cases}
+
+    and
+
+    .. math::
+
+        V_{\phi, 0} = \int_{\Omega} \mathcal{H} \left(1, \beta, \frac{1 - V_{f}}{V_{f}}\right) d \Omega  \qquad  V_{f, 0} = \int_{\Omega} V_{f} d\Omega
+
+    :param phi:
+    :param V_rho:
+    :param vol_frac:
+    :param rho_min:
+    :param rho_max:
+    :param beta:
+    :param tol:
+    :param clip:
+    :return:
+    """
     assert 0 <= vol_frac <= 1, "Volume fraction must be between 0 and 1."
     msh = phi.function_space.mesh
     vols = element_volumes(msh)
@@ -172,9 +211,12 @@ def density_to_level_set(
     vol_frac: float,
     beta: float=10.0,
 ):
-    """
+    r"""
     Convert density function to level-set function space
         Now only preserve the sign of phi (do initialize and normalize outside)
+
+    .. math::
+        \phi = - \frac{1}{\beta} \ln \left(\frac{\alpha - \rho }{\rho \cdot \gamma}\right) \qquad  \alpha = 1
 
     :param rho: density function, typically defined on DG0 space
     :param V_phi: target function space, typically a CG1 function space

@@ -9,7 +9,7 @@ from typing import Literal
 from dataclasses import dataclass
 
 from cellgen import MaterialProperty
-from cellgen.mechanics import stress_e, strain
+from cellgen.mechanics import stress_e, strain, effective_lame_params
 from cellgen.sdf import normalize_levelset
 from cellgen.protocols import DensityDisplacementInterface
 from cellgen.top.optim_history import OptimizationHistory
@@ -19,12 +19,13 @@ from cellgen.filters import (
     HelmholtzFilter,
     AllenCahnFilter,
 )
+from cellgen.schedulers import DensityLSMScheduler
 from cellgen.optim.optim_backend_oc import OCBackendConfig
 from cellgen.protocols.optim_backends import ObjectiveResult
 from cellgen.utils import min_mesh_size, element_volumes
 from cellgen.top.simp import mnd, gsr
 
-"""
+r"""
 Topology optimization using Level-set method with density-based updating 
     strategy for better hole searching and faster convergence.
 
@@ -33,19 +34,6 @@ We use the research though similar to the topCut implement
 """
 
 DENSITY_LSM_BACKEND_TYPE = Literal["oc", "nlspace"]
-
-def effective_lame_params(
-        E: float, nu: float, rho: np.ndarray, penalty: float = 3.5,
-        rho_min: float = 1e-3, rho_max: float = 1.0):
-    """
-    Compute Lamé parameters.
-    """
-    rho_arr = rho
-    E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** penalty)
-    mu = E_eff / (2 * (1 + nu))
-    lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
-    return lmbda, mu
-
 
 @dataclass
 class DensityLevelSetOptimProblemConfig:
@@ -61,10 +49,12 @@ class DensityLevelSetOptimProblemConfig:
     result_dir: str = "density_lsm_optim_results/"
     result_filename: str ="density_lsm_optim.xdmf"
 
+
 class DensityLevelSetOptimProblem(
     ABC,
     DensityDisplacementInterface,
 ):
+
     def __init__(self,
                  mat: MaterialProperty,
                  msh: mesh.Mesh,
@@ -130,7 +120,10 @@ class DensityLevelSetOptimProblem(
         """
         raise NotImplementedError("compute_displacement method must be implemented by subclass")
 
-    def solve(self, max_epoch = 50):
+    def solve(
+        self,
+        scheduler:DensityLSMScheduler,
+    ):
         """
         Solve the topology optimization problem
 

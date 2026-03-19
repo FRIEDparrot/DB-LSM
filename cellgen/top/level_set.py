@@ -696,10 +696,10 @@ def solve_hilbertian_velocity(
     where the diffusion coefficient :math:`a = (c \cdot h_{\min})^2` sets the
     characteristic smoothing length :math:`l = \sqrt{a}`.
 
-    After solving, the velocity is normalized (eq. 2.1.6):
+    After solving, the velocity is normalized as:
 
     .. math::
-        V^* = -\frac{\bar V}{\|\bar V\|_{H^1}}.
+        V^* = \frac{\bar V}{\|\bar V\|_{H^1}}.
 
     **Why this is better than the standard formulation**
 
