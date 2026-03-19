@@ -16,7 +16,7 @@ os.chdir(os.path.dirname(__file__))
 class BeamProblem(SIMPOptimProblem):
     def __init__(self, vol_frac=0.4):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(
-            L=1.0, H=0.5, elx=100, ely=50, hole_x=1, hole_y=1,
+            L=1.0, H=0.5, elx=100, ely=50, hole_x=6, hole_y=4,
         )
         V_rho = fem.functionspace(msh, ("DG", 0))
 

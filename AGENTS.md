@@ -23,3 +23,6 @@ If the current environment is wsl, when run the test, always include the
 ## Tests / visualization
 - Tests under `tests/top/` rely on FEniCSx and PyVista; several open interactive windows and MPI-aware meshes. Do not run them unless explicitly requested, and ensure the project root is on `PYTHONPATH` (especially under WSL/conda).
 
+## Annotations  
+- use reStructuredText (RST) for comment and documentation.
+- prefer using `r"""\rho"""` + comments and directly use equations, rather than double escape sign`\\rho`

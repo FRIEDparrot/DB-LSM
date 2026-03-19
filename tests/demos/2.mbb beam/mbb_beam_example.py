@@ -103,13 +103,13 @@ class MBBProblem(LevelSetOptimProblem):
         # you may try different hole placement strategies here 
         centers, radii = place_holes_spacing(domain, spacing=0.045, radius=0.01, margin=0.06) 
         sdf_array = dig_holes_2d(x, base_rect, centers, radii)
-        sdf = fem.Function(self.V0)
+        sdf = fem.Function(self.V1)
         sdf.x.array[:] = sdf_array 
         sdf.x.scatter_forward()
         return sdf
     
     def load_function(self, phi):
-        chi = fem.Function(self.V0)
+        chi = fem.Function(self.V1)
         chi.interpolate(lambda x: load_band(x, self.Delta).astype(default_scalar_type))
         return chi
     

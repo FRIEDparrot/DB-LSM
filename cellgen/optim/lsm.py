@@ -44,17 +44,27 @@ def compute_velocity_field(
     .. math::
         \lambda = - \frac{\int_{\overline{D}} \mu^{-2}(x) \beta_{J}(u, w, \Phi) \delta(\Phi) |\nabla \Phi| d\Omega}{\int_{\overline{D}} \mu^{-2}(x) \delta(\Phi) |\nabla \Phi| d \Omega}
 
+    The above can be simplified to the following expression :
+
+    .. math::
+        V_{n}(x) = - \mu^{-2} (\lambda_{lsm} + \beta(x))
+
+    or in weak form:
+
+    .. math::
+        \int \mu^{2} V_{n} \Psi(x) d \Omega
+        = \int - (\beta + \lambda) \delta (\Phi) \Psi d \Omega
+
     Parameters mirror the class-based implementation so other modules can
     reuse the velocity construction without duplicating logic.
     """
-    beta_use = beta
     mu_lsm_const = fem.Constant(msh, mu_lsm)
 
     grad_phi = ufl.grad(phi)
     nom_grad_phi = ufl.sqrt(ufl.inner(grad_phi, grad_phi) + 1e-8)
     delta_phi = dirac_delta_cp(phi, Delta)
 
-    lmbda_lsm_num = assemble_scalar(fem.form((1.0 / mu_lsm_const**2) * beta_use * delta_phi * nom_grad_phi * ufl.dx))
+    lmbda_lsm_num = assemble_scalar(fem.form((1.0 / mu_lsm_const**2) * beta * delta_phi * nom_grad_phi * ufl.dx))
     lmbda_lsm_den = assemble_scalar(fem.form((1.0 / mu_lsm_const**2) * delta_phi * nom_grad_phi * ufl.dx))
     lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8**2)
 
@@ -69,7 +79,7 @@ def compute_velocity_field(
         V_sol = solve_hilbertian_velocity(
             V0=V_phi,
             a_diff=1.0 * h_min ** 2,
-            beta=beta_use,
+            beta=beta,
             lmbda=lmbda_lsm,
             delta_phi=delta_phi,
             bcs=bcs,
@@ -79,7 +89,7 @@ def compute_velocity_field(
     V_n = ufl.TrialFunction(V_phi)
     psi = ufl.TestFunction(V_phi)
     a = ufl.inner(mu_lsm_const ** 2 * V_n, psi) * ufl.dx
-    L = - ufl.inner((beta_use + lmbda_lsm) * delta_phi, psi) * ufl.dx
+    L = - ufl.inner((beta + lmbda_lsm) * delta_phi, psi) * ufl.dx
     V_sol = fem.Function(V_phi)
     solve_linear_problem(a, L, V_sol, bcs=bcs)
     return V_sol

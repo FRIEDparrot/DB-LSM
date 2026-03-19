@@ -101,7 +101,7 @@ class CellConnProblem2D(LevelSetOptimProblem):
         centers, radii = place_holes_spacing(hole_domain, spacing=0.2, radius=0.02, margin=0.15)
         sdf_array = dig_holes_2d(x_2d, base_sdf, centers, radii) 
         
-        sdf = fem.Function(self.V0)
+        sdf = fem.Function(self.V1)
         sdf.x.array[:] = sdf_array
         
         with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "sdf_conn2d.xdmf", "w") as xdmf:
@@ -111,7 +111,7 @@ class CellConnProblem2D(LevelSetOptimProblem):
         return sdf
     
     def chi(self, phi):
-        chi = fem.Function(self.V0)  
+        chi = fem.Function(self.V1)
         chi.interpolate(lambda x: load_region(x).astype(default_scalar_type))
         return chi  
     
