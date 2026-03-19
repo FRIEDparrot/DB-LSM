@@ -48,7 +48,6 @@ class OCBackendConfig:
 		V_rho: fem.FunctionSpace,
 		V_phi: fem.FunctionSpace,
 		h_min: float,
-		compute_displacement,
 		proj_filter: ThresholdProjectionFilter | None,
 		elem_vols: np.ndarray,
 		objective_callback: Callable[[fem.Function], Any] | None = None,
@@ -59,7 +58,6 @@ class OCBackendConfig:
 			V_rho=V_rho,
 			V_phi=V_phi,
 			h_min=h_min,
-			compute_displacement=compute_displacement,
 			proj_filter=proj_filter,
 			elem_vols=elem_vols,
 			objective_callback=objective_callback,
@@ -79,21 +77,16 @@ class OCBackend(DensityBackend):
 		V_rho: fem.FunctionSpace,
 		V_phi: fem.FunctionSpace,
 		h_min: float,
-		compute_displacement,
-		proj_filter: ThresholdProjectionFilter | None = None,
 		elem_vols: np.ndarray | None = None,
-		objective_callback: Callable[[fem.Function], Any] | None = None,
+		objective_callback: Callable[[fem.Function], ObjectiveResult] | None = None,
 	):
 		self.cfg = cfg
 		self.mat = mat
 		self.V_rho = V_rho
 		self.V_phi = V_phi
 		self.h_min = h_min
-		self.compute_displacement = compute_displacement
-		self.proj_filter = proj_filter
 		self.elem_vols = elem_vols
 		self.objective_callback = objective_callback
-		self._last_design_field_for_update: fem.Function | None = None
 
 	def forward_cast(self, phi: fem.Function) -> ForwardCastResult:
 		rho, drho_dphi, meta = level_set_to_density(
@@ -128,21 +121,21 @@ class OCBackend(DensityBackend):
 			raise ValueError("objective_callback must be provided for OC backend compute_objective.")
 
 		result = self.objective_callback(rho)
-		if isinstance(result, tuple) and len(result) == 2:
-			work_field, obj_res = result
-			self._last_design_field_for_update = work_field
-			return obj_res
-		elif isinstance(result, ObjectiveResult):
-			self._last_design_field_for_update = None
+		if isinstance(result, ObjectiveResult):
 			return result
-		else:
-			raise TypeError("objective_callback must return ObjectiveResult or (design_field, ObjectiveResult)")
+		raise TypeError("objective_callback must return ObjectiveResult")
 
-	def update(self, design_field: fem.Function, objective: ObjectiveResult) -> fem.Function:
+	def update(
+		self,
+		rho_filtered: fem.Function,
+		design_field: fem.Function | None = None,
+		objective: ObjectiveResult | None = None,
+	) -> tuple[fem.Function, ObjectiveResult]:
 		if self.elem_vols is None:
 			raise ValueError("Element volumes (elem_vols) must be provided for OC update.")
 
-		rho_work = self._last_design_field_for_update or design_field
+		rho_work = rho_filtered
+		objective = objective or self.compute_objective(rho_work)
 		rho_arr = rho_work.x.array
 		rho_new_arr, _ = optimization_criteria(
 			rho=rho_arr,
@@ -153,11 +146,11 @@ class OCBackend(DensityBackend):
 			rho_max=self.cfg.rho_max,
 			method="asymptotic",
 		)
-		design_field.x.array[:] = rho_new_arr
-		design_field.x.scatter_forward()
-		self._last_design_field_for_update = None
-		return design_field
+		target = design_field or fem.Function(self.V_rho)
+		target.x.array[:] = rho_new_arr
+		target.x.scatter_forward()
+		return target, objective
 
 	def compute_velocity(self, phi: fem.Function, objective: ObjectiveResult) -> fem.Function:
-		raise NotImplementedError("Level-set speed computation is not implemented for OC backend.")
+		pass
 

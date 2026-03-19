@@ -5,3 +5,21 @@ NOT Run ANY TEST SCRIT unless I clearly specify, since the environment is wsl co
 
 If the current environment is wsl, when run the test, always include the 
     current project directory in the PYTHONPATH, so that it can import the local package. 
+
+## Codebase orientation
+- `cellgen/` hosts the FEniCSx-based topology optimization code; key pieces are `top/` (density/level-set routines), `optim/` (OC backend), `filters/` (Helmholtz, distance, projection), `sdf/` (level-set utilities), and `materials/` (MaterialProperty definitions).
+- `cellgen/top/density_levelset.py` defines the hybrid density–level-set workflow. `DensityLevelSetOptimProblem.solve` currently references an undefined `max_epoch`; callers must set/patch an iteration count before looping.
+- `cellgen/top/lsm_density.py` implements level-set↔density conversions. Always normalize `phi` to roughly [-1, 1] via `normalize_levelset` before calling `level_set_to_density` or `density_to_level_set`; these expect DG0 density spaces and return a metadata dict (alpha, beta, method, volume_fraction).
+- `cellgen/optim/optim_backend_oc.py` wires OC updates. Provide an `objective_callback` returning `(work_field, ObjectiveResult)` so `update` can reuse the filtered design field; element volumes must be passed for OC updates.
+- `cellgen/schedulers/density_lsm_scheduler.py` orchestrates three stages (density → heuristic → level_set) with plateau detection gating gradient comparisons and switches.
+
+## Problem setup and utilities
+- `cellgen/problems/cantilever_beam.initialize_cantilever_problem` builds the 2D quad cantilever mesh, boundary conditions, and cosine-initialized level set (reinitialized via `reinitialize_level_set`); tests use it as the default fixture.
+- Utility helpers such as `min_mesh_size`, `normalize_levelset`, and SDF reinitialization are expected before applying filters or conversions; filters operate on DG0 arrays and assume mesh-derived element volumes.
+
+## Docs / build
+- Build Sphinx docs from repo root with `PYTHONPATH=. sphinx-build -b html docs/source docs/build` (see README). `requirements.txt` lists only doc deps; runtime requires FEniCSx/dolfinx, mpi4py, pyvista, etc., provisioned separately.
+
+## Tests / visualization
+- Tests under `tests/top/` rely on FEniCSx and PyVista; several open interactive windows and MPI-aware meshes. Do not run them unless explicitly requested, and ensure the project root is on `PYTHONPATH` (especially under WSL/conda).
+

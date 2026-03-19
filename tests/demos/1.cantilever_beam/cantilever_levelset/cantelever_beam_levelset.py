@@ -78,7 +78,7 @@ def solve_optimization():
     # define a material property, create mesh and SDF function
     config =  LevelSetConfig(
         target_volume=0.4,
-        max_iterations=150,
+        max_iterations=50,
         mu_lsm=10.0,
         velocity_factor=1.0,
         result_dir="level_set_optim_results/",
@@ -87,7 +87,7 @@ def solve_optimization():
         apply_helmholtz_filter=False,
         save_levelset_image=True,
         use_hilbertian_extension=True,
-        show_live_plot=True,
+        show_live_plot=False,
     )
     problem = CantileverBeamProblem(config=config)
     problem.solve()

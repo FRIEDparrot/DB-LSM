@@ -13,7 +13,11 @@ class TestMMAProblem(MMAProblem):
         """
         C1 = 0.0624
         return (x[0] +  x[1] + x[2] + x[3] + x[4]) * C1
-    
+
+    def objective_function_derivative(self, x: np.ndarray):
+        C1 = 0.0624
+        return np.array([C1, C1, C1, C1, C1])
+
 def constraint1(x: np.ndarray) -> float:
     return 61 / (x[0] ** 3) + 37 / (x[1] ** 3) + 19 / (x[2] ** 3) + 7 / (x[3] ** 3) + 1 / (x[4] ** 3) 
     
