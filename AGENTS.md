@@ -10,7 +10,7 @@ If the current environment is wsl, when run the test, always include the
 - `cellgen/` hosts the FEniCSx-based topology optimization code; key pieces are `top/` (density/level-set routines), `optim/` (OC backend), `filters/` (Helmholtz, distance, projection), `sdf/` (level-set utilities), and `materials/` (MaterialProperty definitions).
 - `cellgen/top/density_levelset.py` defines the hybrid density–level-set workflow. `DensityLevelSetOptimProblem.solve` currently references an undefined `max_epoch`; callers must set/patch an iteration count before looping.
 - `cellgen/top/lsm_density.py` implements level-set↔density conversions. Always normalize `phi` to roughly [-1, 1] via `normalize_levelset` before calling `level_set_to_density` or `density_to_level_set`; these expect DG0 density spaces and return a metadata dict (alpha, beta, method, volume_fraction).
-- `cellgen/optim/optim_backend_oc.py` wires OC updates. Provide an `objective_callback` returning `(work_field, ObjectiveResult)` so `update` can reuse the filtered design field; element volumes must be passed for OC updates.
+- `cellgen/optim/optim_backend_oc.py` wires OC updates. The problem now handles phi↔rho casting and objective assembly; pass `rho_filtered` and `ObjectiveResult` into `OCBackend.update` (element volumes still required for OC updates).
 - `cellgen/schedulers/density_lsm_scheduler.py` orchestrates three stages (density → heuristic → level_set) with plateau detection gating gradient comparisons and switches. `cellgen/schedulers/density_lsm_driver.py` now hosts the staged driver (β scheduling, OIA/TAI-based toggling, deferred Stage-3 commit) that calls into the scheduler and backends.
 - `cellgen/metrics/` centralizes density/transition metrics (`mnd`, `gsr`, `topology_activity_index`, `oia`); callers import from `cellgen.metrics` instead of `cellgen.top.simp`.
 
@@ -28,3 +28,13 @@ If the current environment is wsl, when run the test, always include the
 - use reStructuredText (RST) for comment and documentation.
 - prefer using `r"""\rho"""` + comments and directly use equations, rather than double escape sign`\\rho`
 - Keep the original docs for functions and classes, especially the equations should be unchanged after moving some functions, Change it unless I explicitly ask for it.
+
+
+## Core Project Modules Structure
+
+
+| Core Modules | What it Implement                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `Problems`   | `Filter Operations` , `Objective and sensitivity computation` , and probably `forward_cast`, `backward_cast` |
+| `Backends`   | Receive Targets and Gradient Results, implement `Update` method                                              |
+| `Scheduler`  | increasing of variable $\beta$,  the `State` control signal, and the `Reinitialization` signals              |

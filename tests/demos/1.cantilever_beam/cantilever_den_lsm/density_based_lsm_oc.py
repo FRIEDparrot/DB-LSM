@@ -21,7 +21,7 @@ class MyBeamProblem(DensityLevelSetOptimProblem):
             vol_frac=0.4,
             penalty=3.0,
             reinit_epoch=10,
-            backend="oc",
+            backend_type="oc",
             rho_min=1e-3,
             rho_max=1.0 - 1e-3,
             use_density_filter=True,

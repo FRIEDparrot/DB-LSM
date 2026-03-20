@@ -95,8 +95,8 @@ def _check_stage3_switch(self, decision):
     cfg = self.config
     # forced threshold check (no plateau reached yet)
     force = (
-        self.scheduler.iteration >= cfg.force_switch_threshold * cfg.max_iterations
-        and self._s3_plateau_count == 0
+            self.scheduler.iteration >= cfg.force_switch_threshold * cfg.max_iterations
+            and self._s3_plateau_count == 0
     )
     if force:
         self.forced_switch_warning = True
@@ -114,11 +114,12 @@ def _check_stage3_switch(self, decision):
         self._update_tai()
         self._commit_lsm()
 
+
 def _commit_lsm(self):
     self._lsm_active = True
     self._s3_committed = True
     self._beta = min(self._beta, self.config.beta_max)
-    self.backend.set_beta(self._beta)
+    self.backend_type.set_beta(self._beta)
 ```
 ------
 

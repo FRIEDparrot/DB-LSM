@@ -11,14 +11,18 @@ from dolfinx import fem
 
 from cellgen.metrics import oia, topology_activity_index
 from cellgen.optim.lsm import update_level_set
-from cellgen.protocols.optim_backends import DensityLSMBackend, ObjectiveResult
+from cellgen.optim.optim_backends import OptimBackend, ObjectiveResult
 from cellgen.schedulers.density_lsm_scheduler import (
 	DensityLSMScheduler,
 	SchedulerDecision,
 	SchedulerStage,
 )
-from cellgen.top.density_levelset import DensityLevelSetOptimProblem
 
+"""
+Problems controls Drivers
+
+Drivers provide interface only 
+"""
 
 @dataclass
 class DensityLSMDriverConfig:
@@ -34,17 +38,14 @@ class DensityLSMDriver:
 	def __init__(
 		self,
 		*,
-		problem: DensityLevelSetOptimProblem,
-		backend: DensityLSMBackend,
+		backend: OptimBackend,
 		scheduler: DensityLSMScheduler,
 		config: DensityLSMDriverConfig | None = None,
 	) -> None:
-		self.problem = problem
 		self.backend = backend
 		self.scheduler = scheduler
 		self.config = config or DensityLSMDriverConfig()
 
-		self.phi = self._clone_function(problem.phi0)
 		self.rho: fem.Function | None = None
 		self._lsm_active: bool = False
 		self._s3_plateau_count: int = 0
@@ -70,7 +71,7 @@ class DensityLSMDriver:
 				prev_stage = stage
 
 			self._apply_beta_schedule(stage)
-			self.backend.set_beta(self._beta)
+			self._maybe_set_beta()
 
 			if stage == SchedulerStage.HEURISTIC:
 				objective_val = self._run_heuristic_epoch()
@@ -130,7 +131,7 @@ class DensityLSMDriver:
 	# --------------------------- path evaluations ---------------------------
 	def _evaluate_density_path(self) -> tuple[float, Optional[np.ndarray]]:
 		"""Compute objective/gradient via density bridge and apply backend update."""
-		forward_rho = self.rho or self.backend.forward_cast(self.phi).field
+		forward_rho = self.rho or self.problem.forward_cast(self.phi)
 		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(forward_rho)
 
 		rho_filtered_fn = fem.Function(self.problem.V0)
@@ -138,12 +139,10 @@ class DensityLSMDriver:
 		rho_filtered_fn.x.scatter_forward()
 
 		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
-		updated_rho, objective = self.backend.update(
-			rho_filtered=rho_filtered_fn,
-			design_field=forward_rho,
+		self.rho = self.backend.update(
+			design_field=rho_filtered_fn,
 			objective=objective,
 		)
-		self.rho = updated_rho
 		objective_val = self._reduce_objective(objective)
 		self._last_J = objective_val
 		self._prev_interface_area = self._prev_interface_area or self.problem._compute_interface_measure(
@@ -168,8 +167,7 @@ class DensityLSMDriver:
 		)
 		self.phi = update_level_set(self.phi, V_n, dt=self.config.hj_dt)
 
-		forward = self.backend.forward_cast(self.phi)
-		self.rho = forward.field
+		self.rho = self.problem.forward_cast(self.phi)
 		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(self.rho)
 		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
 		self._last_shape_sensitivity = shape_sens
@@ -241,7 +239,7 @@ class DensityLSMDriver:
 		self._lsm_active = True
 		self._s3_committed = True
 		self._beta = min(self._beta, self.scheduler.config.beta_max)
-		self.backend.set_beta(self._beta)
+		self._maybe_set_beta()
 
 	# --------------------------- helpers ---------------------------
 	def _apply_beta_schedule(self, stage: SchedulerStage) -> None:
@@ -262,13 +260,18 @@ class DensityLSMDriver:
 					self.scheduler.config.beta_max,
 				)
 
+	def _maybe_set_beta(self) -> None:
+		"""Set beta on backend when the backend exposes the method."""
+		setter = getattr(self.backend, "set_beta", None)
+		if callable(setter):
+			setter(self._beta)
+
 	def _ensure_cast(self) -> None:
 		if self.rho is None:
-			forward = self.backend.forward_cast(self.phi)
-			self.rho = forward.field
+			self.rho = self.problem.forward_cast(self.phi)
 
 	def _update_tai(self) -> None:
-		rho_src = self.rho or self.backend.forward_cast(self.phi).field
+		rho_src = self.rho or self.problem.forward_cast(self.phi)
 		interface_area = self.problem._compute_interface_measure(
 			rho_src,
 			threshold=self.problem.config.vol_frac,
@@ -297,9 +300,8 @@ class DensityLSMDriver:
 		rho_filtered_fn.x.scatter_forward()
 
 		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
-		rho_new, _ = self.backend.update(
-			rho_filtered=rho_filtered_fn,
-			design_field=rho_clone,
+		rho_new = self.backend.update(
+			design_field=rho_filtered_fn,
 			objective=objective,
 		)
 		_, J_after, _, _ = self.problem.optim_target(rho_new)
@@ -318,8 +320,7 @@ class DensityLSMDriver:
 		phi_clone = self._clone_function(self.phi)
 		V_n = self.problem.compute_velocity_from_shape(phi_clone, shape_sensitivity=shape_sens)
 		phi_new = update_level_set(phi_clone, V_n, dt=self.config.hj_dt)
-		forward = self.backend.forward_cast(phi_new)
-		rho_new = forward.field
+		rho_new = self.problem.forward_cast(phi_new)
 		_, J_after, _, _ = self.problem.optim_target(rho_new)
 		objective_after = float(np.sum(J_after))
 

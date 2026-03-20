@@ -13,25 +13,29 @@ from cellgen.mechanics import stress_e, strain, effective_lame_params
 from cellgen.sdf import normalize_levelset
 from cellgen.protocols import DensityDisplacementInterface
 from cellgen.top.optim_history import OptimizationHistory
-from cellgen.top.level_set import compute_velocity_field
+from cellgen.top.lsm_density import level_set_to_density, density_to_level_set
 from cellgen.filters import (
     DistanceBasedFilter,
     ThresholdProjectionFilter,
     HelmholtzFilter,
     AllenCahnFilter,
 )
-from cellgen.schedulers import DensityLSMScheduler
 from cellgen.optim.optim_backend_oc import OCBackendConfig
-from cellgen.protocols.optim_backends import ObjectiveResult
+from cellgen.optim.optim_backend_lsm import LSMBackendConfig, LSMBackend
+from cellgen.optim.optim_backends import ObjectiveResult, OptimBackend
 from cellgen.utils import min_mesh_size, element_volumes
 from cellgen.metrics import gsr, mnd, topology_activity_index
+from cellgen.schedulers.density_lsm_scheduler import DensityLSMScheduler
 
 r"""
 Topology optimization using Level-set method with density-based updating 
     strategy for better hole searching and faster convergence.
 
 We use the research though similar to the topCut implement
-    see https://doi.org/10.1007/s00158-020-02527-1 
+
+    .. seealso::
+    
+      https://doi.org/10.1007/s00158-020-02527-1 
 """
 
 DENSITY_LSM_BACKEND_TYPE = Literal["oc", "mma" , "nlspace"]
@@ -41,7 +45,7 @@ class DensityLevelSetOptimProblemConfig:
     vol_frac: float = 0.4
     penalty: float = 3.0
     reinit_epoch: int = 10
-    backend: DENSITY_LSM_BACKEND_TYPE = "oc"
+    backend_type: DENSITY_LSM_BACKEND_TYPE = "oc"
     rho_min: float = 1e-3
     rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
     use_density_filter: bool = True
@@ -132,23 +136,14 @@ class DensityLevelSetOptimProblem(
         self._prev_interface_area: float | None = None
 
         # backend-specific configuration
-        self.oc_backend_config = None
-        self._objective_callback = None
-        if config.backend == "oc":
-            def objective_callback(rho_filtered_fn: fem.Function):
-                rho_filtered_arr, J_i, dJ_drho, shape_sens = self.optim_target(
-                    rho_filtered_fn,
-                    is_filtered=True,
-                )
-                self._last_shape_sensitivity = shape_sens
-                return ObjectiveResult(objective=J_i, gradient=dJ_drho)
-
+        self.oc_backend_config: OCBackendConfig | None = None
+        self.lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(config)
+        if config.backend_type == "oc":
             self.oc_backend_config = OCBackendConfig.from_problem_config(
                 cfg=config,
                 beta=self.proj_filter.beta if self.proj_filter else None,
                 norm_factor=5.0,
             )
-            self._objective_callback = objective_callback
 
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
@@ -169,85 +164,75 @@ class DensityLevelSetOptimProblem(
         :return:
         """
         cfg = self.config
-        if cfg.backend == "oc":
-            oc_cfg = self.oc_backend_config
-            if oc_cfg is None:
-                raise ValueError("OC backend config not initialized.")
+        self.density_backend = self.build_density_backend()
+        self.levelset_backend = self.build_levelset_backend()
 
-            backend = oc_cfg.build_backend(
-                mat=self.mat,
-                V_rho=self.V0,
-                V_phi=self.V1,
-                h_min=self.h_min,
-                elem_vols=self.elem_vols,
-                objective_callback=self._objective_callback,
+        if cfg.backend_type == "oc":
+            backend = self.density_backend
+        else:
+            raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
+
+        phi = self.phi0
+        rho = self.forward_cast(phi)
+
+        result_dir = Path(cfg.result_dir)
+        result_dir.mkdir(parents=True, exist_ok=True)
+        xdmf_path = result_dir / cfg.result_filename
+        xdmf = io.XDMFFile(self.msh.comm, str(xdmf_path), "w")
+        xdmf.write_mesh(self.msh)
+        for epoch in range(max_epoch):
+            t0 = time.time()
+            rho_filtered_arr, J_i, dJ_drho, shape_sens = self.optim_target(rho)
+            rho_filtered_fn = fem.Function(self.V0)
+            rho_filtered_fn.x.array[:] = rho_filtered_arr
+            rho_filtered_fn.x.scatter_forward()
+
+            objective = ObjectiveResult(objective=J_i, gradient=dJ_drho)
+            rho = backend.update(
+                design_field=rho_filtered_fn,
+                objective=objective,
             )
 
-            phi = self.phi0
-            rho_cast = backend.forward_cast(phi)
-            rho = rho_cast.field
+            if (epoch + 1) % cfg.reinit_epoch == 0:
+                phi_new = self.backward_cast(rho)
+                phi.x.array[:] = phi_new.x.array[:]
+                phi.x.scatter_forward()
 
-            result_dir = Path(cfg.result_dir)
-            result_dir.mkdir(parents=True, exist_ok=True)
-            xdmf_path = result_dir / cfg.result_filename
-            xdmf = io.XDMFFile(self.msh.comm, str(xdmf_path), "w")
-            xdmf.write_mesh(self.msh)
-            for epoch in range(max_epoch):
-                t0 = time.time()
-                rho_filtered_arr, J_i, dJ_drho, shape_sens = self.optim_target(rho)
-                rho_filtered_fn = fem.Function(self.V0)
-                rho_filtered_fn.x.array[:] = rho_filtered_arr
-                rho_filtered_fn.x.scatter_forward()
+            interface_area = self._compute_interface_measure(rho, threshold=cfg.vol_frac)
+            tai = topology_activity_index(interface_area, self._prev_interface_area)
+            self._prev_interface_area = interface_area
 
-                objective = ObjectiveResult(objective=J_i, gradient=dJ_drho)
-                rho, objective = backend.update(
-                    rho_filtered=rho_filtered_fn,
-                    design_field=rho,
-                    objective=objective,
+            mnd_val = mnd(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+            gsr_val = gsr(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+            avg_grad = float(np.mean(objective.gradient)) if objective.gradient is not None else None
+            strain_energy = float(np.sum(objective.objective)) if objective.objective is not None else None
+
+            self.optim_history.add_iteration(
+                iter_num=epoch,
+                strain_energy=strain_energy,
+                mnd=mnd_val,
+                target_gradient=avg_grad,
+                gsr=gsr_val,
+                interface_area=interface_area,
+                tai=tai,
+            )
+
+            print(
+                "epoch: {},  J: {:.4f} time: {:.2f}s, area: {:.3f}, tai: {}, mnd: {:.3f}, gsr: {:.3f}".format(
+                    epoch,
+                    strain_energy if strain_energy is not None else 0.0,
+                    time.time() - t0,
+                    interface_area,
+                    f"{tai:.3f}" if tai is not None else "n/a",
+                    mnd_val,
+                    gsr_val,
                 )
-
-                if (epoch + 1) % cfg.reinit_epoch == 0:
-                    phi_new = backend.backward_cast(rho)
-                    phi.x.array[:] = phi_new.x.array[:]
-                    phi.x.scatter_forward()
-
-                interface_area = self._compute_interface_measure(rho, threshold=cfg.vol_frac)
-                tai = topology_activity_index(interface_area, self._prev_interface_area)
-                self._prev_interface_area = interface_area
-
-                mnd_val = mnd(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
-                gsr_val = gsr(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
-                avg_grad = float(np.mean(objective.gradient)) if objective.gradient is not None else None
-                strain_energy = float(np.sum(objective.objective)) if objective.objective is not None else None
-
-                self.optim_history.add_iteration(
-                    iter_num=epoch,
-                    strain_energy=strain_energy,
-                    mnd=mnd_val,
-                    target_gradient=avg_grad,
-                    gsr=gsr_val,
-                    interface_area=interface_area,
-                    tai=tai,
-                )
-
-                print(
-                    "epoch: {},  J: {:.4f} time: {:.2f}s, area: {:.3f}, tai: {}, mnd: {:.3f}, gsr: {:.3f}".format(
-                        epoch,
-                        strain_energy if strain_energy is not None else 0.0,
-                        time.time() - t0,
-                        interface_area,
-                        f"{tai:.3f}" if tai is not None else "n/a",
-                        mnd_val,
-                        gsr_val,
-                    )
-                )
-                xdmf.write_function(rho, epoch)
-            xdmf.close()
-            history_path = Path(cfg.result_dir) / cfg.history_filename
-            self.optim_history.save_csv(str(history_path))
-            return phi
-        else:
-            raise NotImplementedError(f"Backend {cfg.backend} not implemented yet")
+            )
+            xdmf.write_function(rho, epoch)
+        xdmf.close()
+        history_path = Path(cfg.result_dir) / cfg.history_filename
+        self.optim_history.save_csv(str(history_path))
+        return phi
 
     def optim_target(
         self,
@@ -327,39 +312,61 @@ class DensityLevelSetOptimProblem(
         shape_sensitivity = -J_avg
         return rho_filtered, J_avg, dJ_drho, shape_sensitivity
 
-    def compute_velocity_from_shape(
-        self,
-        phi: fem.Function,
-        shape_sensitivity: np.ndarray,
-    ) -> fem.Function:
-        """
-        Build V_n from a shape sensitivity field using the shared velocity helper.
+    def forward_cast(self, phi: fem.Function) -> fem.Function:
+        cfg = self.config
+        oc_cfg = self.oc_backend_config
+        beta_val = oc_cfg.beta if oc_cfg is not None else (self.proj_filter.beta if self.proj_filter else 10.0)
+        rho, _, _ = level_set_to_density(
+            phi,
+            V_rho=self.V0,
+            vol_frac=cfg.vol_frac,
+            rho_min=cfg.rho_min,
+            rho_max=cfg.rho_max,
+            beta=beta_val,
+        )
+        return rho
 
-        This do an weighted L2 projection where beta is in DG0 space.
-            But it's often enough to solve the velocity field.
-        """
-        beta_arr = shape_sensitivity
-        if self.sensitivity_filter is not None:
-            beta_arr = self.sensitivity_filter.apply(shape_sensitivity)
+    def backward_cast(self, rho: fem.Function) -> fem.Function:
+        cfg = self.config
+        oc_cfg = self.oc_backend_config
+        beta_val = oc_cfg.beta if oc_cfg is not None else (self.proj_filter.beta if self.proj_filter else 10.0)
+        norm_factor = oc_cfg.norm_factor if oc_cfg is not None else 5.0
+        phi = density_to_level_set(
+            rho,
+            V_phi=self.V1,
+            vol_frac=cfg.vol_frac,
+            beta=beta_val,
+        )
+        phi_norm = normalize_levelset(
+            phi,
+            h_min=self.h_min,
+            factor=norm_factor,
+        )
+        return phi_norm
 
-        beta_fn = fem.Function(self.V0)
-        beta_fn.x.array[:] = beta_arr
-        beta_fn.x.scatter_forward()
+    def build_density_backend(self) -> OptimBackend:
+        cfg = self.config
+        if cfg.backend_type == "oc":
+            oc_cfg = self.oc_backend_config
+            if oc_cfg is None:
+                raise ValueError("OC backend config not initialized.")
+            return oc_cfg.build_backend(
+                mat=self.mat,
+                V_rho=self.V0,
+                elem_vols=self.elem_vols,
+            )
+        raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
 
-        V_n = compute_velocity_field(
-            phi=phi,
-            beta=beta_fn,
+    def build_levelset_backend(self) -> LSMBackend:
+        return LSMBackend(
+            cfg=self.lsm_backend_config,
             msh=self.msh,
             V_phi=self.V1,
+            V_beta=self.V0,
             h_min=self.h_min,
             Delta=self.Delta,
-            mu_lsm=self.config.mu_lsm,
-            target_volume=self.config.vol_frac,
-            volume_penalty=self.config.volume_penalty,
-            use_hilbertian_extension=self.config.use_hilbertian_extension,
             bcs=[],
         )
-        return V_n
 
     def _compute_interface_measure(
         self,

@@ -183,7 +183,7 @@ class MBBProblem(LevelSetOptimProblem):
 def main():
     
     config = LevelSetConfig(
-        target_volume=0.4,
+        vol_frac=0.4,
         max_iterations=200,
         mu_lsm=10.0,
         velocity_factor=1.0,

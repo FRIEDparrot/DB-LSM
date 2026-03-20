@@ -1,3 +1,2 @@
 from .density_lsm_scheduler import DensityLSMScheduler, DensityLSMSchedulerConfig
-from .density_lsm_driver import DensityLSMDriver, DensityLSMDriverConfig
 from .plateau_detector import PlateauDetector, PlateauDetectorConfig, PlateauDetectionResult

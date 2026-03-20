@@ -133,7 +133,7 @@ class CellConnProblem2D(LevelSetOptimProblem):
 
 def main():
     config = LevelSetConfig(
-        target_volume=0.7,
+        vol_frac=0.7,
         volume_penalty=100.0,
         max_iterations=300,
         velocity_factor=0.5, 
