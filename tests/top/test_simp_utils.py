@@ -1,5 +1,6 @@
 from cellgen.problems import initialize_cantilever_problem
-from cellgen.top import mnd, gsr, level_set_to_density
+from cellgen.metrics import gsr, mnd
+from cellgen.top import level_set_to_density
 from time import time
 from dolfinx import fem
 
@@ -7,7 +8,7 @@ def test_mnd_gsr():
     mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
     start_time = time()
     V_rho = fem.functionspace(msh, ("DG", 0))
-    rho0 = level_set_to_density(phi0, V_rho=V_rho, vol_frac=0.3)
+    rho0, _, _ = level_set_to_density(phi0, V_rho=V_rho, vol_frac=0.3)
     convert_time = time() - start_time
     print(f"Time for converting level-set to density: {convert_time:.4f} seconds")
 

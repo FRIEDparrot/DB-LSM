@@ -11,7 +11,8 @@ If the current environment is wsl, when run the test, always include the
 - `cellgen/top/density_levelset.py` defines the hybrid density–level-set workflow. `DensityLevelSetOptimProblem.solve` currently references an undefined `max_epoch`; callers must set/patch an iteration count before looping.
 - `cellgen/top/lsm_density.py` implements level-set↔density conversions. Always normalize `phi` to roughly [-1, 1] via `normalize_levelset` before calling `level_set_to_density` or `density_to_level_set`; these expect DG0 density spaces and return a metadata dict (alpha, beta, method, volume_fraction).
 - `cellgen/optim/optim_backend_oc.py` wires OC updates. Provide an `objective_callback` returning `(work_field, ObjectiveResult)` so `update` can reuse the filtered design field; element volumes must be passed for OC updates.
-- `cellgen/schedulers/density_lsm_scheduler.py` orchestrates three stages (density → heuristic → level_set) with plateau detection gating gradient comparisons and switches.
+- `cellgen/schedulers/density_lsm_scheduler.py` orchestrates three stages (density → heuristic → level_set) with plateau detection gating gradient comparisons and switches. `cellgen/schedulers/density_lsm_driver.py` now hosts the staged driver (β scheduling, OIA/TAI-based toggling, deferred Stage-3 commit) that calls into the scheduler and backends.
+- `cellgen/metrics/` centralizes density/transition metrics (`mnd`, `gsr`, `topology_activity_index`, `oia`); callers import from `cellgen.metrics` instead of `cellgen.top.simp`.
 
 ## Problem setup and utilities
 - `cellgen/problems/cantilever_beam.initialize_cantilever_problem` builds the 2D quad cantilever mesh, boundary conditions, and cosine-initialized level set (reinitialized via `reinitialize_level_set`); tests use it as the default fixture.
@@ -26,3 +27,4 @@ If the current environment is wsl, when run the test, always include the
 ## Annotations  
 - use reStructuredText (RST) for comment and documentation.
 - prefer using `r"""\rho"""` + comments and directly use equations, rather than double escape sign`\\rho`
+- Keep the original docs for functions and classes, especially the equations should be unchanged after moving some functions, Change it unless I explicitly ask for it.

@@ -5,8 +5,6 @@ import ufl
 from dolfinx import fem
 from dolfinx.fem.petsc import LinearProblem
 from scipy.optimize import minimize_scalar
-
-from cellgen.sdf import reinitialize_level_set
 from cellgen.utils import element_volumes
 
 """
@@ -116,6 +114,9 @@ def level_set_to_density(
     :param tol:
     :param clip:
     :return:
+        rho : density function in V_rho space
+        drho_dphi : derivative of density w.r.t. level-set function.
+        meta : dict containing alpha, beta, method used for solving alpha
     """
     assert 0 <= vol_frac <= 1, "Volume fraction must be between 0 and 1."
     msh = phi.function_space.mesh
@@ -139,13 +140,13 @@ def level_set_to_density(
     upb = rho_max
     lob = min(upb - 1e-8, vol_frac + 1e-2)
 
-    def rho_from_alpha(a: float) -> np.ndarray:
+    def rho_from_alpha(x: float) -> np.ndarray:
         return _rho_from_phi(
-            phi_cells, V_f=vol_frac, alpha=a, beta=beta, rho_min=rho_min, rho_max=rho_max
+            phi_cells, V_f=vol_frac, alpha=x, beta=beta, rho_min=rho_min, rho_max=rho_max
         )
 
-    def vfrac_from_alpha(a: float) -> float:
-        return np.dot(rho_from_alpha(a), vols) / total_volume
+    def vfrac_from_alpha(x: float) -> float:
+        return np.dot(rho_from_alpha(x), vols) / total_volume
 
     # Eq (1.2.3): if V(alpha=1) <= V_f, use alpha=1 directly
     V_phi = vfrac_from_alpha(upb)
@@ -176,10 +177,10 @@ def level_set_to_density(
         else:
             # Non-monotone / no bracket: find closest alpha quickly
             res = minimize_scalar(
-                lambda a: abs(vfrac_from_alpha(a) - vol_frac),
+                lambda x: abs(vfrac_from_alpha(x) - vol_frac),
                 bounds=(lob, upb),
                 method="bounded",
-                options={"xatol": tol},
+                tol=tol,
             )
             alpha = float(res.x)
             rho_cells = rho_from_alpha(alpha)
