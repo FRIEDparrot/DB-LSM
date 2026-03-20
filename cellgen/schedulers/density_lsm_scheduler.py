@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional
+from typing import Optional, Any
 
 from cellgen.schedulers.plateau_detector import PlateauDetectorConfig, PlateauDetector
 
@@ -15,7 +15,7 @@ class SchedulerStage(Enum):
 class DensityLSMSchedulerConfig:
     """Configuration for DensityLSMScheduler."""
     max_iterations: int = 100
-    density_reinit_interval: int = 5
+    density_reinit_interval: int = 10
     level_set_reinit_interval: int = 3
     density_iteration_prop: float = 0.30      # stage-1 proportion
     heuristic_prop: float = 0.40              # stage-2 proportion
@@ -31,6 +31,25 @@ class DensityLSMSchedulerConfig:
     delta_beta_fast: float = 2.0
     beta_rollback_factor: float = 0.85
 
+    @staticmethod
+    def from_problem_config(cfg: Any) -> DensityLSMSchedulerConfig:
+        return DensityLSMSchedulerConfig(
+            max_iterations=cfg.max_iterations,
+            density_reinit_interval=getattr(cfg, "density_reinit_interval", 5),
+            level_set_reinit_interval=getattr(cfg, "level_set_reinit_interval", 3),
+            density_iteration_prop=getattr(cfg, "density_iteration_prop", 0.30),
+            heuristic_prop=getattr(cfg, "heuristic_prop", 0.40),
+            plateau_window=getattr(cfg, "plateau_window", 10),
+            plateau_mean_threshold=getattr(cfg, "plateau_mean_threshold", 5.0e-3),
+            plateau_cv_threshold=getattr(cfg, "plateau_cv_threshold", 0.10),
+            plateau_eps=getattr(cfg, "plateau_eps", 1.0e-12),
+            min_plateau_interval=getattr(cfg, "min_plateau_interval", 5),
+            beta_init=getattr(cfg, "beta_init", 8.0),
+            beta_max=getattr(cfg, "beta_max", 80.0),
+            delta_beta_slow=getattr(cfg, "delta_beta_slow", 0.35),
+            delta_beta_fast=getattr(cfg, "delta_beta_fast", 2.0),
+            beta_rollback_factor=getattr(cfg, "beta_rollback_factor", 0.85),
+        )
 
 @dataclass
 class SchedulerDecision:
@@ -49,6 +68,7 @@ class DensityLSMScheduler:
     def __init__(self, config: DensityLSMSchedulerConfig):
         self.config = config
         self.iteration = 0
+        self.beta = config.beta_init   # the beta parameter for forward/backward projection
         self._density_update = True
         self._stage1_end = int(config.max_iterations * config.density_iteration_prop)
         self._stage2_end = self._stage1_end + int(config.max_iterations * config.heuristic_prop)
@@ -60,6 +80,10 @@ class DensityLSMScheduler:
         )
         self._plateau_detector = PlateauDetector(plateau_cfg)
         self._last_plateau_action_iter = -config.min_plateau_interval
+
+    def set_beta(self, beta: float) -> None:
+        """Set beta parameter with optional clamping to configured max."""
+        self.beta = min(beta, self.config.beta_max)
 
     @property
     def stage(self) -> SchedulerStage:

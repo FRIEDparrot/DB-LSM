@@ -5,14 +5,14 @@ import os
 
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import initialize_cantilever_problem
-from cellgen.top import DensityLevelSetOptimProblem, DensityLevelSetOptimProblemConfig
+from cellgen.top import DensityLSMOptimProblem, DensityLevelSetOptimProblemConfig
 
 os.chdir(os.path.dirname(__file__))
 
 # global parameters + region load definition
 elx, ely = 100, 50    # elements in x and y direction
 
-class MyBeamProblem(DensityLevelSetOptimProblem):
+class MyBeamProblem(DensityLSMOptimProblem):
     def __init__(self):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(
             L=1.0, H=0.5, elx=elx, ely=ely, hole_x=6, hole_y=4
@@ -24,12 +24,12 @@ class MyBeamProblem(DensityLevelSetOptimProblem):
             backend_type="oc",
             rho_min=1e-3,
             rho_max=1.0 - 1e-3,
-            use_density_filter=True,
-            use_proj_filter=True,
+            apply_density_filter=True,
+            apply_proj_filter=True,
             result_dir="density_lsm_optim_results/",
             result_filename="density_lsm_optim.xdmf",
         )
-        super().__init__(mat, msh, V_phi=V1, phi0=phi0, config=config)
+        super().__init__(mat, msh, V1=V1, phi0=phi0, config=config)
         self.traction = fem.Constant(msh, (0.0, -1.5e6))
         self.V2 = V2
         self.bcs = bcs
