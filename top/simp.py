@@ -11,46 +11,12 @@ from nullspace_optimizer import EuclideanOptimizable, nlspace_solve
 from tqdm import tqdm
 
 from cellgen import ProjectionFilter
-from cellgen.optim import optimization_criteria
-from cellgen.utils import element_volumes, min_mesh_size
+from cellgen.filters import DistanceBasedFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e
-from cellgen.filters import DistanceBasedFilter
-
-def mnd(rho, rho_min=1e-3, rho_max=1.0):
-    r"""MND (Mean Non-discreteness) - measures deviation from 0/1
-
-    .. math::
-        \text{MND} = \frac{1}{N} \times 4  \rho \times  (1 - \rho )
-    """
-    rho_norm = (rho.x.array - rho_min) / (rho_max - rho_min)
-    return np.mean(4 * rho_norm * (1 - rho_norm))  # 0=B&W, 1=fully gray
-
-def gsr(
-    rho: fem.Function,
-    design_mask: np.ndarray | None = None,
-    rho_min: float=1e-3,
-    rho_max: float=1.0,
-    eps: float=0.05,
-) -> float:
-    r"""
-    GSR(Gray scale ratio) for the current density field.
-
-    .. math::
-        \text{GSR} =  \frac{1}{N} \sum ( \rho > \rho_{\min} + \epsilon \quad  \&\quad  \rho < \rho_{\max} - \epsilon  )
-
-    :param rho: current density field.
-    :param design_mask: Boolean array where True indicates designable elements. If None, all elements are considered designable.
-    :param rho_min: minimum density value (void).
-    :param rho_max: maximum density value (solid).
-    :param eps: epsilon parameter.
-    :return: gray scale ratio, a value between 0 and 1 where
-             0 indicates a fully black-and-white design and values closer to 1 indicate more gray areas.
-    """
-    eps_frac = eps * (rho_max - rho_min)   # relative epsilon we use
-    rho_array = rho.x.array[design_mask] if design_mask is not None else rho.x.array[:]
-    gray_ratio = (rho_array > rho_min + eps_frac) & (rho_array < rho_max - eps_frac)
-    return float(np.mean(gray_ratio))
+from cellgen.metrics import gsr, mnd
+from cellgen.optim import optimization_criteria
+from cellgen.utils import element_volumes, min_mesh_size
 
 class SIMPOptimProblem(ABC):
     """

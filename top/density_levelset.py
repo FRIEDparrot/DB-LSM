@@ -24,7 +24,7 @@ from cellgen.schedulers import DensityLSMScheduler
 from cellgen.optim.optim_backend_oc import OCBackendConfig
 from cellgen.protocols.optim_backends import ObjectiveResult
 from cellgen.utils import min_mesh_size, element_volumes
-from cellgen.top.simp import mnd, gsr
+from cellgen.metrics import gsr, mnd, topology_activity_index
 
 r"""
 Topology optimization using Level-set method with density-based updating 
@@ -212,11 +212,7 @@ class DensityLevelSetOptimProblem(
                     phi.x.scatter_forward()
 
                 interface_area = self._compute_interface_measure(rho, threshold=cfg.vol_frac)
-                tai = (
-                    (interface_area - self._prev_interface_area) / self._prev_interface_area
-                    if self._prev_interface_area is not None and self._prev_interface_area != 0.0
-                    else None
-                )
+                tai = topology_activity_index(interface_area, self._prev_interface_area)
                 self._prev_interface_area = interface_area
 
                 mnd_val = mnd(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
