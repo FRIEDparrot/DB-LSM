@@ -276,10 +276,11 @@ class DensityLevelSetOptimProblem(
             \end{aligned}
         :param rho: density function in the design domain, typically in DG0 space
         :return:
-            1. rho_b, rho_e, rho_d : filtered density
-            2. dJ_drho : sensitivity of the objective function with respect to the density
+            1. rho_filtered : filtered density
+            2. J: strain energy density (DG0 space)
+            3. dJ_drho : sensitivity of the objective function with respect to the density
                 (used for density-based updating strategy)
-            3. drho_dphi : sensitivity of the density with respect to the level-set function
+            4. shape_sensitivity : shape sensitivity in DG0 (used for level-set velocity construction)
         """
         cfg = self.config
         rho_arr = rho.x.array
@@ -336,7 +337,6 @@ class DensityLevelSetOptimProblem(
         shape_sensitivity: np.ndarray,
     ) -> fem.Function:
         """Build V_n from a shape sensitivity field using the shared velocity helper."""
-        shape_sensitivity = self._last_shape_sensitivity
         beta_arr = shape_sensitivity
         if self.sensitivity_filter is not None:
             beta_arr = self.sensitivity_filter.apply(shape_sensitivity)
@@ -358,7 +358,6 @@ class DensityLevelSetOptimProblem(
             use_hilbertian_extension=self.config.use_hilbertian_extension,
             bcs=[],
         )
-
         return V_n
 
     def _compute_interface_measure(
