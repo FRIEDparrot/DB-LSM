@@ -55,6 +55,10 @@ def compute_velocity_field(
         \int \mu^{2} V_{n} \Psi(x) d \Omega
         = \int - (\beta + \lambda) \delta (\Phi) \Psi d \Omega
 
+    .. note:: Space of sensitivity
+
+        :math:`\beta` can be either in CG1 space and DG0 space
+
     Parameters mirror the class-based implementation so other modules can
     reuse the velocity construction without duplicating logic.
     """

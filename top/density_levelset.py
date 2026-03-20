@@ -336,7 +336,12 @@ class DensityLevelSetOptimProblem(
         phi: fem.Function,
         shape_sensitivity: np.ndarray,
     ) -> fem.Function:
-        """Build V_n from a shape sensitivity field using the shared velocity helper."""
+        """
+        Build V_n from a shape sensitivity field using the shared velocity helper.
+
+        This do an weighted L2 projection where beta is in DG0 space.
+            But it's often enough to solve the velocity field.
+        """
         beta_arr = shape_sensitivity
         if self.sensitivity_filter is not None:
             beta_arr = self.sensitivity_filter.apply(shape_sensitivity)
