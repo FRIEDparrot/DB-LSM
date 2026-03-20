@@ -39,7 +39,7 @@ def compute_velocity_field(
     .. math::
         \int_{\overline{D}} \mu^{2}(x) V_{n}(x) \Psi(x) d \Omega  = -  \int_{\overline{D}} (\beta (u, w, \Phi) + \lambda_{+}) \delta(\Phi) \Psi(x) d \Omega
 
-    where the :math:`\lmbda` is computed by :
+    where the :math:`\lambda` is computed by :
 
     .. math::
         \lambda = - \frac{\int_{\overline{D}} \mu^{-2}(x) \beta_{J}(u, w, \Phi) \delta(\Phi) |\nabla \Phi| d\Omega}{\int_{\overline{D}} \mu^{-2}(x) \delta(\Phi) |\nabla \Phi| d \Omega}

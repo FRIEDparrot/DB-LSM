@@ -19,7 +19,8 @@ from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_strain_energy, effective_stress_u
 )
-from cellgen.optim.lsm import compute_velocity_field, update_level_set
+from cellgen.optim.optim_backend_lsm import LSMBackend, LSMBackendConfig
+from cellgen.optim.optim_backends import ObjectiveResult
 from cellgen.sdf import reinitialize_level_set
 from cellgen.filters import (
     DistanceBasedFilter,
@@ -40,10 +41,6 @@ class LevelSetConfig:
     """
     Configuration parameters for level set topology optimization.
     """
-    target_volume: float = field(
-        default=0.5,
-        metadata={"doc": "Target volume fraction for the optimization."}
-    )  # target volume fraction
     max_iterations: int = field(
         default=100,
         metadata={"doc": "Maximum number of optimization iterations."}
@@ -52,9 +49,27 @@ class LevelSetConfig:
         default=1e-5,
         metadata={"doc": "Tolerance for convergence."}
     )
+    # ------------ backend configs ---------------
+    vol_frac: float = field(
+        default=0.5,
+        metadata={"doc": "Target volume fraction for the optimization."}
+    )  # target volume fraction
+    mu_lsm: float = field(
+        default=0.1,
+        metadata={"doc": "Regularization parameter mu for level set method for calculation of V_n."}
+    )
     volume_penalty: float = field(
         default=10.0,
         metadata={"doc": "Volume punishment parameter for level set update."}
+    )
+    use_hilbertian_extension: bool = field(
+        default=True,
+        metadata={"doc": "If True, use Hilbertian extension method to compute velocity field V_n. "
+                         "If False, use standard mass-matrix formulation."}
+    )
+    velocity_factor: float = field(
+        default=1.0,
+        metadata={"doc": "Factor to scale the dt on V_n."}
     )
     # --------------- filter settings ------------------
     apply_sensitivity_filter: bool = field(
@@ -64,7 +79,7 @@ class LevelSetConfig:
         metadata={"doc": "If True, use sensitivity filter for smoothing the shape sensitivity field."}
     )
     sensitivity_filter_radius: float = field(
-        # this defines the factor, it multiple the h_min automatically in code for filter
+        # this defines the factor, it multiply the h_min automatically in code for filter
         default=3.0,
         metadata={"doc": "Filter radius factor for sensitivity filter (only used if use_sensitivity_filter=True)."}
     )
@@ -114,19 +129,6 @@ class LevelSetConfig:
     save_all_iterations: bool = field(
         default=True,
         metadata={"doc": "If True, save results for all iterations. If False, only save the last iteration."}
-    )
-    mu_lsm: float = field(
-        default=0.1,
-        metadata={"doc": "Regularization parameter mu for level set method for calculation of V_n."}
-    )
-    use_hilbertian_extension: bool = field(
-        default=True,
-        metadata={"doc": "If True, use Hilbertian extension method to compute velocity field V_n. "
-                         "If False, use standard mass-matrix formulation."}
-    )
-    velocity_factor: float = field(
-        default=1.0,
-        metadata={"doc": "Factor to scale the dt on V_n."}
     )
     save_levelset_image: bool = field(
         default=False,
@@ -194,6 +196,15 @@ class LevelSetOptimProblem(ABC):
         self.bcs = [fem.dirichletbc(fem.Constant(msh,0.0), self._fixed_dofs, self.V1)] if self._fixed_dofs is not None else []
         self.result_dir = config.result_dir
         self.history = None
+        self._lsm_backend = LSMBackend(
+            cfg=LSMBackendConfig.from_problem_config(config),
+            msh=self.msh,
+            V_phi=self.V1,
+            V_beta=self.V1,
+            h_min=self.h_min,
+            Delta=self.Delta,
+            bcs=self.bcs,
+        )
         
         if config.apply_helmholtz_filter:
             self.helmholtz_filter = HelmholtzFilter(
@@ -305,26 +316,6 @@ class LevelSetOptimProblem(ABC):
         else:
             print(f"Warning: beta_max {beta_max} is very small, might cause instability in level set update.")
             return beta_func
-
-    def compute_velocity_function(
-        self, 
-        phi: fem.Function,
-        beta: fem.Function,
-    ) -> fem.Function:
-        cfg = self.config
-        return compute_velocity_field(
-            phi=phi,
-            beta=beta,
-            msh=self.msh,
-            V_phi=self.V1,
-            h_min=self.h_min,
-            Delta=self.Delta,
-            mu_lsm=cfg.mu_lsm,
-            target_volume=cfg.target_volume,
-            volume_penalty=cfg.volume_penalty,
-            use_hilbertian_extension=cfg.use_hilbertian_extension,
-            bcs=self.bcs,
-        )
 
     def _initialize_solver(self):
         """
@@ -457,15 +448,13 @@ class LevelSetOptimProblem(ABC):
             if self.sensitivity_filter is not None:
                 beta = self.sensitivity_filter.apply_to_function(beta)
 
-            # 3. Compute normal velocity field 
-            V_n = self.compute_velocity_function(phi, beta)
-            V_max = np.max(np.abs(V_n.x.array))
-            dt = self.h_min /(1.0 * V_max + 1e-8) * cfg.velocity_factor  # CFL condition 
-            
-            # 4. Update level set function
-            phi_new = update_level_set(
-                phi, V_n, w=0.0, g=None, dt=dt
+            # 3-4. Update level set function via backend (uses filtered beta and CFL dt)
+            phi_new = self._lsm_backend.update(
+                design_field=phi,
+                objective=ObjectiveResult(objective=None, gradient=beta),
             )
+            assert self._lsm_backend.last_velocity is not None, "Velocity should be produced by LSM backend."
+            V_n = self._lsm_backend.last_velocity
             # apply helmholtz filter smoothing
             if self.helmholtz_filter is not None:
                 for _ in range(cfg.helmholtz_apply_times):
@@ -555,7 +544,7 @@ class LevelSetOptimProblem(ABC):
             plt.figure(figsize=(8, 4))
             plt.subplot(1, 2, 1)
             plt.plot(self.history["iter"], self.history["volume"], label="Volume")
-            plt.axhline(self.config.target_volume, ls="--")
+            plt.axhline(self.config.vol_frac, ls="--")
             plt.xlabel("Iteration"); plt.ylabel("Volume fraction")
 
             plt.subplot(1, 2, 2)
