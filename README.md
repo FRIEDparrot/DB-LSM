@@ -3,8 +3,25 @@ The initial reference for this implementation is ["A level set method for struct
 
 ## Documentation
 
-Build the Sphinx docs from the repository root so imports resolve correctly:
+1. Generate RST API stubs for the `cellgen` package only (tests and `microgen` are excluded):
 
 ```bash
-PYTHONPATH=. sphinx-build -b html docs/source docs/build
+cd docs
+PYTHONPATH=.. make apidoc
+```
+
+2. Build HTML from the generated RST files:
+
+```bash
+cd docs
+PYTHONPATH=.. make html
+```
+
+Notes:
+- The Makefile calls `sphinx-apidoc` against `cellgen` while excluding `cellgen/tests` and `../microgen` so that only the main package is documented.
+- If the package layout changes significantly, refresh the stubs with nested apidoc from the repository root:
+
+```bash
+cd ..
+PYTHONPATH=. sphinx-nested-apidoc -f -o docs/source cellgen cellgen/tests microgen
 ```

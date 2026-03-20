@@ -42,6 +42,7 @@ html_theme = 'pydata_sphinx_theme'
 html_theme_options = {
     "secondary_sidebar_items": ["page-toc", "edit-this-page", "sourcelink"],
     "show_nav_level": 2,
+    "show_toc_level": 3,
     "navigation_with_keys": True,
 }
 html_static_path = ['_static']
@@ -56,3 +57,5 @@ suppress_warnings = [
 autodoc_default_options = {
     "no-index": False,
 }
+
+toc_object_entries = True
