@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import numpy as np
 from dolfinx import fem
 from typing import Literal, Any
@@ -20,7 +22,7 @@ class OCBackendConfig:
 	def from_problem_config(
 		cls,
 		cfg: Any,
-	):
+	) -> OCBackendConfig:
 		return cls(
 			vol_frac=cfg.vol_frac,
 			penalty=cfg.penalty,
@@ -35,11 +37,11 @@ class OCBackendConfig:
 		mat: MaterialProperty,
 		V_rho: fem.FunctionSpace,
 		elem_vols: np.ndarray,
-	) -> "OCBackend":
+	) -> OCBackend:
 		backend = OCBackend(
 			cfg=self,
 			mat=mat,
-			V_rho=V_rho,
+			V0=V_rho,
 			elem_vols=elem_vols,
 		)
 		return backend
@@ -55,12 +57,12 @@ class OCBackend(OptimBackend):
 		self,
 		cfg: OCBackendConfig,
 		mat: MaterialProperty,
-		V_rho: fem.FunctionSpace,
+		V0: fem.FunctionSpace,
 		elem_vols: np.ndarray | None = None,
 	):
 		self.cfg = cfg
 		self.mat = mat
-		self.V_rho = V_rho
+		self.V_rho = V0
 		self.elem_vols = elem_vols
 
 	def update(

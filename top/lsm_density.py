@@ -6,6 +6,7 @@ from dolfinx import fem
 from dolfinx.fem.petsc import LinearProblem
 from scipy.optimize import minimize_scalar
 from cellgen.utils import element_volumes
+from cellgen.interfaces import ForwardCastResult
 
 """
 interface of LSM to the Density-based method 
@@ -75,7 +76,7 @@ def level_set_to_density(
     beta=10,
     tol: float = 1e-5,
     clip: float = 0.05,
-) -> tuple[fem.Function, fem.Function, dict | None]:
+) -> ForwardCastResult:
     r"""
     Convert level-set function to density function space, and compute the derivative of density w.r.t. level-set for sensitivity analysis
 

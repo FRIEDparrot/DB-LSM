@@ -5,27 +5,42 @@ import ufl
 from dolfinx import fem, mesh, io
 import numpy as np
 from abc import ABC, abstractmethod
-from typing import Literal
+from typing import Callable, Literal
 from dataclasses import dataclass
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain, effective_lame_params
+from cellgen.optim import LevelSetTypeBackend
 from cellgen.sdf import normalize_levelset
-from cellgen.protocols import DensityDisplacementInterface
+
+from cellgen.optim import (
+    OCBackendConfig, OCBackend,
+    LSMBackendConfig, LSMBackend,
+    ObjectiveResult, OptimBackend
+)
+from cellgen.optim.lsm import compute_velocity_field
+
+from cellgen.drivers import DensityLSMDriver, DensityLSMDriverConfig
+from cellgen.interfaces import (
+    DensityDisplacementInterface,
+    DensityLSMProblemProtocol
+)
+from cellgen.interfaces import ForwardCastResult
 from cellgen.top.optim_history import OptimizationHistory
-from cellgen.top.lsm_density import level_set_to_density, density_to_level_set
+from cellgen.top.lsm_density import (
+    level_set_to_density,
+    density_to_level_set,
+)
 from cellgen.filters import (
     DistanceBasedFilter,
     ThresholdProjectionFilter,
     HelmholtzFilter,
     AllenCahnFilter,
 )
-from cellgen.optim.optim_backend_oc import OCBackendConfig
-from cellgen.optim.optim_backend_lsm import LSMBackendConfig, LSMBackend
-from cellgen.optim.optim_backends import ObjectiveResult, OptimBackend
+
 from cellgen.utils import min_mesh_size, element_volumes
 from cellgen.metrics import gsr, mnd, topology_activity_index
-from cellgen.schedulers.density_lsm_scheduler import DensityLSMScheduler
+from cellgen.schedulers.density_lsm_scheduler import DensityLSMScheduler, DensityLSMSchedulerConfig
 
 r"""
 Topology optimization using Level-set method with density-based updating 
@@ -42,18 +57,18 @@ DENSITY_LSM_BACKEND_TYPE = Literal["oc", "mma" , "nlspace"]
 
 @dataclass
 class DensityLevelSetOptimProblemConfig:
-    vol_frac: float = 0.4
-    penalty: float = 3.0
-    reinit_epoch: int = 10
-    backend_type: DENSITY_LSM_BACKEND_TYPE = "oc"
-    rho_min: float = 1e-3
-    rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
-    use_density_filter: bool = True
-    use_proj_filter: bool = True
+    """
+    Configuration for the density-level-set optimization problem.
+    """
+    vol_frac: float     # this must be set by user, as it controls the volume constraint
     history_filename: str = "history.csv"
     result_dir: str = "density_lsm_optim_results/"
-    result_filename: str ="density_lsm_optim.xdmf"
-    # velocity / smoothing controls (mirrored from level-set config)
+    result_filename: str = "density_lsm_optim.xdmf"
+    norm_factor: float = 5.0   # factor to control the normalization of level-set function
+
+    # ====================== filter settings  ======================
+    apply_density_filter: bool = True
+    apply_proj_filter: bool = True
     apply_sensitivity_filter: bool = True
     sensitivity_filter_radius: float = 2.0
     sensitivity_filter_p: float = 1.25
@@ -65,21 +80,56 @@ class DensityLevelSetOptimProblemConfig:
     allen_chain_filter_mobility: float = 1.0
     allen_chain_filter_dt: float = 0.1
     allen_chain_filter_steps: int = 1
+
+    # ======== scheduler configurations part, for the configuration of schedule ===========
+    # .. seealso::
+    #     Module cellgen.schedulers.density_lsm_scheduler.DensityLSMSchedulerConfig
+    # =====================================================================================
+    max_iterations: int = 100
+    density_reinit_interval: int = 10
+    level_set_reinit_interval: int = 3
+    density_iteration_prop: float = 0.30      # stage-1 proportion
+    heuristic_prop: float = 0.40              # stage-2 proportion
+    plateau_window: int = 10
+    plateau_mean_threshold: float = 5.0e-3    # mean |ΔJ|/|J| threshold
+    plateau_cv_threshold: float = 0.10        # coefficient of variation threshold on J
+    plateau_eps: float = 1.0e-12              # used for ensure the minimal target value
+    min_plateau_interval: int = 5             # min epochs between plateau-driven actions
+    # beta scheduling (driver reads these knobs)
+    beta_init: float = 8.0
+    beta_max: float = 80.0
+    delta_beta_slow: float = 0.35
+    delta_beta_fast: float = 2.0
+    beta_rollback_factor: float = 0.85
+
+    # =========== Density optimization backend configuration, for backend configs ============
+    # .. seealso::
+    #     Module cellgen.optim.optim_backend_oc.OCBackendConfig
+    # ========================================================================================
+
+    penalty: float = 3.0
+    backend_type: DENSITY_LSM_BACKEND_TYPE = "oc"
+    rho_min: float = 1e-3
+    rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
+
+    # velocity / smoothing controls (mirrored from level-set config)
     mu_lsm: float = 0.1
     use_hilbertian_extension: bool = True
     velocity_factor: float = 1.0
     volume_penalty: float = 10.0
 
 
-class DensityLevelSetOptimProblem(
+class DensityLSMOptimProblem(
     ABC,
     DensityDisplacementInterface,
+    DensityLSMProblemProtocol
 ):
 
     def __init__(self,
                  mat: MaterialProperty,
                  msh: mesh.Mesh,
-                 V_phi: fem.FunctionSpace,
+                 V0: fem.FunctionSpace,
+                 V1: fem.FunctionSpace,
                  phi0: fem.Function,
                  config: DensityLevelSetOptimProblemConfig = None):
         """
@@ -87,32 +137,56 @@ class DensityLevelSetOptimProblem(
 
         :param msh:
         :param phi0:
+        :param V0: function space for density, DG0 space
+        :param V1: function space for level-set function, typically CG1 space
         :param config: configures for the problem solver
         """
         if config is None:
             config = DensityLevelSetOptimProblemConfig()
 
-        self.config = config
+        self.config:DensityLevelSetOptimProblemConfig = config
         self.mat = mat
         self.msh = msh
-
+        self.V0 = V0
+        self.V1 = V1
         self.h_min = min_mesh_size(msh)
         self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=5.0)
-        # V0 : function space for density, DG0 space
-        self.V0 = fem.functionspace(msh, ("DG", 0))
-        # V1 : function space for level-set function, typically CG1 space
-        self.V1 = V_phi
+        self.phi = self.phi0.copy()   # copy a exact function
+
         self.penalty = config.penalty
         self.density_filter = DistanceBasedFilter(
             msh=msh, rmin=1.5 * self.h_min, p=1.0,
             filter_type="element",
-        ) if config.use_density_filter else None
+        ) if config.apply_density_filter else None
+        self._initialize_filters()
+        self.Delta = 1.5 * self.h_min
+        self.elem_vols = element_volumes(msh=self.msh)
+        self.optim_history = OptimizationHistory()
+        self._prev_interface_area: float | None = None
+
+        # backend-specific configuration
+        self.oc_backend_config: OCBackendConfig | None = None
+
+        self.density_backend: OptimBackend = self._build_density_backend()
+        self.levelset_backend: LevelSetTypeBackend = self._build_levelset_backend()
+        self.scheduler: DensityLSMScheduler = self._build_scheduler()
+
+    @abstractmethod
+    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
+        """
+        Compute the displacement field based on the current density field
+        :return:
+        """
+        raise NotImplementedError("compute_displacement method must be implemented by subclass")
+
+    def _initialize_filters(self):
+        config = self.config
         self.proj_filter = ThresholdProjectionFilter(
             beta=6.0,
             eta=config.vol_frac,
-        ) if config.use_proj_filter else None
+        ) if config.apply_proj_filter else None
         self.sensitivity_filter = DistanceBasedFilter(
-            msh=msh,
+            msh=self.msh,
             rmin=config.sensitivity_filter_radius * self.h_min,
             p=config.sensitivity_filter_p,
             filter_type="node",
@@ -130,109 +204,69 @@ class DensityLevelSetOptimProblem(
             dt=config.allen_chain_filter_dt,
             steps=config.allen_chain_filter_steps,
         ) if config.apply_allen_chain_filter else None
-        self.Delta = 1.5 * self.h_min
-        self.elem_vols = element_volumes(msh=self.msh)
-        self.optim_history = OptimizationHistory()
-        self._prev_interface_area: float | None = None
 
-        # backend-specific configuration
-        self.oc_backend_config: OCBackendConfig | None = None
-        self.lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(config)
-        if config.backend_type == "oc":
-            self.oc_backend_config = OCBackendConfig.from_problem_config(
-                cfg=config,
-                beta=self.proj_filter.beta if self.proj_filter else None,
-                norm_factor=5.0,
+    def _build_density_backend(self) -> OptimBackend:
+        cfg = self.config
+        if cfg.backend_type == "oc":
+            oc_cfg = OCBackendConfig.from_problem_config(cfg)
+            if oc_cfg is None:
+                raise ValueError("OC backend config not initialized.")
+            return OCBackend(
+                mat=self.mat,
+                V0=self.V0,
+                elem_vols=self.elem_vols,
+                cfg=oc_cfg,
             )
 
-    @abstractmethod
-    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
-        """
-        Compute the displacement field based on the current density field
-        :return:
-        """
-        raise NotImplementedError("compute_displacement method must be implemented by subclass")
+        raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
 
-    def solve(
-        self,
-        scheduler:DensityLSMScheduler=None,
-        max_epoch=100,
-    ):
-        """
-        Solve the topology optimization problem
+    def _build_levelset_backend(self) -> LevelSetTypeBackend:
+        cfg = self.config
+        lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(cfg)
+        return LSMBackend(
+            cfg=lsm_backend_config,
+            msh=self.msh,
+            V_phi=self.V1,
+            V_beta=self.V0,
+            h_min=self.h_min,
+            Delta=self.Delta,
+            bcs=[],
+        )
 
+    def _build_scheduler(self) -> DensityLSMScheduler:
+        scheduler_config = DensityLSMSchedulerConfig.from_problem_config(self.config)
+        return DensityLSMScheduler(scheduler_config)
+
+    def forward_cast(self, phi: fem.Function) -> ForwardCastResult:
+        """
+        Cast level-set function to density function
+        :param phi:
         :return:
         """
         cfg = self.config
-        self.density_backend = self.build_density_backend()
-        self.levelset_backend = self.build_levelset_backend()
+        return level_set_to_density(
+            phi,
+            V_rho=self.V0,
+            vol_frac=cfg.vol_frac,
+            rho_min=cfg.rho_min,
+            rho_max=cfg.rho_max,
+            beta=self.scheduler.beta,
+        )
 
-        if cfg.backend_type == "oc":
-            backend = self.density_backend
-        else:
-            raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
-
-        phi = self.phi0
-        rho = self.forward_cast(phi)
-
-        result_dir = Path(cfg.result_dir)
-        result_dir.mkdir(parents=True, exist_ok=True)
-        xdmf_path = result_dir / cfg.result_filename
-        xdmf = io.XDMFFile(self.msh.comm, str(xdmf_path), "w")
-        xdmf.write_mesh(self.msh)
-        for epoch in range(max_epoch):
-            t0 = time.time()
-            rho_filtered_arr, J_i, dJ_drho, shape_sens = self.optim_target(rho)
-            rho_filtered_fn = fem.Function(self.V0)
-            rho_filtered_fn.x.array[:] = rho_filtered_arr
-            rho_filtered_fn.x.scatter_forward()
-
-            objective = ObjectiveResult(objective=J_i, gradient=dJ_drho)
-            rho = backend.update(
-                design_field=rho_filtered_fn,
-                objective=objective,
-            )
-
-            if (epoch + 1) % cfg.reinit_epoch == 0:
-                phi_new = self.backward_cast(rho)
-                phi.x.array[:] = phi_new.x.array[:]
-                phi.x.scatter_forward()
-
-            interface_area = self._compute_interface_measure(rho, threshold=cfg.vol_frac)
-            tai = topology_activity_index(interface_area, self._prev_interface_area)
-            self._prev_interface_area = interface_area
-
-            mnd_val = mnd(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
-            gsr_val = gsr(rho, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
-            avg_grad = float(np.mean(objective.gradient)) if objective.gradient is not None else None
-            strain_energy = float(np.sum(objective.objective)) if objective.objective is not None else None
-
-            self.optim_history.add_iteration(
-                iter_num=epoch,
-                strain_energy=strain_energy,
-                mnd=mnd_val,
-                target_gradient=avg_grad,
-                gsr=gsr_val,
-                interface_area=interface_area,
-                tai=tai,
-            )
-
-            print(
-                "epoch: {},  J: {:.4f} time: {:.2f}s, area: {:.3f}, tai: {}, mnd: {:.3f}, gsr: {:.3f}".format(
-                    epoch,
-                    strain_energy if strain_energy is not None else 0.0,
-                    time.time() - t0,
-                    interface_area,
-                    f"{tai:.3f}" if tai is not None else "n/a",
-                    mnd_val,
-                    gsr_val,
-                )
-            )
-            xdmf.write_function(rho, epoch)
-        xdmf.close()
-        history_path = Path(cfg.result_dir) / cfg.history_filename
-        self.optim_history.save_csv(str(history_path))
-        return phi
+    def backward_cast(self, rho: fem.Function) -> fem.Function:
+        cfg = self.config
+        phi = density_to_level_set(
+            rho,
+            V_phi=self.V1,
+            vol_frac=cfg.vol_frac,
+            beta=self.scheduler.beta,
+        )
+        phi_norm = normalize_levelset(
+            phi,
+            h_min=self.h_min,
+            factor=cfg.norm_factor,
+        )
+        return phi_norm
 
     def optim_target(
         self,
@@ -312,61 +346,146 @@ class DensityLevelSetOptimProblem(
         shape_sensitivity = -J_avg
         return rho_filtered, J_avg, dJ_drho, shape_sensitivity
 
-    def forward_cast(self, phi: fem.Function) -> fem.Function:
-        cfg = self.config
-        oc_cfg = self.oc_backend_config
-        beta_val = oc_cfg.beta if oc_cfg is not None else (self.proj_filter.beta if self.proj_filter else 10.0)
-        rho, _, _ = level_set_to_density(
-            phi,
-            V_rho=self.V0,
-            vol_frac=cfg.vol_frac,
-            rho_min=cfg.rho_min,
-            rho_max=cfg.rho_max,
-            beta=beta_val,
-        )
-        return rho
+    def solve(
+        self,
+        driver_config: DensityLSMDriverConfig | None = None,
+        on_epoch: Callable[[int, fem.Function, fem.Function | None, float], None] | None = None,
+    ) -> fem.Function:
+        """
+        Solve the topology optimization problem using the staged density/level-set driver.
 
-    def backward_cast(self, rho: fem.Function) -> fem.Function:
+        Only create driver instance under solve function
+        """
         cfg = self.config
-        oc_cfg = self.oc_backend_config
-        beta_val = oc_cfg.beta if oc_cfg is not None else (self.proj_filter.beta if self.proj_filter else 10.0)
-        norm_factor = oc_cfg.norm_factor if oc_cfg is not None else 5.0
-        phi = density_to_level_set(
-            rho,
-            V_phi=self.V1,
-            vol_frac=cfg.vol_frac,
-            beta=beta_val,
-        )
-        phi_norm = normalize_levelset(
-            phi,
-            h_min=self.h_min,
-            factor=norm_factor,
-        )
-        return phi_norm
+        self._prev_interface_area = None
 
-    def build_density_backend(self) -> OptimBackend:
-        cfg = self.config
         if cfg.backend_type == "oc":
-            oc_cfg = self.oc_backend_config
-            if oc_cfg is None:
-                raise ValueError("OC backend config not initialized.")
-            return oc_cfg.build_backend(
-                mat=self.mat,
-                V_rho=self.V0,
-                elem_vols=self.elem_vols,
-            )
-        raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
+            backend = self.density_backend
+        else:
+            raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
 
-    def build_levelset_backend(self) -> LSMBackend:
-        return LSMBackend(
-            cfg=self.lsm_backend_config,
+        max_iters = cfg.max_iterations
+
+        driver: DensityLSMDriver | None = None
+        rho_init = self.forward_cast(self.phi)
+        result_dir = Path(cfg.result_dir)
+        result_dir.mkdir(parents=True, exist_ok=True)
+        xdmf_path = result_dir / cfg.result_filename
+        xdmf = io.XDMFFile(self.msh.comm, str(xdmf_path), "w")
+        xdmf.write_mesh(self.msh)
+        t_prev = time.time()
+
+        def _log_epoch(iter_idx: int, phi_fn: fem.Function, rho_fn: fem.Function | None, objective_val: float) -> None:
+          nonlocal t_prev, driver
+          rho_use = rho_fn or self.forward_cast(phi_fn)
+          last_obj = driver.last_objective if driver is not None else None
+          grad_avg = float(np.mean(last_obj.gradient)) if last_obj and last_obj.gradient is not None else None
+          strain_energy = (
+            float(np.sum(last_obj.objective)) if last_obj and last_obj.objective is not None else objective_val
+          )
+          interface_area = self._compute_interface_measure(rho_use, threshold=cfg.vol_frac)
+          tai = topology_activity_index(interface_area, self._prev_interface_area)
+          self._prev_interface_area = interface_area
+          mnd_val = mnd(rho_use, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+          gsr_val = gsr(rho_use, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+          elapsed = time.time() - t_prev
+          t_prev = time.time()
+          epoch_idx = iter_idx - 1
+
+          self.optim_history.add_iteration(
+            iter_num=epoch_idx,
+            strain_energy=strain_energy,
+            mnd=mnd_val,
+            target_gradient=grad_avg,
+            gsr=gsr_val,
+            interface_area=interface_area,
+            tai=tai,
+          )
+
+          print(
+            "epoch: {},  J: {:.4f} time: {:.2f}s, area: {:.3f}, tai: {}, mnd: {:.3f}, gsr: {:.3f}".format(
+              epoch_idx,
+              strain_energy if strain_energy is not None else 0.0,
+              elapsed,
+              interface_area,
+              f"{tai:.3f}" if tai is not None else "n/a",
+              mnd_val,
+              gsr_val,
+            )
+          )
+          xdmf.write_function(rho_use, epoch_idx)
+          if on_epoch is not None:
+            on_epoch(iter_idx, phi_fn, rho_use, objective_val)
+
+        driver = DensityLSMDriver(
+            problem=self,
+            backend=backend,
+            config=driver_config,
+            phi_init=self.phi,
+            rho_init=rho_init,
+            on_epoch=_log_epoch,
+        )
+
+        driver.run(max_iterations=max_iters)
+
+        xdmf.close()
+        history_path = Path(cfg.result_dir) / cfg.history_filename
+        self.optim_history.save_csv(str(history_path))
+        self.phi = driver.phi
+        return self.phi
+
+
+
+    def compute_velocity_from_shape(
+        self,
+        phi: fem.Function,
+        shape_sensitivity: np.ndarray | fem.Function,
+    ) -> fem.Function:
+        cfg = self.config
+
+        if isinstance(shape_sensitivity, fem.Function):
+            sens_arr = np.array(shape_sensitivity.x.array, copy=True)
+        else:
+            sens_arr = np.array(shape_sensitivity, copy=True)
+
+        if self.sensitivity_filter is not None:
+            sens_arr = self.sensitivity_filter.apply(sens_arr)
+
+        beta_dg = fem.Function(self.V0)
+        beta_dg.x.array[:] = sens_arr
+        beta_dg.x.scatter_forward()
+
+        beta_field: fem.Function = beta_dg
+        if self.helmholtz_filter is not None:
+            beta_field = self._project_to_V1(beta_field)
+            beta_field = self.helmholtz_filter.apply(beta_field)
+
+        if self.allen_chain_filter is not None:
+            if beta_field.function_space is not self.V1:
+                beta_field = self._project_to_V1(beta_field)
+            beta_field = self.allen_chain_filter.apply(beta_field)
+
+        V_n = compute_velocity_field(
+            phi=phi,
+            beta=beta_field,
             msh=self.msh,
             V_phi=self.V1,
-            V_beta=self.V0,
             h_min=self.h_min,
             Delta=self.Delta,
+            mu_lsm=cfg.mu_lsm,
+            target_volume=cfg.vol_frac,
+            volume_penalty=cfg.volume_penalty,
+            use_hilbertian_extension=cfg.use_hilbertian_extension,
             bcs=[],
         )
+        return V_n
+
+    def _project_to_V1(self, fn: fem.Function) -> fem.Function:
+        """Project a scalar field to the level-set space for smoothing."""
+        fn_cg = fem.Function(self.V1)
+        expr = fem.Expression(fn, self.V1.element.interpolation_points())
+        fn_cg.interpolate(expr)
+        return fn_cg
 
     def _compute_interface_measure(
         self,

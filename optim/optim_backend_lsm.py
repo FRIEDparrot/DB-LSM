@@ -6,7 +6,7 @@ import numpy as np
 from dolfinx import fem, mesh
 
 from cellgen.optim.lsm import compute_velocity_field, update_level_set
-from cellgen.optim.optim_backends import OptimBackend, ObjectiveResult
+from cellgen.optim.optim_backends import LevelSetTypeBackend, ObjectiveResult
 
 
 @dataclass
@@ -25,7 +25,7 @@ class LSMBackendConfig:
     velocity_factor: float = 1.0
 
     @classmethod
-    def from_problem_config(cls, cfg: Any) -> "LSMBackendConfig":
+    def from_problem_config(cls, cfg: Any) -> LSMBackendConfig:
         return cls(
             vol_frac=cfg.vol_frac,
             mu_lsm=getattr(cfg, "mu_lsm", 0.1),
@@ -35,7 +35,7 @@ class LSMBackendConfig:
         )
 
 
-class LSMBackend(OptimBackend):
+class LSMBackend(LevelSetTypeBackend):
     """Classic level-set backend updating ``phi`` via velocity advection."""
 
     backend_type: Literal["level_set"] = "level_set"

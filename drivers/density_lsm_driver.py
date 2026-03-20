@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Optional
 import warnings
 
 import numpy as np
 from dolfinx import fem
 
+from cellgen.interfaces import DensityLSMProblemProtocol
 from cellgen.metrics import oia, topology_activity_index
 from cellgen.optim.lsm import update_level_set
 from cellgen.optim.optim_backends import OptimBackend, ObjectiveResult
@@ -23,7 +24,6 @@ Problems controls Drivers
 
 Drivers provide interface only 
 """
-
 @dataclass
 class DensityLSMDriverConfig:
 	hj_dt: float = 0.1
@@ -38,15 +38,19 @@ class DensityLSMDriver:
 	def __init__(
 		self,
 		*,
-		backend: OptimBackend,
-		scheduler: DensityLSMScheduler,
+		problem: DensityLSMProblemProtocol,
 		config: DensityLSMDriverConfig | None = None,
+		phi_init: fem.Function | None = None,
+		rho_init: fem.Function | None = None,
+		on_epoch: Callable[[int, fem.Function, fem.Function | None, float], None] | None = None,
 	) -> None:
+		self.problem = problem
 		self.backend = backend
 		self.scheduler = scheduler
 		self.config = config or DensityLSMDriverConfig()
 
-		self.rho: fem.Function | None = None
+		self.phi: fem.Function | None = phi_init or getattr(self.problem, "phi", None)
+		self.rho: fem.Function | None = rho_init
 		self._lsm_active: bool = False
 		self._s3_plateau_count: int = 0
 		self._s3_committed: bool = False
@@ -58,11 +62,15 @@ class DensityLSMDriver:
 		self._prev_interface_area: float | None = None
 		self._last_J: float | None = None
 		self._stage2_initialized: bool = False
+		self._last_objective: ObjectiveResult | None = None
+		self.on_epoch = on_epoch
 
 	def run(self, max_iterations: Optional[int] = None) -> None:
 		"""Execute the staged optimization loop."""
 		max_iters = max_iterations or self.scheduler.config.max_iterations
 		prev_stage: SchedulerStage | None = None
+		if self.phi is None:
+			raise RuntimeError("Initial level-set field (phi) must be provided to the driver.")
 
 		while self.scheduler.iteration < max_iters:
 			stage = self.scheduler.stage
@@ -82,6 +90,8 @@ class DensityLSMDriver:
 
 			decision = self.scheduler.step(objective_val)
 			self._handle_post_decision(decision)
+			if self.on_epoch is not None:
+				self.on_epoch(self.scheduler.iteration, self.phi, self.rho, objective_val)
 
 	# --------------------------- stage handlers ---------------------------
 	def _handle_stage_entry(self, stage: SchedulerStage) -> None:
@@ -107,7 +117,11 @@ class DensityLSMDriver:
 
 		if self.scheduler.should_reinitialize():
 			if self.backend.backend_type == "density" and self.rho is not None:
-				self.phi = self.backend.backward_cast(self.rho)
+				caster = getattr(self.backend, "backward_cast", None)
+				if callable(caster):
+					self.phi = caster(self.rho)
+				else:
+					self.phi = self.problem.backward_cast(self.rho)
 			self._update_tai()
 
 		if shape_sens is not None:
@@ -143,6 +157,7 @@ class DensityLSMDriver:
 			design_field=rho_filtered_fn,
 			objective=objective,
 		)
+		self._last_objective = objective
 		objective_val = self._reduce_objective(objective)
 		self._last_J = objective_val
 		self._prev_interface_area = self._prev_interface_area or self.problem._compute_interface_measure(
@@ -170,6 +185,7 @@ class DensityLSMDriver:
 		self.rho = self.problem.forward_cast(self.phi)
 		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(self.rho)
 		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
+		self._last_objective = objective
 		self._last_shape_sensitivity = shape_sens
 
 		if self.scheduler.should_reinitialize():
@@ -325,10 +341,15 @@ class DensityLSMDriver:
 		objective_after = float(np.sum(J_after))
 
 		# baseline
-		rho_curr = self.rho or forward.field
+		rho_curr = self.rho or self.problem.forward_cast(self.phi)
 		_, J_before, _, _ = self.problem.optim_target(rho_curr)
 		objective_before = float(np.sum(J_before))
 		return objective_after - objective_before
+
+	@property
+	def last_objective(self) -> ObjectiveResult | None:
+		"""Return the latest objective result (objective + gradient)."""
+		return self._last_objective
 
 	@staticmethod
 	def _clone_function(fn: fem.Function) -> fem.Function:

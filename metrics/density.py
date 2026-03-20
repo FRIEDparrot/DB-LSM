@@ -72,3 +72,11 @@ def oia(delta_simp: float, delta_hj: float) -> float:
         return 0.0
     return (delta_simp - delta_hj) / denom
 
+
+def compute_interface_area(self, rho, threshold, window=0.05):
+    rho_arr = rho.x.array
+    mask = np.abs(rho_arr - threshold) <= window
+    vols = self.elem_vols[mask]
+    dim = self.msh.topology.dim
+    area_equiv = np.power(vols, (dim - 1) / dim)
+    return float(np.sum(area_equiv))
