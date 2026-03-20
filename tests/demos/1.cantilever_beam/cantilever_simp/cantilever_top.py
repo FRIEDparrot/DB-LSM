@@ -3,7 +3,6 @@ import numpy as np
 import ufl
 from cellgen.problems import initialize_cantilever_problem
 from cellgen.top import SIMPOptimProblem, level_set_to_density
-from cellgen.utils import min_mesh_size
 from cellgen.mechanics import strain, stress_e
 
 import os
@@ -65,9 +64,8 @@ class BeamProblem(SIMPOptimProblem):
 
 def beam_problem():
     problem = BeamProblem(vol_frac=0.4)
-    # problem.solve(max_iteration=50, filename="simp_result.xdmf")
     result = problem.solve(
-        max_iteration=200,
+        max_iteration=50,
         filename="simp_result_poor_condition.xdmf",
     )
     print(result)
