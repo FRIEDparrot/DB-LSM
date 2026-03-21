@@ -7,7 +7,7 @@ import ufl
 from cellgen.mechanics import strain,  stress_e
 from cellgen.materials import StructuralSteel
 from cellgen.plot import implicit_plotter
-from cellgen.top.simp import SIMPOptimProblem
+from cellgen.top.simp_problem import SIMPOptimProblem
 from dolfinx.io import gmshio 
 
 os.chdir(os.path.dirname(__file__))

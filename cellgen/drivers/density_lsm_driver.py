@@ -16,6 +16,7 @@ from cellgen.schedulers.density_lsm_scheduler import (
 	DensityLSMScheduler,
 	SchedulerDecision,
 	SchedulerStage,
+	UpdateStepType,
 )
 
 """
@@ -25,8 +26,6 @@ Drivers provide interface only
 """
 @dataclass
 class DensityLSMDriverConfig:
-	hj_dt: float = 0.1
-	force_switch_threshold: float = 0.90
 	oia_tolerance: float = 0.015
 	consecutive_cv_excess_limit: int = 2
 
@@ -38,22 +37,25 @@ class DensityLSMDriver:
 		self,
 		*,
 		problem: DensityLSMProblemProtocol,
+		phi_init: fem.Function,
 		config: DensityLSMDriverConfig | None = None,
-		phi_init: fem.Function | None = None,
-		rho_init: fem.Function | None = None,
 		on_epoch: Callable[[int, fem.Function, fem.Function | None, float], None] | None = None,
 	) -> None:
 		self.problem = problem
 		self.scheduler: DensityLSMScheduler = problem.scheduler
 		self.config = config or DensityLSMDriverConfig()
 
-		self.phi: fem.Function | None = phi_init or getattr(self.problem, "phi", None)
-		self.rho: fem.Function | None = self._extract_rho(rho_init)
+		self.phi: fem.Function = phi_init
+		rho_init, drho_dphi, _ = self.problem.forward_cast(self.phi)
+		self.rho: fem.Function | None = rho_init  	# start with density field for initial objective evaluation
+
+		# initialize the state variables
 		self._lsm_active: bool = False
 		self._s3_plateau_count: int = 0
 		self._s3_committed: bool = False
 		self.forced_switch_warning: bool = False
-		self._consecutive_cv_excess: int = 0
+		self._density_update: bool = True
+		self._should_reinitialize: bool = False
 		self._last_shape_sensitivity: Optional[np.ndarray | fem.Function] = None
 		self._last_J: float | None = None
 		self._prev_J: float | None = None
@@ -61,12 +63,10 @@ class DensityLSMDriver:
 		self._last_objective: ObjectiveResult | None = None
 		self.on_epoch = on_epoch
 
-	def run(self, max_iterations: Optional[int] = None) -> None:
+	def run(self) -> None:
 		"""Execute the staged optimization loop."""
-		max_iters = max_iterations or self.scheduler.config.max_iterations
+		max_iters = self.scheduler.config.max_iterations
 		prev_stage: SchedulerStage | None = None
-		if self.phi is None:
-			raise RuntimeError("Initial level-set field (phi) must be provided to the driver.")
 
 		while self.scheduler.iteration < max_iters:
 			self._prev_J = self._last_J
@@ -82,7 +82,8 @@ class DensityLSMDriver:
 			else:
 				objective_val = self._run_density_epoch()
 
-			decision = self.scheduler.step(objective_val)
+			step_type = UpdateStepType.DENSITY if self._density_update else UpdateStepType.LEVEL_SET
+			decision = self.scheduler.step(step_type, objective_val)
 			self._handle_post_decision(decision)
 			if self.on_epoch is not None:
 				self.on_epoch(self.scheduler.iteration, self.phi, self.rho, objective_val)
@@ -91,18 +92,17 @@ class DensityLSMDriver:
 	def _handle_stage_entry(self, stage: SchedulerStage) -> None:
 		if stage == SchedulerStage.DENSITY:
 			self._lsm_active = False
-			self.scheduler._density_update = True
-			self.scheduler.set_beta(self.scheduler.config.beta_init)
+			self._density_update = True
 		elif stage == SchedulerStage.HEURISTIC:
 			self._lsm_active = False
-			self.scheduler._density_update = True
+			self._density_update = True
 			self._s3_committed = False
 			if not self._stage2_initialized:
 				self._initial_stage2_comparison()
 				self._stage2_initialized = True
 		elif stage == SchedulerStage.LEVEL_SET:
 			self._lsm_active = False
-			self.scheduler._density_update = True
+			self._density_update = True
 			self._s3_plateau_count = 0
 			self._s3_committed = False
 
@@ -110,11 +110,12 @@ class DensityLSMDriver:
 	def _run_density_epoch(self) -> float:
 		"""Run one epoch of the density-bridge path (backend dependent)."""
 		self._ensure_rho()
-		self.scheduler._density_update = True
+		self._density_update = True
 		objective_val, shape_sens = self._evaluate_density_path()
 
-		if self.scheduler.should_reinitialize() and self.rho is not None:
+		if self._should_reinitialize and self.rho is not None:
 			self.phi = self.problem.backward_cast(self.rho)
+			self._should_reinitialize = False
 
 		if shape_sens is not None:
 			self._last_shape_sensitivity = shape_sens
@@ -155,7 +156,7 @@ class DensityLSMDriver:
 	def _run_lsm_epoch(self) -> float:
 		"""Run one epoch of pure level-set velocity update."""
 		self._ensure_rho()
-		self.scheduler._density_update = False
+		self._density_update = False
 		_, J_field, _, shape_sens = self.problem.optim_target(self.rho)
 
 		if shape_sens is None:
@@ -187,11 +188,11 @@ class DensityLSMDriver:
 			self._lsm_active = True
 		elif score > self.config.oia_tolerance:
 			self._lsm_active = False
-		self.scheduler._density_update = not self._lsm_active
+		self._density_update = not self._lsm_active
 
 	def _handle_post_decision(self, decision: SchedulerDecision) -> None:
-		# Stage 2 plateau-driven comparison
-		if decision.should_compare_gradients:
+		# Stage 2 plateau-driven comparison (driver decides)
+		if decision.stage == SchedulerStage.HEURISTIC and decision.plateau:
 			density_delta = self._project_density_delta()
 			lsm_delta = self._project_lsm_delta()
 			score = oia(density_delta, lsm_delta)
@@ -199,29 +200,24 @@ class DensityLSMDriver:
 				self._lsm_active = True
 			elif score > self.config.oia_tolerance:
 				self._lsm_active = False
-			self.scheduler._density_update = not self._lsm_active
+			self._density_update = not self._lsm_active
+		else:
+			self._density_update = not self._lsm_active if decision.stage == SchedulerStage.HEURISTIC else self._density_update
 
 		# Stage 3 commit logic
 		if decision.stage == SchedulerStage.LEVEL_SET and not self._s3_committed:
-			if decision.should_switch_to_level_set:
+			if decision.plateau:
 				self._commit_lsm()
 				return
 			self._check_stage3_switch(decision)
 
-		# CV-based rollback handling
-		if decision.plateau and decision.objective_cv is not None:
-			if decision.objective_cv > self.scheduler.config.plateau_cv_threshold:
-				self._consecutive_cv_excess += 1
-				if self._consecutive_cv_excess >= self.config.consecutive_cv_excess_limit:
-					new_beta = self.scheduler.beta * self.scheduler.config.beta_rollback_factor
-					self.scheduler.set_beta(new_beta)
-					self.scheduler.pause_beta_for(self.scheduler.config.min_plateau_interval)
-					self._consecutive_cv_excess = 0
-			else:
-				self._consecutive_cv_excess = 0
+		# reinit flag propagated
+		self._should_reinitialize = decision.should_reinitialize
+
+		# Beta remains scheduler-controlled; no shrink/rollback triggered from driver
 
 	def _check_stage3_switch(self, decision: SchedulerDecision) -> None:
-		cfg = self.config
+		cfg = self.scheduler.config
 		force = (
 			self.scheduler.iteration >= cfg.force_switch_threshold * self.scheduler.config.max_iterations
 			and self._s3_plateau_count == 0
@@ -243,8 +239,7 @@ class DensityLSMDriver:
 	def _commit_lsm(self) -> None:
 		self._lsm_active = True
 		self._s3_committed = True
-		self.scheduler.set_beta(min(self.scheduler.beta, self.scheduler.config.beta_max))
-		self.scheduler._density_update = False
+		self._density_update = False
 
 	# --------------------------- helpers ---------------------------
 	def _ensure_rho(self) -> None:
@@ -254,10 +249,6 @@ class DensityLSMDriver:
 	def _cast_phi_to_rho(self) -> fem.Function:
 		rho_result = self.problem.forward_cast(self.phi)
 		self.rho = self._extract_rho(rho_result)
-		if isinstance(rho_result, tuple) and len(rho_result) == 3 and isinstance(rho_result[2], dict):
-			beta_meta = rho_result[2].get("beta")
-			if beta_meta is not None:
-				self.scheduler.set_beta(float(beta_meta))
 		return self.rho
 
 	def _reduce_objective(self, objective: ObjectiveResult) -> float:

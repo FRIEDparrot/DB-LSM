@@ -96,10 +96,12 @@ class DensityLevelSetOptimProblemConfig:
     min_plateau_interval: int = 5             # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
     beta_init: float = 8.0
-    beta_max: float = 80.0
+    beta_max: float = 100.0
     delta_beta_slow: float = 0.35
-    delta_beta_fast: float = 2.0
+    delta_beta_fast: float = 2.5
     beta_rollback_factor: float = 0.85
+    force_switch_threshold: float = 0.90
+    cv_shrink_streak: int = 4
 
     # =========== Density optimization backend configuration, for backend configs ============
     # .. seealso::
@@ -249,7 +251,7 @@ class DensityLSMOptimProblem(
             vol_frac=cfg.vol_frac,
             rho_min=cfg.rho_min,
             rho_max=cfg.rho_max,
-            beta=self.scheduler.beta,
+            beta=self.scheduler.get_beta(),
         )
 
     def backward_cast(self, rho: fem.Function) -> fem.Function:
@@ -258,7 +260,7 @@ class DensityLSMOptimProblem(
             rho,
             V_phi=self.V1,
             vol_frac=cfg.vol_frac,
-            beta=self.scheduler.beta,
+            beta=self.scheduler.get_beta(),
         )
         phi_norm = normalize_levelset(
             phi,
@@ -421,10 +423,6 @@ class DensityLSMOptimProblem(
         """
         cfg = self.config
         self._prev_interface_area = None
-        max_iters = cfg.max_iterations
-
-        driver: DensityLSMDriver | None = None
-        rho_init, _, _ = self.forward_cast(self.phi)
         result_dir = Path(cfg.result_dir)
         result_dir.mkdir(parents=True, exist_ok=True)
         xdmf_path = result_dir / cfg.result_filename
@@ -441,10 +439,11 @@ class DensityLSMOptimProblem(
             float(np.sum(last_obj.objective)) if last_obj and last_obj.objective is not None else objective_val
           )
           interface_area = self._compute_interface_measure(rho_use, threshold=cfg.vol_frac)
-          tai = topology_activity_index(interface_area, self._prev_interface_area)
-          self._prev_interface_area = interface_area
+
           mnd_val = mnd(rho_use, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
           gsr_val = gsr(rho_use, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+          tai = topology_activity_index(interface_area, self._prev_interface_area)
+          self._prev_interface_area = interface_area
           elapsed = time.time() - t_prev
           t_prev = time.time()
           epoch_idx = iter_idx - 1
@@ -476,14 +475,12 @@ class DensityLSMOptimProblem(
 
         driver = DensityLSMDriver(
             problem=self,
-            config=driver_config,
             phi_init=self.phi,
-            rho_init=rho_init,
+            config=driver_config,
             on_epoch=_log_epoch,
         )
 
-        driver.run(max_iterations=max_iters)
-
+        driver.run()
         xdmf.close()
         history_path = Path(cfg.result_dir) / cfg.history_filename
         self.optim_history.save_csv(str(history_path))

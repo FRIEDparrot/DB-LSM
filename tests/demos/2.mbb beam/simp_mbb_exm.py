@@ -1,103 +1,67 @@
-import dolfinx as dfx
-from dolfinx import fem, mesh, io, plot 
-from mpi4py import MPI
-from dolfinx.fem.petsc import LinearProblem
-import numpy as np 
+from dolfinx import fem
+import numpy as np
 import ufl
-import os 
-import pyvista as pv
-import matplotlib.pyplot as plt
-import cProfile
-plt.switch_backend("TkAgg")
-
-
-from cellgen.materials import MaterialProperty
+from cellgen.examples.mbb_beam import initialize_mbb_beam_example
+from cellgen.top import SIMPOptimProblem, level_set_to_density
 from cellgen.mechanics import strain, stress_e
-from cellgen.top.simp import SIMPOptimProblem
-from cellgen.utils.util_functions import element_volumes
 
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
+import os
 
-elx, ely = 80, 25 # number of elements in x and y directions 
-W, H = 0.8, 0.25 
-vol_frac = 0.4  # volume fraction
-rho_min = 1e-3  # minimum density 
-rho_max = 1.0   # maximum density
-p = 3.5
-iterations = 30 # number of optimization iterations 
-radius = 0.05  # filter radius 
+from cellgen.top.simp_problem import SIMPOptimProblemConfig
+from cellgen.utils.fast_linear_solver import solve_linear_problem
 
-mat = MaterialProperty(E=200e9, nu=0.3)
-msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0, 0], [W, H]], [elx, ely], mesh.CellType.quadrilateral)
+os.chdir(os.path.dirname(__file__))
 
-V0 = fem.functionspace(msh, ("DG", 0))  # define function space for density variabl 
-V1 = fem.functionspace(msh, ("Lagrange", 1, (msh.topology.dim, )))  # define function space for displacements
+class MBBBeamProblem(SIMPOptimProblem):
+    def __init__(self):
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example(
+            L=1.0, H=0.5, elx=100, ely=50, hole_x=6, hole_y=4,
+        )
+        V_rho = fem.functionspace(msh, ("DG", 0))
 
-def roller_point(x):
-    """
-    Identify roller support point at bottom-right corner
-    """
-    return np.logical_and(np.isclose(x[0], W, atol=1e-6), np.isclose(x[1], 0.0, atol=1e-6)) # Bottom-right corner
+        self.simp_rho, _, _ = level_set_to_density(
+            phi=phi0,
+            V_rho=V_rho,
+            vol_frac=0.4,
+            rho_min=1e-3,
+            rho_max=1.0,
+            tol=1e-5,
+        )
+        self.simp_rho.x.array[:] = np.where(self.simp_rho.x.array > 0.4, 0.8, 1e-3)
 
-def symmetric_points(x):
-    return np.isclose(x[0], 0.0, atol=1e-6)  # Middle horizontal line
+        config = SIMPOptimProblemConfig(
+            vol_frac=0.4,
+            max_iterations=50,
+            filename="./mbb_beam_result.xdmf",
+        )
+        super().__init__(
+            mat, msh, V0=V_rho, config=config
+        )
+        # create the function space for displacement
+        self.bcs = bcs
+        self.V = V2
+        self.ds_load = ds_load
 
-def load_boundary(x):
-    return np.logical_and(np.isclose(x[0], 0, atol=0.05), np.isclose(x[1], H, atol=1e-6))  # Bottom edge
+    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
+        traction = np.array([0.0, -1.5e6])  # downward force
+        t = fem.Constant(self.msh, traction)
 
-
-support_point = mesh.locate_entities_boundary(msh, 0, roller_point)
-corner_points = mesh.locate_entities_boundary(msh, 0, roller_point)
-fixed_dofs_corner = fem.locate_dofs_topological(
-    V1.sub(1), 
-    0,
-    support_point)
-left_facets = mesh.locate_entities_boundary(msh, msh.topology.dim - 1,symmetric_points)
-symm_dofs = fem.locate_dofs_topological(
-    V1.sub(0),
-    msh.topology.dim - 1,
-    left_facets,
-)
-bc1 = fem.dirichletbc(dfx.default_scalar_type(0.0), fixed_dofs_corner, V1.sub(1))
-bc2 = fem.dirichletbc(dfx.default_scalar_type(0.0), symm_dofs, V1.sub(0))
-bcs = [bc1, bc2]
-
-# Define measure over load boundary 
-load_face_entities = np.unique(mesh.locate_entities_boundary(msh, 1, load_boundary))
-load_face_tags = mesh.meshtags(
-    msh, 1, load_face_entities, 
-    np.ones(len(load_face_entities), dtype=np.int32)
-)
-ds_load = ufl.Measure("ds", domain=msh, subdomain_data=load_face_tags)
-
-
-class MBBOptimProblem(SIMPOptimProblem):
-    def create_design_domain_mask(self):
-        return None # No mask, entire domain is designable 
-    
-    def compute_displacement(self, mu, lmbda):
-        u = ufl.TrialFunction(V1)
-        v = ufl.TestFunction(V1)
-        f = fem.Constant(msh, (0.0, -1000.0))
-        
+        u = ufl.TrialFunction(self.V)
+        v = ufl.TestFunction(self.V)
         epsilon_u = strain(u)
         epsilon_v = strain(v)
         sigma_u = stress_e(mu, lmbda, epsilon_u)
-        
         a = ufl.inner(sigma_u, epsilon_v) * ufl.dx
-        L = ufl.inner(f, v) * ds_load(1) # apply load on the defined boundary 
-        
-        # Use direct solver for small problems, iterative for large
-        problem = LinearProblem(a, L, bcs=bcs, petsc_options={"ksp_type": "cg", "pc_type": "gamg"})
-        u_sol = problem.solve()
+        L = ufl.inner(t, v) * self.ds_load
+
+        u_sol = fem.Function(self.V)
+        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
         return u_sol
-    
-def main():
-    problem = MBBOptimProblem(
-        mat, msh, V0, vol_frac=vol_frac, penalty=p, filter_radius=radius,
-    )
-    problem.solve(max_iteration=iterations, filename="simp_mbb_result.xdmf")
-    # cProfile.runctx("problem.solve(max_iteration=iterations, filename='simp_mbb_result.xdmf')", globals(), locals(), "Profile.prof")
+
+def beam_problem():
+    problem = MBBBeamProblem()
+    result = problem.solve()
+    print(result)
 
 if __name__ == "__main__":
-    main()
+    beam_problem()

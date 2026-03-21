@@ -7,7 +7,7 @@ from cellgen.mechanics import strain, stress_e
 
 import os
 
-from cellgen.top.simp import SIMPOptimProblemConfig
+from cellgen.top.simp_problem import SIMPOptimProblemConfig
 from cellgen.utils.fast_linear_solver import solve_linear_problem
 
 os.chdir(os.path.dirname(__file__))
@@ -33,7 +33,7 @@ class BeamProblem(SIMPOptimProblem):
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             max_iterations=50,
-            filename="simp_result_poor_condition.xdmf",
+            filename="./simp_nlspace_result.xdmf",
         )
         super().__init__(
             mat, msh, V0=V_rho, config=config
@@ -68,7 +68,7 @@ class BeamProblem(SIMPOptimProblem):
 
 def beam_problem():
     problem = BeamProblem()
-    result = problem.solve()
+    result = problem.nlspace_solve()
     print(result)
 
 if __name__ == "__main__":
