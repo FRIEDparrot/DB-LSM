@@ -7,7 +7,7 @@ from cellgen.sdf import reinitialize_level_set
 from cellgen.materials import StructuralSteel
 
 
-def initialize_cantilever_problem(
+def initialize_cantilever_example(
     L = 0.7,
     H = 0.3,
     elx = 70,

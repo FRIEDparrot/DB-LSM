@@ -10,9 +10,8 @@ import numpy as np
 from dolfinx import fem
 
 from cellgen.interfaces import DensityLSMProblemProtocol
-from cellgen.metrics import oia, topology_activity_index
-from cellgen.optim.lsm import update_level_set
-from cellgen.optim.optim_backends import OptimBackend, ObjectiveResult
+from cellgen.metrics import oia
+from cellgen.optim.optim_backends import ObjectiveResult
 from cellgen.schedulers.density_lsm_scheduler import (
 	DensityLSMScheduler,
 	SchedulerDecision,
@@ -45,22 +44,19 @@ class DensityLSMDriver:
 		on_epoch: Callable[[int, fem.Function, fem.Function | None, float], None] | None = None,
 	) -> None:
 		self.problem = problem
-		self.backend = backend
-		self.scheduler = scheduler
+		self.scheduler: DensityLSMScheduler = problem.scheduler
 		self.config = config or DensityLSMDriverConfig()
 
 		self.phi: fem.Function | None = phi_init or getattr(self.problem, "phi", None)
-		self.rho: fem.Function | None = rho_init
+		self.rho: fem.Function | None = self._extract_rho(rho_init)
 		self._lsm_active: bool = False
 		self._s3_plateau_count: int = 0
 		self._s3_committed: bool = False
 		self.forced_switch_warning: bool = False
-		self._beta: float = self.scheduler.config.beta_init
 		self._consecutive_cv_excess: int = 0
-		self._beta_pause_until: int = -1
-		self._last_tai: float | None = None
-		self._prev_interface_area: float | None = None
+		self._last_shape_sensitivity: Optional[np.ndarray | fem.Function] = None
 		self._last_J: float | None = None
+		self._prev_J: float | None = None
 		self._stage2_initialized: bool = False
 		self._last_objective: ObjectiveResult | None = None
 		self.on_epoch = on_epoch
@@ -73,13 +69,11 @@ class DensityLSMDriver:
 			raise RuntimeError("Initial level-set field (phi) must be provided to the driver.")
 
 		while self.scheduler.iteration < max_iters:
+			self._prev_J = self._last_J
 			stage = self.scheduler.stage
 			if stage != prev_stage:
 				self._handle_stage_entry(stage)
 				prev_stage = stage
-
-			self._apply_beta_schedule(stage)
-			self._maybe_set_beta()
 
 			if stage == SchedulerStage.HEURISTIC:
 				objective_val = self._run_heuristic_epoch()
@@ -97,32 +91,30 @@ class DensityLSMDriver:
 	def _handle_stage_entry(self, stage: SchedulerStage) -> None:
 		if stage == SchedulerStage.DENSITY:
 			self._lsm_active = False
-			self._beta = self.scheduler.config.beta_init
+			self.scheduler._density_update = True
+			self.scheduler.set_beta(self.scheduler.config.beta_init)
 		elif stage == SchedulerStage.HEURISTIC:
 			self._lsm_active = False
+			self.scheduler._density_update = True
 			self._s3_committed = False
 			if not self._stage2_initialized:
 				self._initial_stage2_comparison()
 				self._stage2_initialized = True
 		elif stage == SchedulerStage.LEVEL_SET:
 			self._lsm_active = False
+			self.scheduler._density_update = True
 			self._s3_plateau_count = 0
 			self._s3_committed = False
 
 	# --------------------------- epoch runners ---------------------------
 	def _run_density_epoch(self) -> float:
 		"""Run one epoch of the density-bridge path (backend dependent)."""
-		self._ensure_cast()
+		self._ensure_rho()
+		self.scheduler._density_update = True
 		objective_val, shape_sens = self._evaluate_density_path()
 
-		if self.scheduler.should_reinitialize():
-			if self.backend.backend_type == "density" and self.rho is not None:
-				caster = getattr(self.backend, "backward_cast", None)
-				if callable(caster):
-					self.phi = caster(self.rho)
-				else:
-					self.phi = self.problem.backward_cast(self.rho)
-			self._update_tai()
+		if self.scheduler.should_reinitialize() and self.rho is not None:
+			self.phi = self.problem.backward_cast(self.rho)
 
 		if shape_sens is not None:
 			self._last_shape_sensitivity = shape_sens
@@ -143,47 +135,42 @@ class DensityLSMDriver:
 		return objective_val
 
 	# --------------------------- path evaluations ---------------------------
-	def _evaluate_density_path(self) -> tuple[float, Optional[np.ndarray]]:
+	def _evaluate_density_path(self) -> tuple[float, Optional[np.ndarray | fem.Function]]:
 		"""Compute objective/gradient via density bridge and apply backend update."""
-		forward_rho = self.rho or self.problem.forward_cast(self.phi)
-		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(forward_rho)
-
-
-		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
-		self.rho =
-		self._last_objective = objective
-		objective_val = self._reduce_objective(objective)
-		self._last_J = objective_val
-		self._prev_interface_area = self._prev_interface_area or self.problem._compute_interface_measure(
-			self.rho,
-			threshold=self.problem.config.vol_frac,
+		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(self.rho)
+		objective_pre = ObjectiveResult(objective=J, gradient=dJ_drho)
+		updated_rho = self.problem.density_backend.update(
+			design_field=rho_filtered_arr,
+			objective=objective_pre,
 		)
-		return objective_val, shape_sens
+		self.rho = self._to_function(updated_rho)
+
+		rho_filtered_post, J_post, dJ_drho_post, shape_sens_post = self.problem.optim_target(self.rho)
+		self._last_objective = ObjectiveResult(objective=J_post, gradient=dJ_drho_post)
+		self._last_shape_sensitivity = shape_sens_post
+		objective_val = self._reduce_objective(self._last_objective)
+		self._last_J = objective_val
+		return objective_val, shape_sens_post
 
 	def _run_lsm_epoch(self) -> float:
 		"""Run one epoch of pure level-set velocity update."""
-		self._ensure_cast()
-		shape_sens = getattr(self, "_last_shape_sensitivity", None)
-		if shape_sens is None and self.rho is not None:
-			_, _, _, shape_sens = self.problem.optim_target(self.rho)
+		self._ensure_rho()
+		self.scheduler._density_update = False
+		_, J_field, _, shape_sens = self.problem.optim_target(self.rho)
 
 		if shape_sens is None:
 			raise RuntimeError("Shape sensitivity is required for LSM update.")
 
-		V_n = self.problem.compute_velocity_from_shape(
+		self.phi = self.problem.update_level_set(
 			phi=self.phi,
-			shape_sensitivity=shape_sens,
+			J=J_field,
+			beta=shape_sens,
 		)
-		self.phi = update_level_set(self.phi, V_n, dt=self.config.hj_dt)
-
-		self.rho = self.problem.forward_cast(self.phi)
+		self._cast_phi_to_rho()
 		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(self.rho)
 		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
 		self._last_objective = objective
 		self._last_shape_sensitivity = shape_sens
-
-		if self.scheduler.should_reinitialize():
-			self._update_tai()
 
 		objective_val = self._reduce_objective(objective)
 		self._last_J = objective_val
@@ -196,21 +183,29 @@ class DensityLSMDriver:
 		lsm_delta = self._project_lsm_delta()
 
 		score = oia(density_delta, lsm_delta)
-		self._lsm_active = score < -self.config.oia_tolerance
-		self._update_tai()
+		if score < -self.config.oia_tolerance:
+			self._lsm_active = True
+		elif score > self.config.oia_tolerance:
+			self._lsm_active = False
+		self.scheduler._density_update = not self._lsm_active
 
 	def _handle_post_decision(self, decision: SchedulerDecision) -> None:
 		# Stage 2 plateau-driven comparison
 		if decision.should_compare_gradients:
-			other_delta = self._project_lsm_delta() if not self._lsm_active else self._project_density_delta()
-			active_delta = self._last_J - (self._last_J or 0.0)
-			score = oia(active_delta, other_delta)
-			if abs(score) > self.config.oia_tolerance:
-				self._lsm_active = not self._lsm_active
-			self._update_tai()
+			density_delta = self._project_density_delta()
+			lsm_delta = self._project_lsm_delta()
+			score = oia(density_delta, lsm_delta)
+			if score < -self.config.oia_tolerance:
+				self._lsm_active = True
+			elif score > self.config.oia_tolerance:
+				self._lsm_active = False
+			self.scheduler._density_update = not self._lsm_active
 
 		# Stage 3 commit logic
 		if decision.stage == SchedulerStage.LEVEL_SET and not self._s3_committed:
+			if decision.should_switch_to_level_set:
+				self._commit_lsm()
+				return
 			self._check_stage3_switch(decision)
 
 		# CV-based rollback handling
@@ -218,8 +213,9 @@ class DensityLSMDriver:
 			if decision.objective_cv > self.scheduler.config.plateau_cv_threshold:
 				self._consecutive_cv_excess += 1
 				if self._consecutive_cv_excess >= self.config.consecutive_cv_excess_limit:
-					self._beta *= self.scheduler.config.beta_rollback_factor
-					self._beta_pause_until = self.scheduler.iteration + self.scheduler.config.min_plateau_interval
+					new_beta = self.scheduler.beta * self.scheduler.config.beta_rollback_factor
+					self.scheduler.set_beta(new_beta)
+					self.scheduler.pause_beta_for(self.scheduler.config.min_plateau_interval)
 					self._consecutive_cv_excess = 0
 			else:
 				self._consecutive_cv_excess = 0
@@ -242,52 +238,27 @@ class DensityLSMDriver:
 
 		if decision.plateau:
 			self._s3_plateau_count += 1
-			self._update_tai()
 			self._commit_lsm()
 
 	def _commit_lsm(self) -> None:
 		self._lsm_active = True
 		self._s3_committed = True
-		self._beta = min(self._beta, self.scheduler.config.beta_max)
-		self._maybe_set_beta()
+		self.scheduler.set_beta(min(self.scheduler.beta, self.scheduler.config.beta_max))
+		self.scheduler._density_update = False
 
 	# --------------------------- helpers ---------------------------
-	def _apply_beta_schedule(self, stage: SchedulerStage) -> None:
-		if self._beta_pause_until >= 0 and self.scheduler.iteration < self._beta_pause_until:
-			return
-
-		if stage == SchedulerStage.DENSITY:
-			self._beta = self.scheduler.config.beta_init
-		elif stage == SchedulerStage.HEURISTIC:
-			self._beta = min(
-				self._beta + self.scheduler.config.delta_beta_slow,
-				self.scheduler.config.beta_max,
-			)
-		elif stage == SchedulerStage.LEVEL_SET:
-			if not self._s3_committed:
-				self._beta = min(
-					self._beta + self.scheduler.config.delta_beta_fast,
-					self.scheduler.config.beta_max,
-				)
-
-	def _maybe_set_beta(self) -> None:
-		"""Set beta on backend when the backend exposes the method."""
-		setter = getattr(self.backend, "set_beta", None)
-		if callable(setter):
-			setter(self._beta)
-
-	def _ensure_cast(self) -> None:
+	def _ensure_rho(self) -> None:
 		if self.rho is None:
-			self.rho = self.problem.forward_cast(self.phi)
+			self._cast_phi_to_rho()
 
-	def _update_tai(self) -> None:
-		rho_src = self.rho or self.problem.forward_cast(self.phi)
-		interface_area = self.problem._compute_interface_measure(
-			rho_src,
-			threshold=self.problem.config.vol_frac,
-		)
-		self._last_tai = topology_activity_index(interface_area, self._prev_interface_area)
-		self._prev_interface_area = interface_area
+	def _cast_phi_to_rho(self) -> fem.Function:
+		rho_result = self.problem.forward_cast(self.phi)
+		self.rho = self._extract_rho(rho_result)
+		if isinstance(rho_result, tuple) and len(rho_result) == 3 and isinstance(rho_result[2], dict):
+			beta_meta = rho_result[2].get("beta")
+			if beta_meta is not None:
+				self.scheduler.set_beta(float(beta_meta))
+		return self.rho
 
 	def _reduce_objective(self, objective: ObjectiveResult) -> float:
 		obj = objective.objective
@@ -300,44 +271,34 @@ class DensityLSMDriver:
 
 	def _project_density_delta(self) -> float:
 		"""Simulate one density-bridge step (no state mutation)."""
-		self._ensure_cast()
+		self._ensure_rho()
 		rho_clone = self._clone_function(self.rho)
 		rho_filtered_arr, J, dJ_drho, _ = self.problem.optim_target(rho_clone)
 		objective_before = float(np.sum(J))
 
-		rho_filtered_fn = fem.Function(self.problem.V0)
-		rho_filtered_fn.x.array[:] = rho_filtered_arr
-		rho_filtered_fn.x.scatter_forward()
-
 		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
-		rho_new = self.backend.update(
-			design_field=rho_filtered_fn,
+		rho_new = self.problem.density_backend.update(
+			design_field=rho_filtered_arr,
 			objective=objective,
 		)
-		_, J_after, _, _ = self.problem.optim_target(rho_new)
+		rho_new_fn = self._to_function(rho_new)
+		_, J_after, _, _ = self.problem.optim_target(rho_new_fn)
 		objective_after = float(np.sum(J_after))
 		return objective_after - objective_before
 
 	def _project_lsm_delta(self) -> float:
 		"""Simulate one velocity-driven step (no state mutation)."""
-		self._ensure_cast()
-		shape_sens = getattr(self, "_last_shape_sensitivity", None)
-		if shape_sens is None and self.rho is not None:
-			_, _, _, shape_sens = self.problem.optim_target(self.rho)
+		self._ensure_rho()
+		rho_filtered, J_before, _, shape_sens = self.problem.optim_target(self.rho)
 		if shape_sens is None:
 			return 0.0
 
 		phi_clone = self._clone_function(self.phi)
-		V_n = self.problem.compute_velocity_from_shape(phi_clone, shape_sensitivity=shape_sens)
-		phi_new = update_level_set(phi_clone, V_n, dt=self.config.hj_dt)
-		rho_new = self.problem.forward_cast(phi_new)
+		phi_new = self.problem.update_level_set(phi_clone, J_before, shape_sens)
+		rho_new = self._extract_rho(self.problem.forward_cast(phi_new))
 		_, J_after, _, _ = self.problem.optim_target(rho_new)
-		objective_after = float(np.sum(J_after))
-
-		# baseline
-		rho_curr = self.rho or self.problem.forward_cast(self.phi)
-		_, J_before, _, _ = self.problem.optim_target(rho_curr)
 		objective_before = float(np.sum(J_before))
+		objective_after = float(np.sum(J_after))
 		return objective_after - objective_before
 
 	@property
@@ -351,3 +312,19 @@ class DensityLSMDriver:
 		clone.x.array[:] = fn.x.array[:]
 		clone.x.scatter_forward()
 		return clone
+
+	def _extract_rho(self, rho_obj: fem.Function | tuple | None) -> fem.Function | None:
+		if rho_obj is None:
+			return None
+		if isinstance(rho_obj, tuple):
+			return rho_obj[0]
+		return rho_obj
+
+	def _to_function(self, value: fem.Function | np.ndarray) -> fem.Function:
+		if isinstance(value, fem.Function):
+			return value
+		fn = fem.Function(self.problem.V0)
+		fn.x.array[:] = np.asarray(value, dtype=fn.x.array.dtype)
+		fn.x.scatter_forward()
+		return fn
+
