@@ -148,15 +148,9 @@ class DensityLSMDriver:
 		forward_rho = self.rho or self.problem.forward_cast(self.phi)
 		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(forward_rho)
 
-		rho_filtered_fn = fem.Function(self.problem.V0)
-		rho_filtered_fn.x.array[:] = rho_filtered_arr
-		rho_filtered_fn.x.scatter_forward()
 
 		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
-		self.rho = self.backend.update(
-			design_field=rho_filtered_fn,
-			objective=objective,
-		)
+		self.rho =
 		self._last_objective = objective
 		objective_val = self._reduce_objective(objective)
 		self._last_J = objective_val

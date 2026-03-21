@@ -18,7 +18,6 @@ from cellgen.optim import (
     LSMBackendConfig, LSMBackend,
     ObjectiveResult, OptimBackend
 )
-from cellgen.optim.lsm import compute_velocity_field
 
 from cellgen.drivers import DensityLSMDriver, DensityLSMDriverConfig
 from cellgen.interfaces import (
@@ -151,7 +150,7 @@ class DensityLSMOptimProblem(
         self.V1 = V1
         self.h_min = min_mesh_size(msh)
         self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=5.0)
-        self.phi = self.phi0.copy()   # copy a exact function
+        self.phi = self.phi0.copy()   # copy an exact function
 
         self.penalty = config.penalty
         self.density_filter = DistanceBasedFilter(
@@ -275,6 +274,7 @@ class DensityLSMOptimProblem(
         r"""
         Global sensitivity analysis on whole phi domain,
             making faster iteration and better hole generation.
+            Also filter the density and the sensitivity
 
         objective:
 
@@ -309,7 +309,6 @@ class DensityLSMOptimProblem(
         else:
             rho_p = rho_filtered
             drho_p_drho_f = np.ones_like(rho_p)
-
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
             rho=rho_p, penalty=self.penalty,
@@ -320,7 +319,6 @@ class DensityLSMOptimProblem(
         mu_func.x.array[:] = mu
         lmbda_func = fem.Function(self.V0)
         lmbda_func.x.array[:] = lmbda
-
         u = self.compute_displacement(mu_func, lmbda_func)
         eps_u = strain(u)
         sgm_u = stress_e(mu_func, lmbda_func, eps_u)
@@ -338,13 +336,77 @@ class DensityLSMOptimProblem(
         dJ_drho_b = - self.penalty * (1.0 - cfg.rho_min) * \
             (rho_p ** (self.penalty - 1.0)) * J_avg / self.mat.E
         dJ_drho_pre = dJ_drho_b * drho_p_drho_f
-        dJ_drho = (
+        dJ_drho_filtered = (
             self.density_filter.apply(dJ_drho_pre)
             if self.density_filter is not None
             else dJ_drho_pre
         )
         shape_sensitivity = -J_avg
-        return rho_filtered, J_avg, dJ_drho, shape_sensitivity
+        return rho_filtered, J_avg, dJ_drho_filtered, shape_sensitivity
+
+    def update_density(
+        self,
+        rho: np.ndarray,
+        J: np.ndarray,
+        dJ_drho: np.ndarray,
+    ) -> np.ndarray:
+        """
+        Density Update interface for the density field, do density update
+
+        Here rho is filtered density, and dJ_drho is the sensitivity of the objective function with respect to the density,
+            also filtered and projected to DG0 space.
+        :param rho:
+        :param J: strain energy density, used for the density-based updating strategy.
+            Note that this is not the global objective value, but the local energy density at each element.
+        :param dJ_drho:
+        :return:
+        """
+        objective = ObjectiveResult(
+            objective=J,
+            gradient=dJ_drho,
+        )
+        rho_new = self.density_backend.update(
+            design_field=rho,
+            objective=objective,
+        )
+        return rho_new
+
+    def update_level_set(
+        self,
+        phi: fem.Function,
+        J: np.ndarray,
+        beta: np.ndarray,
+    ) -> fem.Function:
+        """
+        Interface for filtering the shape sensitivity field and update boundary
+            :math:`phi` based on the velocity field constructed from shape sensitivity.
+
+        Do data transformations and filtering for the level-set update.
+
+        :param phi: the current level-set function, CG1 space
+        :param J: the strain energy density, used for the level-set updating strategy.
+        :param beta: the sensitivity function
+        :return:
+        """
+        sens_arr = np.array(beta, copy=True)
+        if self.sensitivity_filter is not None:
+            sens_arr = self.sensitivity_filter.apply(sens_arr)
+
+        beta_fn = fem.Function(self.V0)
+        beta_fn.x.array[:] = sens_arr
+        beta_fn.x.scatter_forward()
+
+        phi_new = self.levelset_backend.update(
+            design_field=phi,
+            objective=ObjectiveResult(
+                gradient=beta_fn
+            )
+        )
+        if self.helmholtz_filter is not None:
+            phi_new = self.helmholtz_filter.apply(phi_new)
+        if self.allen_chain_filter is not None:
+            phi_new = self.allen_chain_filter.apply(phi_new)
+        return phi_new
 
     def solve(
         self,
@@ -433,59 +495,6 @@ class DensityLSMOptimProblem(
         self.optim_history.save_csv(str(history_path))
         self.phi = driver.phi
         return self.phi
-
-
-
-    def compute_velocity_from_shape(
-        self,
-        phi: fem.Function,
-        shape_sensitivity: np.ndarray | fem.Function,
-    ) -> fem.Function:
-        cfg = self.config
-
-        if isinstance(shape_sensitivity, fem.Function):
-            sens_arr = np.array(shape_sensitivity.x.array, copy=True)
-        else:
-            sens_arr = np.array(shape_sensitivity, copy=True)
-
-        if self.sensitivity_filter is not None:
-            sens_arr = self.sensitivity_filter.apply(sens_arr)
-
-        beta_dg = fem.Function(self.V0)
-        beta_dg.x.array[:] = sens_arr
-        beta_dg.x.scatter_forward()
-
-        beta_field: fem.Function = beta_dg
-        if self.helmholtz_filter is not None:
-            beta_field = self._project_to_V1(beta_field)
-            beta_field = self.helmholtz_filter.apply(beta_field)
-
-        if self.allen_chain_filter is not None:
-            if beta_field.function_space is not self.V1:
-                beta_field = self._project_to_V1(beta_field)
-            beta_field = self.allen_chain_filter.apply(beta_field)
-
-        V_n = compute_velocity_field(
-            phi=phi,
-            beta=beta_field,
-            msh=self.msh,
-            V_phi=self.V1,
-            h_min=self.h_min,
-            Delta=self.Delta,
-            mu_lsm=cfg.mu_lsm,
-            target_volume=cfg.vol_frac,
-            volume_penalty=cfg.volume_penalty,
-            use_hilbertian_extension=cfg.use_hilbertian_extension,
-            bcs=[],
-        )
-        return V_n
-
-    def _project_to_V1(self, fn: fem.Function) -> fem.Function:
-        """Project a scalar field to the level-set space for smoothing."""
-        fn_cg = fem.Function(self.V1)
-        expr = fem.Expression(fn, self.V1.element.interpolation_points())
-        fn_cg.interpolate(expr)
-        return fn_cg
 
     def _compute_interface_measure(
         self,

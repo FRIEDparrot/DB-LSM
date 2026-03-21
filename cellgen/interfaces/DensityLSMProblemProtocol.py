@@ -37,3 +37,20 @@ class DensityLSMProblemProtocol(Protocol):
 
     def optim_target(self, rho: fem.Function) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         ...
+
+    def update_density(
+        self,
+        rho: np.ndarray,
+        J: np.ndarray,
+        dJ_drho: np.ndarray,
+    ) -> np.ndarray:
+        ...
+
+    def update_level_set(
+        self,
+        phi: fem.Function,
+        J: np.ndarray,
+        beta: np.ndarray,
+    ) -> fem.Function:
+        ...
+

@@ -80,12 +80,14 @@ class LSMBackend(LevelSetTypeBackend):
 
         if isinstance(beta_val, fem.Function):
             beta_fn = beta_val
-        else:
+        elif isinstance(beta_val, np.ndarray):
             beta_fn = fem.Function(self.V_beta)
             beta_arr = beta_fn.x.array
             beta_arr[:] = np.asarray(beta_val, dtype=beta_arr.dtype)
             beta_fn.x.array[:] = beta_arr
             beta_fn.x.scatter_forward()
+        else:
+            raise ValueError("Unsupported type for beta in ObjectiveResult.gradient, use either fem.Function or np.ndarray.")
 
         V_n = compute_velocity_field(
             phi=phi,
