@@ -3,21 +3,25 @@ from typing import Any, Protocol, Literal, Union, Optional
 
 import numpy as np
 from dolfinx import fem
+import numbers
 
 """
 Protocols and dataclasses for optimizer backends. 
     These are designed to be minimal and flexible,
 """
+type OptimBackendType = Literal[
+    "density", "level_set",
+]
 
 @dataclass
 class ObjectiveResult:
     """
     Objective value and derivative with respect to the active design field.
 
-    The gradient should align with the variable being updated (e.g., dJ/drho
-    for density updates, shape sensitivity for level-set updates).
+    The gradient type should be give by `solver_type` being updated (e.g., dJ/drho
+        for density updates, shape sensitivity for level-set updates).
     """
-    objective: Optional[Union[np.ndarray|fem.Function]]
+    objective: Optional[numbers.Real]    # the total objective value
     gradient: Union[np.ndarray|fem.Function]
 
 
@@ -38,7 +42,7 @@ class OptimBackend(Protocol):
         Indicates the expected types for design fields and gradients
         e.g., "ndarray" for density, "Function" for level-set
     """
-    backend_type: str
+    backend_type: OptimBackendType
     solver_type: Literal["ndarray", "Function"]
 
     def update(

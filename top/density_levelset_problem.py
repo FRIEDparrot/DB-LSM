@@ -272,7 +272,7 @@ class DensityLSMOptimProblem(
     def optim_target(
         self,
         rho: fem.Function,
-    ):
+    ) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
         r"""
         Global sensitivity analysis on whole phi domain,
             making faster iteration and better hole generation.
@@ -345,13 +345,13 @@ class DensityLSMOptimProblem(
             else dJ_drho_pre
         )
         shape_sensitivity = -J_avg
-        return rho_filtered, J_avg, dJ_drho_filtered, shape_sensitivity
+        return rho_filtered, J_cell.sum(), dJ_drho_filtered, shape_sensitivity
 
     def update_density(
         self,
         rho: np.ndarray,
-        J: np.ndarray,
         dJ_drho: np.ndarray,
+        J: float|None=None,
     ) -> np.ndarray:
         """
         Density Update interface for the density field, do density update
@@ -377,8 +377,8 @@ class DensityLSMOptimProblem(
     def update_level_set(
         self,
         phi: fem.Function,
-        J: np.ndarray,
         beta: np.ndarray,
+        J: float|None = None,
     ) -> fem.Function:
         """
         Interface for filtering the shape sensitivity field and update boundary

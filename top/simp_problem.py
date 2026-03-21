@@ -125,7 +125,7 @@ class SIMPOptimProblem(
         rho_new_arr = self.backend.update(
             design_field=rho_filtered,
             objective=ObjectiveResult(
-                objective=c_i,
+                objective=float(np.sum(c_i * self.elem_vols)),
                 gradient=dc_drho_filtered,
             )
         )
