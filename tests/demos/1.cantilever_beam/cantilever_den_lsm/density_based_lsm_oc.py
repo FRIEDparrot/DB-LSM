@@ -4,7 +4,7 @@ from dolfinx.fem.petsc import LinearProblem
 import os
 
 from cellgen.mechanics import strain, stress_e
-from cellgen.problems import initialize_cantilever_problem
+from cellgen.examples import initialize_cantilever_example
 from cellgen.top import DensityLSMOptimProblem, DensityLevelSetOptimProblemConfig
 
 os.chdir(os.path.dirname(__file__))
@@ -14,7 +14,7 @@ elx, ely = 100, 50    # elements in x and y direction
 
 class MyBeamProblem(DensityLSMOptimProblem):
     def __init__(self):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
             L=1.0, H=0.5, elx=elx, ely=ely, hole_x=6, hole_y=4
         )
         config = DensityLevelSetOptimProblemConfig(

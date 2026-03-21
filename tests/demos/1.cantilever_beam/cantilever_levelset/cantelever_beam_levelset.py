@@ -4,7 +4,7 @@ from dolfinx import fem
 import numpy as np
 import os
 from dolfinx.fem.petsc import LinearProblem
-from cellgen.problems import initialize_cantilever_problem
+from cellgen.examples import initialize_cantilever_example
 from cellgen.top import LevelSetConfig, LevelSetOptimProblem
 from cellgen.mechanics import effective_stress_u, strain
 from cellgen.utils import (
@@ -31,7 +31,7 @@ def load_surface(x, Delta):
 
 class CantileverBeamProblem(LevelSetOptimProblem):
     def __init__(self, config):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem(L=1.0, H=0.5, elx=elx, ely=ely)
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(L=1.0, H=0.5, elx=elx, ely=ely)
         super().__init__(mat, msh, V1=V1, phi0=phi0, config=config)
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value  
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load

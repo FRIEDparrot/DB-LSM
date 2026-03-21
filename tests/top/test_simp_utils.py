@@ -1,11 +1,11 @@
-from cellgen.problems import initialize_cantilever_problem
+from cellgen.examples import initialize_cantilever_example
 from cellgen.metrics import gsr, mnd
 from cellgen.top import level_set_to_density
 from time import time
 from dolfinx import fem
 
 def test_mnd_gsr():
-    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
+    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example()
     start_time = time()
     V_rho = fem.functionspace(msh, ("DG", 0))
     rho0, _, _ = level_set_to_density(phi0, V_rho=V_rho, vol_frac=0.3)

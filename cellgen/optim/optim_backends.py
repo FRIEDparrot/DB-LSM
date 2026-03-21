@@ -33,8 +33,13 @@ class OptimBackend(Protocol):
         For example,
         A "density" backend would expect the gradient to be :math:`dJ/d\rho` and would update :math:`\rho`.
         A "level_set" backend would expect the gradient to be the shape sensitivity :math:`\beta` and would update the level-set field :math:`\phi`.
+
+    solver_type :
+        Indicates the expected types for design fields and gradients
+        e.g., "ndarray" for density, "Function" for level-set
     """
     backend_type: str
+    solver_type: Literal["ndarray", "Function"]
 
     def update(
         self,
@@ -49,7 +54,7 @@ class OptimBackend(Protocol):
 
         ************** Design standard **********************
         To reduce the unpack and re-pack process, the design field
-            should be the same dtype as the objective, e.g.,
+            should be the same dtype as the objective, depends on `solver_type` e.g.,
 
         When design_field is a fem.Function, the objective.gradient should also be a fem.Function defined on the same function space.
         When design_field is a np.ndarray, the objective.gradient should also be a np.ndarray of the same shape.
@@ -64,8 +69,10 @@ class DensityTypeBackend(OptimBackend):
     """Classic density-based backend updating ``rho`` via gradient descent."""
 
     backend_type: Literal["density"] = "density"
+    solver_type: Literal["ndarray", "Function"]
 
 class LevelSetTypeBackend(OptimBackend):
     """Classic level-set backend updating ``phi`` via velocity advection."""
 
     backend_type: Literal["level_set"] = "level_set"
+    solver_type: Literal["ndarray", "Function"]

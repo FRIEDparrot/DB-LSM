@@ -5,7 +5,7 @@ from typing import Literal, Any
 from dataclasses import dataclass
 
 from cellgen.optim.oc import optimization_criteria
-from cellgen.optim.optim_backends import OptimBackend, ObjectiveResult
+from cellgen.optim.optim_backends import DensityTypeBackend, ObjectiveResult
 
 
 @dataclass
@@ -14,7 +14,7 @@ class OCBackendConfig:
 	penalty: float = 3.0
 	rho_min: float = 1e-3
 	rho_max: float = 1.0 - 1e-3
-	method: Literal["asymptotic", "bisection"] = "asymptotic"
+	oc_method: Literal["asymptotic", "bisection"] = "asymptotic"
 
 	@classmethod
 	def from_problem_config(
@@ -26,14 +26,15 @@ class OCBackendConfig:
 			penalty=cfg.penalty,
 			rho_min=cfg.rho_min,
 			rho_max=cfg.rho_max,
-			method=getattr(cfg, "oc_method", "asymptotic"),
+			oc_method=getattr(cfg, "oc_method", "asymptotic"),
 		)
 
-class OCBackend(OptimBackend):
+class OCBackend(DensityTypeBackend):
 	"""
 	Density-based backend using Optimality Criteria update.
 	"""
-	backend_type: Literal["density"] = "density"
+	backend_type = "density"
+	solver_type = "ndarray"
 
 	def __init__(
 		self,
@@ -63,7 +64,7 @@ class OCBackend(OptimBackend):
 			vol_frac=self.cfg.vol_frac,
 			rho_min=self.cfg.rho_min,
 			rho_max=self.cfg.rho_max,
-			method=self.cfg.method,
+			method=self.cfg.oc_method,
 		)
 		return rho_new_arr
 

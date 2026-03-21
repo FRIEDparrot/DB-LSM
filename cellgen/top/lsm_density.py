@@ -162,6 +162,7 @@ def level_set_to_density(
 
         if f_lo * f_hi <= 0:
             a, b = lob, upb
+            alpha = 0.5 * (a + b)
             for _ in range(80):
                 alpha = 0.5 * (a + b)
                 f_mid = vfrac_from_alpha(alpha) - vol_frac
@@ -181,7 +182,6 @@ def level_set_to_density(
                 lambda x: abs(vfrac_from_alpha(x) - vol_frac),
                 bounds=(lob, upb),
                 method="bounded",
-                tol=tol,
             )
             alpha = float(res.x)
             rho_cells = rho_from_alpha(alpha)

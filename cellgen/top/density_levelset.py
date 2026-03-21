@@ -320,6 +320,7 @@ class DensityLSMOptimProblem(
         lmbda_func = fem.Function(self.V0)
         lmbda_func.x.array[:] = lmbda
         u = self.compute_displacement(mu_func, lmbda_func)
+
         eps_u = strain(u)
         sgm_u = stress_e(mu_func, lmbda_func, eps_u)
         v = ufl.TestFunction(self.V0)   # V is the vector in target space
@@ -420,16 +421,10 @@ class DensityLSMOptimProblem(
         """
         cfg = self.config
         self._prev_interface_area = None
-
-        if cfg.backend_type == "oc":
-            backend = self.density_backend
-        else:
-            raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
-
         max_iters = cfg.max_iterations
 
         driver: DensityLSMDriver | None = None
-        rho_init = self.forward_cast(self.phi)
+        rho_init, _, _ = self.forward_cast(self.phi)
         result_dir = Path(cfg.result_dir)
         result_dir.mkdir(parents=True, exist_ok=True)
         xdmf_path = result_dir / cfg.result_filename
@@ -481,7 +476,6 @@ class DensityLSMOptimProblem(
 
         driver = DensityLSMDriver(
             problem=self,
-            backend=backend,
             config=driver_config,
             phi_init=self.phi,
             rho_init=rho_init,

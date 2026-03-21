@@ -10,7 +10,7 @@ from cellgen.top.lsm_density import (
     level_set_to_density, density_to_level_set,
 )
 from cellgen.utils import min_mesh_size
-from cellgen.problems import initialize_cantilever_problem
+from cellgen.examples import initialize_cantilever_example
 
 
 # ---------------------------------------------------------------------------
@@ -100,7 +100,7 @@ def test_mapping_sign_preservation():
 # ---------------------------------------------------------------------------
 
 def test_lsm_to_density():
-    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
+    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_example()
     vol_frac = 0.3
     h_min    = min_mesh_size(msh)
     phi0     = normalize_levelset(phi0, h_min)
@@ -160,7 +160,7 @@ def test_lsm_density_roundtrip():
     deep-void phi values to the same level, and normalize_levelset re-derives
     a fresh SDF, so far-field magnitudes will differ by design.
     """
-    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
+    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_example()
     vol_frac = 0.3
     h_min    = min_mesh_size(msh)
     phi0     = normalize_levelset(phi0, h_min)
@@ -219,7 +219,7 @@ def test_density_to_level_set():
     correctly recovers the original level-set function from the density.
     """
     # Create a simple mesh and function space
-    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_problem()
+    mat, msh, V_phi, V2, phi0, bcs, ds_load = initialize_cantilever_example()
     vol_frac = 0.3
     h_min    = min_mesh_size(msh)
     phi0     = normalize_levelset(phi0, h_min)

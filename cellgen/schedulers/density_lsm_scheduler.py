@@ -70,6 +70,7 @@ class DensityLSMScheduler:
         self.iteration = 0
         self.beta = config.beta_init   # the beta parameter for forward/backward projection
         self._density_update = True
+        self._beta_pause_until = -1
         self._stage1_end = int(config.max_iterations * config.density_iteration_prop)
         self._stage2_end = self._stage1_end + int(config.max_iterations * config.heuristic_prop)
         plateau_cfg = PlateauDetectorConfig(
@@ -84,6 +85,10 @@ class DensityLSMScheduler:
     def set_beta(self, beta: float) -> None:
         """Set beta parameter with optional clamping to configured max."""
         self.beta = min(beta, self.config.beta_max)
+
+    def pause_beta_for(self, epochs: int) -> None:
+        """Pause automatic beta growth for a number of epochs."""
+        self._beta_pause_until = max(self._beta_pause_until, self.iteration + max(epochs, 0))
 
     @property
     def stage(self) -> SchedulerStage:
@@ -146,6 +151,7 @@ class DensityLSMScheduler:
                     self._density_update = False
                     self._last_plateau_action_iter = self.iteration
 
+        self._update_beta(stage)
         self.iteration += 1
 
         return SchedulerDecision(
@@ -157,3 +163,23 @@ class DensityLSMScheduler:
             should_compare_gradients=should_compare,
             should_switch_to_level_set=should_switch,
         )
+
+    def _update_beta(self, stage: SchedulerStage) -> None:
+        """Apply stage-based beta scheduling unless paused."""
+        if self._beta_pause_until >= 0 and self.iteration < self._beta_pause_until:
+            return
+
+        if stage == SchedulerStage.DENSITY:
+            self.beta = self.config.beta_init
+        elif stage == SchedulerStage.HEURISTIC:
+            self.beta = min(
+                self.beta + self.config.delta_beta_slow,
+                self.config.beta_max,
+            )
+        elif stage == SchedulerStage.LEVEL_SET:
+            if self._density_update:
+                self.beta = min(
+                    self.beta + self.config.delta_beta_fast,
+                    self.config.beta_max,
+                )
+
