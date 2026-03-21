@@ -105,14 +105,14 @@ def _check_stage3_switch(self, decision):
             f"({self.scheduler.iteration / cfg.max_iterations:.0%} of budget) "
             "without detecting a plateau. Result quality may be degraded."
         )
-        self._commit_lsm()
+        self._commit_s3_lsm()
         return
     # normal path: switch on first plateau
     if decision.plateau:
         self._s3_plateau_count += 1
         # compute TAI at this plateau event (trigger point 3)
         self._update_tai()
-        self._commit_lsm()
+        self._commit_s3_lsm()
 
 
 def _commit_lsm(self):

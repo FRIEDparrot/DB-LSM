@@ -11,13 +11,15 @@ from dolfinx import fem
 
 from cellgen.interfaces import DensityLSMProblemProtocol
 from cellgen.metrics import oia
-from cellgen.optim.optim_backends import ObjectiveResult
+from cellgen.optim.optim_backends import ObjectiveResult, OptimBackendType
 from cellgen.schedulers.density_lsm_scheduler import (
 	DensityLSMScheduler,
+	DensityLSMSchedulerConfig,
 	SchedulerDecision,
 	SchedulerStage,
 	UpdateStepType,
 )
+from enum import Enum
 
 """
 Problems controls Drivers
@@ -26,9 +28,13 @@ Drivers provide interface only
 """
 @dataclass
 class DensityLSMDriverConfig:
-	oia_tolerance: float = 0.015
-	consecutive_cv_excess_limit: int = 2
+	# tolerance for compute oia between two methods for switching
+	oia_accept_tolerance: float = 0.0      # max oia accept tolerance
+	oia_switch_tolerance: float = -0.015   # oia threshold to switch to the better method
 
+class UpdateMethodType(Enum):
+	DENSITY = "density"
+	LEVEL_SET = "level_set"
 
 class DensityLSMDriver:
 	"""Three-stage driver coordinating density bridge and velocity updates."""
@@ -42,26 +48,29 @@ class DensityLSMDriver:
 		on_epoch: Callable[[int, fem.Function, fem.Function | None, float], None] | None = None,
 	) -> None:
 		self.problem = problem
-		self.scheduler: DensityLSMScheduler = problem.scheduler
 		self.config = config or DensityLSMDriverConfig()
+		self.scheduler: DensityLSMScheduler = problem.scheduler
+		self.scheduler_cfg: DensityLSMSchedulerConfig = self.scheduler.config
 
+		# ================= We store both rho and phi and update simultaneously ===========================
 		self.phi: fem.Function = phi_init
 		rho_init, drho_dphi, _ = self.problem.forward_cast(self.phi)
 		self.rho: fem.Function | None = rho_init  	# start with density field for initial objective evaluation
 
-		# initialize the state variables
-		self._lsm_active: bool = False
-		self._s3_plateau_count: int = 0
-		self._s3_committed: bool = False
-		self.forced_switch_warning: bool = False
-		self._density_update: bool = True
-		self._should_reinitialize: bool = False
-		self._last_shape_sensitivity: Optional[np.ndarray | fem.Function] = None
+		# the actual update type used in the backend may differ in switching
+		self.active_update_type = UpdateMethodType.DENSITY # using density | lsm based update
+		self.prev_update_type = UpdateMethodType.DENSITY   #
+		self.compare_current_step = False
+
+		# flag for permanently switch to lsm in stage 3 once plateau is detected or forced switch
+		self.lsm_committed: bool = False
 		self._last_J: float | None = None
-		self._prev_J: float | None = None
-		self._stage2_initialized: bool = False
-		self._last_objective: ObjectiveResult | None = None
 		self.on_epoch = on_epoch
+
+		# pre-compute the switching epoch threshold
+		self.lsm_force_switch_threshold = int(
+			self.scheduler_cfg.force_switch_threshold * self.scheduler_cfg.max_iterations,
+		)
 
 	def run(self) -> None:
 		"""Execute the staged optimization loop."""
@@ -69,50 +78,64 @@ class DensityLSMDriver:
 		prev_stage: SchedulerStage | None = None
 
 		while self.scheduler.iteration < max_iters:
-			self._prev_J = self._last_J
 			stage = self.scheduler.stage
 			if stage != prev_stage:
-				self._handle_stage_entry(stage)
+				if stage == SchedulerStage.HEURISTIC:
+					# reset to density updates on stage 1 entry to ensure valid objective/gradient
+					self.compare_current_step = True
 				prev_stage = stage
 
-			if stage == SchedulerStage.HEURISTIC:
-				objective_val = self._run_heuristic_epoch()
+			if stage == SchedulerStage.DENSITY:
+				objective_val = self._run_stage1_epoch()
 			elif stage == SchedulerStage.LEVEL_SET:
-				objective_val = self._run_stage3_epoch()
+				objective_val = self._run_stage2_epoch()
 			else:
-				objective_val = self._run_density_epoch()
+				objective_val = self._run_stage3_epoch()
 
 			step_type = UpdateStepType.DENSITY if self._density_update else UpdateStepType.LEVEL_SET
 			decision = self.scheduler.step(step_type, objective_val)
-			self._handle_post_decision(decision)
+
+			self._handle_scheduler_decision(decision)
 			if self.on_epoch is not None:
 				self.on_epoch(self.scheduler.iteration, self.phi, self.rho, objective_val)
 
-	# --------------------------- stage handlers ---------------------------
-	def _handle_stage_entry(self, stage: SchedulerStage) -> None:
-		if stage == SchedulerStage.DENSITY:
-			self._lsm_active = False
-			self._density_update = True
-		elif stage == SchedulerStage.HEURISTIC:
-			self._lsm_active = False
-			self._density_update = True
-			self._s3_committed = False
-			if not self._stage2_initialized:
-				self._initial_stage2_comparison()
-				self._stage2_initialized = True
-		elif stage == SchedulerStage.LEVEL_SET:
-			self._lsm_active = False
-			self._density_update = True
-			self._s3_plateau_count = 0
-			self._s3_committed = False
+	# ------------------- scheduler decision handlers ------------------------------
+	def _handle_scheduler_decision(self, decision: SchedulerDecision) -> None:
+		epoch_num = self.scheduler.iteration
+		self.prev_update_type = self.active_update_type
+		self.active_update_type = UpdateMethodType.LEVEL_SET if self._lsm_active else UpdateMethodType.DENSITY
+
+		if self.scheduler.stage == SchedulerStage.DENSITY:
+			# no comparison needed in stage 1, always use density updates
+			self.active_update_type = UpdateMethodType.DENSITY
+			self.compare_current_step = False
+		elif self.scheduler.stage == SchedulerStage.HEURISTIC:
+			# switch only by compare
+			self.compare_current_step = decision.should_reinitialize or decision.plateau
+
+		else:
+			# for self.scheduler.stage == SchedulerStage.LEVEL_SET
+			# switch by plateau / force switch or compare
+			switch = decision.plateau or (epoch_num >= self.lsm_force_switch_threshold)
+			if self.active_update_type == UpdateMethodType.LEVEL_SET:
+				self.compare_current_step = False
+				self.lsm_committed = True
+			elif switch:
+				# switch the updating method permanently to lsm
+				self.active_update_type = UpdateMethodType.LEVEL_SET
+				self.compare_current_step = False
+				self.lsm_committed = True
+			else:
+				# still compare at every reinitialize
+				self.compare_current_step = decision.should_reinitialize
 
 	# --------------------------- epoch runners ---------------------------
-	def _run_density_epoch(self) -> float:
+	def _run_stage1_epoch(self) -> float:
 		"""Run one epoch of the density-bridge path (backend dependent)."""
-		self._ensure_rho()
 		self._density_update = True
 		objective_val, shape_sens = self._evaluate_density_path()
 
+		active_update_type
 		if self._should_reinitialize and self.rho is not None:
 			self.phi = self.problem.backward_cast(self.rho)
 			self._should_reinitialize = False
@@ -121,67 +144,84 @@ class DensityLSMDriver:
 			self._last_shape_sensitivity = shape_sens
 		return objective_val
 
-	def _run_heuristic_epoch(self) -> float:
+
+	def _run_stage2_epoch(self) -> float:
 		if self._lsm_active:
 			objective_val = self._run_lsm_epoch()
 		else:
-			objective_val = self._run_density_epoch()
+			objective_val = self._run_stage1_epoch()
 		return objective_val
 
 	def _run_stage3_epoch(self) -> float:
+
 		if self._s3_committed:
-			return self._run_lsm_epoch()
+
 		# forced density-bridge until first plateau in stage 3
-		objective_val = self._run_density_epoch()
+		objective_val = self._run_stage1_epoch()
 		return objective_val
 
 	# --------------------------- path evaluations ---------------------------
 	def _evaluate_density_path(self) -> tuple[float, Optional[np.ndarray | fem.Function]]:
 		"""Compute objective/gradient via density bridge and apply backend update."""
-		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(self.rho)
-		objective_pre = ObjectiveResult(objective=J, gradient=dJ_drho)
-		updated_rho = self.problem.density_backend.update(
-			design_field=rho_filtered_arr,
-			objective=objective_pre,
-		)
+
 		self.rho = self._to_function(updated_rho)
 
 		rho_filtered_post, J_post, dJ_drho_post, shape_sens_post = self.problem.optim_target(self.rho)
 		self._last_objective = ObjectiveResult(objective=J_post, gradient=dJ_drho_post)
 		self._last_shape_sensitivity = shape_sens_post
-		objective_val = self._reduce_objective(self._last_objective)
+
+		# compute the
+		objective_val = np.sum(self._last_objective.objective)
 		self._last_J = objective_val
 		return objective_val, shape_sens_post
 
-	def _run_lsm_epoch(self) -> float:
-		"""Run one epoch of pure level-set velocity update."""
-		self._ensure_rho()
-		self._density_update = False
-		_, J_field, _, shape_sens = self.problem.optim_target(self.rho)
-
-		if shape_sens is None:
-			raise RuntimeError("Shape sensitivity is required for LSM update.")
-
-		self.phi = self.problem.update_level_set(
-			phi=self.phi,
-			J=J_field,
-			beta=shape_sens,
-		)
-		self._cast_phi_to_rho()
-		rho_filtered_arr, J, dJ_drho, shape_sens = self.problem.optim_target(self.rho)
-		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
-		self._last_objective = objective
-		self._last_shape_sensitivity = shape_sens
-
-		objective_val = self._reduce_objective(objective)
-		self._last_J = objective_val
-		return objective_val
-
 	# --------------------------- comparisons and switching ---------------------------
-	def _initial_stage2_comparison(self) -> None:
-		"""Single comparison before entering stage 2 to set initial active path."""
-		density_delta = self._project_density_delta()
-		lsm_delta = self._project_lsm_delta()
+	def _update_density(self, drho_dphi) -> None:
+		# compute density target and sensitivity
+		rho_filtered, J, dJ_drho, shape_sens = self.problem.optim_target(self.rho)
+		backend_type:OptimBackendType = self.problem.density_backend.backend_type
+
+		if backend_type == "density":
+			objective = ObjectiveResult(objective=J, gradient=dJ_drho)
+			rho_new = self.problem.density_backend.update(
+				design_field=rho_filtered,
+				objective=objective,
+			)
+			self.rho = self._to_function(rho_new)
+		elif backend_type == "level_set":
+			# gradient type levelset backend, use beta as gradient
+			dJ_dphi = self._to_function(dJ_drho * drho_dphi)
+			objective = ObjectiveResult(objective=J, gradient=dJ_dphi)
+			phi_new = self.problem.density_backend.update(
+				design_field=self.phi,
+				objective=objective,
+			)
+			self.phi = phi_new
+		else:
+			raise ValueError(f"Unsupported density backend type: {backend_type}")
+
+	def _update_levelset(self) -> None:
+		# cast the levelset to density each time
+		self.rho, _, _ = self.problem.forward_cast(self.phi)
+		rho_filtered, J, _, shape_sens = self.problem.optim_target(self.rho)
+		phi_new = self.problem.update_level_set(
+			phi=self.phi, J=J, beta=shape_sens,
+		)
+		self.phi = phi_new
+
+	def _update_with_comparison(self) -> None:
+		"""
+		Single comparison before entering stage 2 to set initial active path.
+		"""
+		rho_arr, J, dJ_drho, shape_sens = self.problem.optim_target(self.rho)
+		obj = ObjectiveResult(objective=J, gradient=dJ_drho)
+
+		rho_new = self.problem.density_backend.update(
+			design_field=rho_arr, objective=obj
+		)
+
+		if self._last_J is not None:
+
 
 		score = oia(density_delta, lsm_delta)
 		if score < -self.config.oia_tolerance:
@@ -190,126 +230,32 @@ class DensityLSMDriver:
 			self._lsm_active = False
 		self._density_update = not self._lsm_active
 
-	def _handle_post_decision(self, decision: SchedulerDecision) -> None:
-		# Stage 2 plateau-driven comparison (driver decides)
-		if decision.stage == SchedulerStage.HEURISTIC and decision.plateau:
-			density_delta = self._project_density_delta()
-			lsm_delta = self._project_lsm_delta()
-			score = oia(density_delta, lsm_delta)
-			if score < -self.config.oia_tolerance:
-				self._lsm_active = True
-			elif score > self.config.oia_tolerance:
-				self._lsm_active = False
-			self._density_update = not self._lsm_active
-		else:
-			self._density_update = not self._lsm_active if decision.stage == SchedulerStage.HEURISTIC else self._density_update
+	# def _check_stage3_switch(self, decision: SchedulerDecision) -> None:
+	# 	cfg = self.scheduler.config
+	# 	force = (
+	# 		self.scheduler.iteration >= cfg.force_switch_threshold * self.scheduler.config.max_iterations
+	# 		and self._s3_plateau_count == 0
+	# 	)
+	# 	if force:
+	# 		self.forced_switch_warning = True
+	# 		warnings.warn(
+	# 			f"Stage 3 forced LSM switch at iter {self.scheduler.iteration} "
+	# 			f"({self.scheduler.iteration / self.scheduler.config.max_iterations:.0%} of budget) "
+	# 			"without detecting a plateau. Result quality may be degraded."
+	# 		)
+	# 		self._commit_s3_lsm()
+	# 		return
+	#
+	# 	if decision.plateau:
+	# 		self._s3_plateau_count += 1
+	# 		self._commit_s3_lsm()
 
-		# Stage 3 commit logic
-		if decision.stage == SchedulerStage.LEVEL_SET and not self._s3_committed:
-			if decision.plateau:
-				self._commit_lsm()
-				return
-			self._check_stage3_switch(decision)
-
-		# reinit flag propagated
-		self._should_reinitialize = decision.should_reinitialize
-
-		# Beta remains scheduler-controlled; no shrink/rollback triggered from driver
-
-	def _check_stage3_switch(self, decision: SchedulerDecision) -> None:
-		cfg = self.scheduler.config
-		force = (
-			self.scheduler.iteration >= cfg.force_switch_threshold * self.scheduler.config.max_iterations
-			and self._s3_plateau_count == 0
-		)
-		if force:
-			self.forced_switch_warning = True
-			warnings.warn(
-				f"Stage 3 forced LSM switch at iter {self.scheduler.iteration} "
-				f"({self.scheduler.iteration / self.scheduler.config.max_iterations:.0%} of budget) "
-				"without detecting a plateau. Result quality may be degraded."
-			)
-			self._commit_lsm()
-			return
-
-		if decision.plateau:
-			self._s3_plateau_count += 1
-			self._commit_lsm()
-
-	def _commit_lsm(self) -> None:
-		self._lsm_active = True
-		self._s3_committed = True
+	def _commit_s3_lsm(self) -> None:
+		"""
+		the stage 3 plateau detect, commit and switch to lsm permanently
+		:return:
+		"""
 		self._density_update = False
-
-	# --------------------------- helpers ---------------------------
-	def _ensure_rho(self) -> None:
-		if self.rho is None:
-			self._cast_phi_to_rho()
-
-	def _cast_phi_to_rho(self) -> fem.Function:
-		rho_result = self.problem.forward_cast(self.phi)
-		self.rho = self._extract_rho(rho_result)
-		return self.rho
-
-	def _reduce_objective(self, objective: ObjectiveResult) -> float:
-		obj = objective.objective
-		if isinstance(obj, np.ndarray):
-			return float(np.sum(obj))
-		try:
-			return float(obj)
-		except Exception:
-			return float(np.sum(np.asarray(obj)))
-
-	def _project_density_delta(self) -> float:
-		"""Simulate one density-bridge step (no state mutation)."""
-		self._ensure_rho()
-		rho_clone = self._clone_function(self.rho)
-		rho_filtered_arr, J, dJ_drho, _ = self.problem.optim_target(rho_clone)
-		objective_before = float(np.sum(J))
-
-		objective = ObjectiveResult(objective=J, gradient=dJ_drho)
-		rho_new = self.problem.density_backend.update(
-			design_field=rho_filtered_arr,
-			objective=objective,
-		)
-		rho_new_fn = self._to_function(rho_new)
-		_, J_after, _, _ = self.problem.optim_target(rho_new_fn)
-		objective_after = float(np.sum(J_after))
-		return objective_after - objective_before
-
-	def _project_lsm_delta(self) -> float:
-		"""Simulate one velocity-driven step (no state mutation)."""
-		self._ensure_rho()
-		rho_filtered, J_before, _, shape_sens = self.problem.optim_target(self.rho)
-		if shape_sens is None:
-			return 0.0
-
-		phi_clone = self._clone_function(self.phi)
-		phi_new = self.problem.update_level_set(phi_clone, J_before, shape_sens)
-		rho_new = self._extract_rho(self.problem.forward_cast(phi_new))
-		_, J_after, _, _ = self.problem.optim_target(rho_new)
-		objective_before = float(np.sum(J_before))
-		objective_after = float(np.sum(J_after))
-		return objective_after - objective_before
-
-	@property
-	def last_objective(self) -> ObjectiveResult | None:
-		"""Return the latest objective result (objective + gradient)."""
-		return self._last_objective
-
-	@staticmethod
-	def _clone_function(fn: fem.Function) -> fem.Function:
-		clone = fem.Function(fn.function_space)
-		clone.x.array[:] = fn.x.array[:]
-		clone.x.scatter_forward()
-		return clone
-
-	def _extract_rho(self, rho_obj: fem.Function | tuple | None) -> fem.Function | None:
-		if rho_obj is None:
-			return None
-		if isinstance(rho_obj, tuple):
-			return rho_obj[0]
-		return rho_obj
 
 	def _to_function(self, value: fem.Function | np.ndarray) -> fem.Function:
 		if isinstance(value, fem.Function):

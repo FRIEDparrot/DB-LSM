@@ -6,14 +6,17 @@ from typing import Optional, Any
 
 from cellgen.schedulers.plateau_detector import PlateauDetectorConfig, PlateauDetector
 
+
 class SchedulerStage(Enum):
     DENSITY = "density"
     HEURISTIC = "heuristic"
     LEVEL_SET = "level_set"
 
+
 class UpdateStepType(Enum):
     DENSITY = "density"
     LEVEL_SET = "level_set"
+
 
 @dataclass
 class DensityLSMSchedulerConfig:
@@ -21,13 +24,13 @@ class DensityLSMSchedulerConfig:
     max_iterations: int = 100
     density_reinit_interval: int = 10
     level_set_reinit_interval: int = 3
-    density_iteration_prop: float = 0.30      # stage-1 proportion
-    heuristic_prop: float = 0.40              # stage-2 proportion
+    density_iteration_prop: float = 0.30  # stage-1 proportion
+    heuristic_prop: float = 0.40  # stage-2 proportion
     plateau_window: int = 10
-    plateau_mean_threshold: float = 5.0e-3    # mean |ΔJ|/|J| threshold
-    plateau_cv_threshold: float = 0.10        # coefficient of variation threshold on J
-    plateau_eps: float = 1.0e-12              # used for ensure the minimal target value
-    min_plateau_interval: int = 5             # min epochs between plateau-driven actions
+    plateau_mean_threshold: float = 5.0e-3  # mean |ΔJ|/|J| threshold
+    plateau_cv_threshold: float = 0.10  # coefficient of variation threshold on J
+    plateau_eps: float = 1.0e-12  # used for ensure the minimal target value
+    min_plateau_interval: int = 5  # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
     beta_init: float = 8.0
     beta_max: float = 100.0
@@ -59,6 +62,7 @@ class DensityLSMSchedulerConfig:
             cv_shrink_streak=getattr(cfg, "cv_shrink_streak", 4),
         )
 
+
 @dataclass
 class SchedulerDecision:
     stage: SchedulerStage
@@ -73,11 +77,14 @@ class DensityLSMScheduler:
 
     def __init__(self, config: DensityLSMSchedulerConfig):
         self.config = config
-        self.iteration = 0              # the current iteration number
-        self._beta = config.beta_init   # the beta parameter for forward/backward projection
+        self.iteration = 0  # the current iteration number
+        self._beta = config.beta_init  # the beta parameter for forward/backward projection
         self._beta_pause_until = -1
         self._density_step_count = 0
         self._level_set_step_count = 0
+        self._prev_step_type: UpdateStepType | None = None
+        self._last_density_plateau_iter = -config.min_plateau_interval
+        self._last_level_set_plateau_iter = -config.min_plateau_interval
         self._stage1_end = int(config.max_iterations * config.density_iteration_prop)
         self._stage2_end = self._stage1_end + int(config.max_iterations * config.heuristic_prop)
         plateau_cfg = PlateauDetectorConfig(
@@ -124,8 +131,11 @@ class DensityLSMScheduler:
         )
         return interval > 0 and self.iteration > 0 and self.iteration % interval == 0
 
-    def _can_take_plateau_action(self) -> bool:
-        return (self.iteration - self._last_plateau_action_iter) >= self.config.min_plateau_interval
+    def _can_take_plateau_action(self, step_type: UpdateStepType) -> bool:
+        last_iter = (
+            self._last_density_plateau_iter if step_type == UpdateStepType.DENSITY else self._last_level_set_plateau_iter
+        )
+        return (self.iteration - last_iter) >= self.config.min_plateau_interval
 
     def step(self, step_type: UpdateStepType, objective: Optional[float] = None) -> SchedulerDecision:
         """
@@ -136,6 +146,14 @@ class DensityLSMScheduler:
         density-based updates triggers an immediate switch to level-set updates.
         """
         stage = self.stage
+
+        # detect method switch and reset per-mode plateau timers
+        if self._prev_step_type is None or self._prev_step_type != step_type:
+            if step_type == UpdateStepType.DENSITY:
+                self._last_density_plateau_iter = self.iteration
+            else:
+                self._last_level_set_plateau_iter = self.iteration
+            self._prev_step_type = step_type
         detection = None
         if objective is not None and stage != SchedulerStage.DENSITY:
             detection = self._plateau_detector.update(objective)
@@ -146,24 +164,28 @@ class DensityLSMScheduler:
         should_reinit = False
 
         if detection is not None:
-            plateau_flag = detection.plateau
+            # only output plateau signal if we're past the minimum interval for this step type
+            plateau_flag = detection.plateau and self._can_take_plateau_action(step_type)
             mean_rc = detection.mean_relative_change
             obj_cv = detection.objective_cv
 
-            if stage is not SchedulerStage.DENSITY and plateau_flag and self._can_take_plateau_action() :
-                    self._last_plateau_action_iter = self.iteration
+            if plateau_flag:
+                if step_type == UpdateStepType.DENSITY:
+                    self._last_density_plateau_iter = self.iteration
+                else:
+                    self._last_level_set_plateau_iter = self.iteration
 
         # update step counters for reinitialization
         if step_type == UpdateStepType.DENSITY:
             self._density_step_count += 1
             self._level_set_step_count = 0
-            if self.config.density_reinit_interval > 0 and self._density_step_count >= self.config.density_reinit_interval:
+            if 0 < self.config.density_reinit_interval <= self._density_step_count:
                 should_reinit = True
                 self._density_step_count = 0
         else:
             self._level_set_step_count += 1
             self._density_step_count = 0
-            if self.config.level_set_reinit_interval > 0 and self._level_set_step_count >= self.config.level_set_reinit_interval:
+            if 0 < self.config.level_set_reinit_interval <= self._level_set_step_count:
                 should_reinit = True
                 self._level_set_step_count = 0
 
@@ -195,4 +217,3 @@ class DensityLSMScheduler:
                 self._beta + self.config.delta_beta_fast,
                 self.config.beta_max,
             )
-

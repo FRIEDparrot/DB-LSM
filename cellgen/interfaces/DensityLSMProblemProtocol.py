@@ -35,22 +35,24 @@ class DensityLSMProblemProtocol(Protocol):
     def backward_cast(self, rho: fem.Function) -> fem.Function:
         ...
 
-    def optim_target(self, rho: fem.Function) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        ...
+    def optim_target(self, rho: fem.Function) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
+        """
+        Protocol for computing the optimization target and its gradient with respect to the density field.
 
-    def update_density(
-        self,
-        rho: np.ndarray,
-        J: np.ndarray,
-        dJ_drho: np.ndarray,
-    ) -> np.ndarray:
+        This should also filter the density
+        :param rho: current density field
+        :return:
+            1. rho_filtered :  Filtered input density field (as np.ndarray) for the current design
+            2. J: Objective value (as float) for the current design
+            3. dJ_drho: Gradient of the objective with respect to the density field (as np.ndarray)
+            4. beta: Shape sensitivity (as np.ndarray) for the current design, used for level-set updates
+        """
         ...
 
     def update_level_set(
         self,
         phi: fem.Function,
-        J: np.ndarray,
         beta: np.ndarray,
+        J: float | None = None,
     ) -> fem.Function:
         ...
-

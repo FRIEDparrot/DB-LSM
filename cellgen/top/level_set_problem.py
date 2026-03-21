@@ -451,7 +451,7 @@ class LevelSetOptimProblem(ABC):
             # 3-4. Update level set function via backend (uses filtered beta and CFL dt)
             phi_new = self._lsm_backend.update(
                 design_field=phi,
-                objective=ObjectiveResult(objective=None, gradient=beta),
+                objective=ObjectiveResult(gradient=beta),
             )
             assert self._lsm_backend.last_velocity is not None, "Velocity should be produced by LSM backend."
             V_n = self._lsm_backend.last_velocity

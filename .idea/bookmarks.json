@@ -1,3 +1,10 @@
 {
-  "TopologicalCellGeneration": []
+  "TopologicalCellGeneration": [
+    {
+      "fileDescriptor": "$/cellgen/metrics/comm.py",
+      "linenumber": 0,
+      "name": "def oia(delta1: float, delta2: float) -\u003e float:",
+      "bookmarkType": "DEFAULT"
+    }
+  ]
 }
