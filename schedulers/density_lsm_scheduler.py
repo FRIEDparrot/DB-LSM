@@ -11,6 +11,10 @@ class SchedulerStage(Enum):
     HEURISTIC = "heuristic"
     LEVEL_SET = "level_set"
 
+class UpdateStepType(Enum):
+    DENSITY = "density"
+    LEVEL_SET = "level_set"
+
 @dataclass
 class DensityLSMSchedulerConfig:
     """Configuration for DensityLSMScheduler."""
@@ -26,10 +30,12 @@ class DensityLSMSchedulerConfig:
     min_plateau_interval: int = 5             # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
     beta_init: float = 8.0
-    beta_max: float = 80.0
+    beta_max: float = 100.0
     delta_beta_slow: float = 0.35
-    delta_beta_fast: float = 2.0
+    delta_beta_fast: float = 2.5
     beta_rollback_factor: float = 0.85
+    force_switch_threshold: float = 0.90
+    cv_shrink_streak: int = 4
 
     @staticmethod
     def from_problem_config(cfg: Any) -> DensityLSMSchedulerConfig:
@@ -49,17 +55,17 @@ class DensityLSMSchedulerConfig:
             delta_beta_slow=getattr(cfg, "delta_beta_slow", 0.35),
             delta_beta_fast=getattr(cfg, "delta_beta_fast", 2.0),
             beta_rollback_factor=getattr(cfg, "beta_rollback_factor", 0.85),
+            force_switch_threshold=getattr(cfg, "force_switch_threshold", 0.90),
+            cv_shrink_streak=getattr(cfg, "cv_shrink_streak", 4),
         )
 
 @dataclass
 class SchedulerDecision:
     stage: SchedulerStage
-    density_update: bool
     plateau: bool
     mean_relative_change: Optional[float]
     objective_cv: Optional[float]
-    should_compare_gradients: bool
-    should_switch_to_level_set: bool
+    should_reinitialize: bool
 
 
 class DensityLSMScheduler:
@@ -67,10 +73,11 @@ class DensityLSMScheduler:
 
     def __init__(self, config: DensityLSMSchedulerConfig):
         self.config = config
-        self.iteration = 0
-        self.beta = config.beta_init   # the beta parameter for forward/backward projection
-        self._density_update = True
+        self.iteration = 0              # the current iteration number
+        self._beta = config.beta_init   # the beta parameter for forward/backward projection
         self._beta_pause_until = -1
+        self._density_step_count = 0
+        self._level_set_step_count = 0
         self._stage1_end = int(config.max_iterations * config.density_iteration_prop)
         self._stage2_end = self._stage1_end + int(config.max_iterations * config.heuristic_prop)
         plateau_cfg = PlateauDetectorConfig(
@@ -82,13 +89,23 @@ class DensityLSMScheduler:
         self._plateau_detector = PlateauDetector(plateau_cfg)
         self._last_plateau_action_iter = -config.min_plateau_interval
 
-    def set_beta(self, beta: float) -> None:
-        """Set beta parameter with optional clamping to configured max."""
-        self.beta = min(beta, self.config.beta_max)
+    def get_beta(self) -> float:
+        """
+        Return the current beta value.
+
+        This is called in the problem to take the steepness beta
+            for cast updating.
+        """
+        return self._beta
 
     def pause_beta_for(self, epochs: int) -> None:
         """Pause automatic beta growth for a number of epochs."""
         self._beta_pause_until = max(self._beta_pause_until, self.iteration + max(epochs, 0))
+
+    def shrink_beta(self, factor: float, pause_epochs: int) -> None:
+        """Shrink beta by a factor and pause subsequent growth."""
+        self._beta = self._beta * factor
+        self.pause_beta_for(pause_epochs)
 
     @property
     def stage(self) -> SchedulerStage:
@@ -98,19 +115,11 @@ class DensityLSMScheduler:
             return SchedulerStage.HEURISTIC
         return SchedulerStage.LEVEL_SET
 
-    @property
-    def density_update(self) -> bool:
-        return self._density_update
-
-    @property
-    def level_set_update(self) -> bool:
-        return not self._density_update
-
-    def should_reinitialize(self) -> bool:
+    def should_reinitialize(self, density_update: bool) -> bool:
         """Reinitialize based on current update mode and configured interval."""
         interval = (
             self.config.density_reinit_interval
-            if self._density_update
+            if density_update
             else self.config.level_set_reinit_interval
         )
         return interval > 0 and self.iteration > 0 and self.iteration % interval == 0
@@ -118,7 +127,7 @@ class DensityLSMScheduler:
     def _can_take_plateau_action(self) -> bool:
         return (self.iteration - self._last_plateau_action_iter) >= self.config.min_plateau_interval
 
-    def step(self, objective: Optional[float] = None) -> SchedulerDecision:
+    def step(self, step_type: UpdateStepType, objective: Optional[float] = None) -> SchedulerDecision:
         """
         Advance scheduler one epoch.
 
@@ -131,37 +140,42 @@ class DensityLSMScheduler:
         if objective is not None and stage != SchedulerStage.DENSITY:
             detection = self._plateau_detector.update(objective)
 
-        should_compare = False
-        should_switch = False
         plateau_flag = False
         mean_rc = None
         obj_cv = None
+        should_reinit = False
 
         if detection is not None:
             plateau_flag = detection.plateau
             mean_rc = detection.mean_relative_change
             obj_cv = detection.objective_cv
 
-            if plateau_flag and self._can_take_plateau_action():
-                if stage == SchedulerStage.HEURISTIC:
-                    should_compare = True  # caller should compute both gradients
+            if stage is not SchedulerStage.DENSITY and plateau_flag and self._can_take_plateau_action() :
                     self._last_plateau_action_iter = self.iteration
-                elif stage == SchedulerStage.LEVEL_SET and self._density_update:
-                    should_switch = True   # should switch to level-set method immediately
-                    self._density_update = False
-                    self._last_plateau_action_iter = self.iteration
+
+        # update step counters for reinitialization
+        if step_type == UpdateStepType.DENSITY:
+            self._density_step_count += 1
+            self._level_set_step_count = 0
+            if self.config.density_reinit_interval > 0 and self._density_step_count >= self.config.density_reinit_interval:
+                should_reinit = True
+                self._density_step_count = 0
+        else:
+            self._level_set_step_count += 1
+            self._density_step_count = 0
+            if self.config.level_set_reinit_interval > 0 and self._level_set_step_count >= self.config.level_set_reinit_interval:
+                should_reinit = True
+                self._level_set_step_count = 0
 
         self._update_beta(stage)
         self.iteration += 1
 
         return SchedulerDecision(
             stage=stage,
-            density_update=self._density_update,
             plateau=plateau_flag,
             mean_relative_change=mean_rc,
             objective_cv=obj_cv,
-            should_compare_gradients=should_compare,
-            should_switch_to_level_set=should_switch,
+            should_reinitialize=should_reinit,
         )
 
     def _update_beta(self, stage: SchedulerStage) -> None:
@@ -170,16 +184,15 @@ class DensityLSMScheduler:
             return
 
         if stage == SchedulerStage.DENSITY:
-            self.beta = self.config.beta_init
+            self._beta = self.config.beta_init
         elif stage == SchedulerStage.HEURISTIC:
-            self.beta = min(
-                self.beta + self.config.delta_beta_slow,
+            self._beta = min(
+                self._beta + self.config.delta_beta_slow,
                 self.config.beta_max,
             )
         elif stage == SchedulerStage.LEVEL_SET:
-            if self._density_update:
-                self.beta = min(
-                    self.beta + self.config.delta_beta_fast,
-                    self.config.beta_max,
-                )
+            self._beta = min(
+                self._beta + self.config.delta_beta_fast,
+                self.config.beta_max,
+            )
 
