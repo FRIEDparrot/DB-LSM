@@ -11,6 +11,8 @@ class AllenCahnFilter:
     r"""
     Allen-Cahn Phase-Field Filter for Level Set Regularization.
 
+    Post-Smooth Filter, apply on the level-set field after each update to smooth the boundary and remove small islands.
+
     This filter solves the time-dependent Allen-Cahn equation for a few pseudo-time steps.
     It introduces surface tension forces that effectively remove small floating islands
     (high curvature regions) and smooth the boundary.

@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import numpy as np
-from dolfinx import fem
 from typing import Literal, Any
 from dataclasses import dataclass
 
-from cellgen import MaterialProperty
 from cellgen.optim.oc import optimization_criteria
 from cellgen.optim.optim_backends import OptimBackend, ObjectiveResult
 
@@ -31,22 +29,6 @@ class OCBackendConfig:
 			method=getattr(cfg, "oc_method", "asymptotic"),
 		)
 
-	def build_backend(
-		self,
-		*,
-		mat: MaterialProperty,
-		V_rho: fem.FunctionSpace,
-		elem_vols: np.ndarray,
-	) -> OCBackend:
-		backend = OCBackend(
-			cfg=self,
-			mat=mat,
-			V0=V_rho,
-			elem_vols=elem_vols,
-		)
-		return backend
-
-
 class OCBackend(OptimBackend):
 	"""
 	Density-based backend using Optimality Criteria update.
@@ -56,21 +38,17 @@ class OCBackend(OptimBackend):
 	def __init__(
 		self,
 		cfg: OCBackendConfig,
-		mat: MaterialProperty,
-		V0: fem.FunctionSpace,
-		elem_vols: np.ndarray | None = None,
+		elem_vols: np.ndarray,
 	):
 		self.cfg = cfg
-		self.mat = mat
-		self.V_rho = V0
 		self.elem_vols = elem_vols
 
 	def update(
 		self,
-		design_field: fem.Function,
+		design_field: np.ndarray,
 		objective: ObjectiveResult,
 		**_: Any,
-	) -> fem.Function:
+	) -> np.ndarray:
 		"""
 		Perform one OC update using provided filtered field and gradient.
 
@@ -78,13 +56,8 @@ class OCBackend(OptimBackend):
 		:param objective:
 		:return:
 		"""
-		if self.elem_vols is None:
-			raise ValueError("Element volumes (elem_vols) must be provided for OC update.")
-
-		rho_work = design_field
-		rho_arr = rho_work.x.array
 		rho_new_arr, _ = optimization_criteria(
-			rho=rho_arr,
+			rho=design_field,
 			dc_drho=objective.gradient,
 			elem_vols=self.elem_vols,
 			vol_frac=self.cfg.vol_frac,
@@ -92,9 +65,6 @@ class OCBackend(OptimBackend):
 			rho_max=self.cfg.rho_max,
 			method=self.cfg.method,
 		)
-		target = fem.Function(self.V_rho)
-		target.x.array[:] = rho_new_arr
-		target.x.scatter_forward()
-		return target
+		return rho_new_arr
 
 

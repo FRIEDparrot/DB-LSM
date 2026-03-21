@@ -1,4 +1,5 @@
-from .density import gsr, mnd, oia, topology_activity_index
+from .density import gsr, mnd, topology_activity_index
+from .comm import oia
 
 __all__ = [
     "mnd",

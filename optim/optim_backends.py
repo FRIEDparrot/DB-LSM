@@ -1,5 +1,7 @@
 from dataclasses import dataclass
-from typing import Any, Protocol, Literal
+from typing import Any, Protocol, Literal, Union, Optional
+
+import numpy as np
 from dolfinx import fem
 
 """
@@ -15,8 +17,8 @@ class ObjectiveResult:
     The gradient should align with the variable being updated (e.g., dJ/drho
     for density updates, shape sensitivity for level-set updates).
     """
-    objective: Any
-    gradient: Any
+    objective: Optional[Union[np.ndarray|fem.Function]]
+    gradient: Union[np.ndarray|fem.Function]
 
 
 class OptimBackend(Protocol):
@@ -36,14 +38,21 @@ class OptimBackend(Protocol):
 
     def update(
         self,
-        design_field: fem.Function,
+        design_field: Union[np.ndarray|fem.Function],
         objective: ObjectiveResult,
         **kwargs: Any,
-    ) -> fem.Function:
+    ) -> Union[np.ndarray|fem.Function]:
         """
         Apply one optimizer update on the given design field using the supplied
         objective/gradient. Implementations may consume backend-specific kwargs
         (e.g., filtered fields) and must return the updated design field.
+
+        ************** Design standard **********************
+        To reduce the unpack and re-pack process, the design field
+            should be the same dtype as the objective, e.g.,
+
+        When design_field is a fem.Function, the objective.gradient should also be a fem.Function defined on the same function space.
+        When design_field is a np.ndarray, the objective.gradient should also be a np.ndarray of the same shape.
         """
         ...
 

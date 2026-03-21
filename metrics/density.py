@@ -56,27 +56,3 @@ def topology_activity_index(current_area: float, previous_area: Optional[float])
     if previous_area is None or previous_area == 0.0:
         return None
     return (current_area - previous_area) / previous_area
-
-
-def oia(delta_simp: float, delta_hj: float) -> float:
-    r"""Overall improvement agreement between SIMP and level-set updates.
-
-    .. math::
-
-        \text{OIA}_{k} = \frac{\Delta J_{k}^{\text{SIMP}} - \Delta_{k} J_{k}^{H-J}}{\max \left(\left|\Delta J_{k}^{SIMP}\right|, \left| \Delta J_{k}^{H-J} \right| \right)}
-
-    Returns ``0.0`` when both deltas are zero to avoid division by zero.
-    """
-    denom = max(abs(delta_simp), abs(delta_hj))
-    if denom == 0.0:
-        return 0.0
-    return (delta_simp - delta_hj) / denom
-
-
-def compute_interface_area(self, rho, threshold, window=0.05):
-    rho_arr = rho.x.array
-    mask = np.abs(rho_arr - threshold) <= window
-    vols = self.elem_vols[mask]
-    dim = self.msh.topology.dim
-    area_equiv = np.power(vols, (dim - 1) / dim)
-    return float(np.sum(area_equiv))
