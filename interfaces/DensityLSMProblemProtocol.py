@@ -35,7 +35,7 @@ class DensityLSMProblemProtocol(Protocol):
     def backward_cast(self, rho: fem.Function) -> fem.Function:
         ...
 
-    def optim_target(self, rho: fem.Function) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
+    def optim_target(self, rho: np.ndarray) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
         """
         Protocol for computing the optimization target and its gradient with respect to the density field.
 

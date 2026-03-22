@@ -67,5 +67,3 @@ class OCBackend(DensityTypeBackend):
 			method=self.cfg.oc_method,
 		)
 		return rho_new_arr
-
-
