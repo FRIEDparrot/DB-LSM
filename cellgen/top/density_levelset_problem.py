@@ -28,7 +28,6 @@ from cellgen.interfaces import ForwardCastResult
 from cellgen.top.optim_history import OptimizationHistory
 from cellgen.top.lsm_density import (
     level_set_to_density,
-    density_to_level_set,
 )
 from cellgen.filters import (
     DistanceBasedFilter,
@@ -254,29 +253,12 @@ class DensityLSMOptimProblem(
             beta=self.scheduler.get_beta(),
         )
 
-    def backward_cast(self, rho: fem.Function) -> fem.Function:
-        cfg = self.config
-        phi = density_to_level_set(
-            rho,
-            V_phi=self.V1,
-            vol_frac=cfg.vol_frac,
-            beta=self.scheduler.get_beta(),
-        )
-        phi_norm = normalize_levelset(
-            phi,
-            h_min=self.h_min,
-            factor=cfg.norm_factor,
-        )
-        return phi_norm
-
     def optim_target(
         self,
-        rho: fem.Function,
+        rho: np.ndarray,
     ) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
         r"""
-        Global sensitivity analysis on whole phi domain,
-            making faster iteration and better hole generation.
-            Also filter the density and the sensitivity
+        Compute the objective in density domain
 
         objective:
 
@@ -300,11 +282,10 @@ class DensityLSMOptimProblem(
             4. shape_sensitivity : shape sensitivity in DG0 (used for level-set velocity construction)
         """
         cfg = self.config
-        rho_arr = rho.x.array
         rho_filtered = (
-            self.density_filter.apply(rho_arr)
+            self.density_filter.apply(rho)
             if self.density_filter is not None
-            else rho_arr
+            else rho
         )
         if self.proj_filter is not None:
             rho_p, drho_p_drho_f = self.proj_filter.apply(rho_filtered)

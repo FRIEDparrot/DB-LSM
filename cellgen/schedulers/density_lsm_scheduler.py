@@ -24,6 +24,7 @@ class DensityLSMSchedulerConfig:
     max_iterations: int = 100
     density_reinit_interval: int = 10
     level_set_reinit_interval: int = 3
+    compare_interval: int = 15   # compare interval for levelset and density
     density_iteration_prop: float = 0.30  # stage-1 proportion
     heuristic_prop: float = 0.40  # stage-2 proportion
     plateau_window: int = 10
@@ -34,7 +35,7 @@ class DensityLSMSchedulerConfig:
     # beta scheduling (driver reads these knobs)
     beta_init: float = 8.0
     beta_max: float = 100.0
-    delta_beta_slow: float = 0.35
+    delta_beta_slow: float = 0.5
     delta_beta_fast: float = 2.5
     beta_rollback_factor: float = 0.85
     force_switch_threshold: float = 0.90
@@ -46,6 +47,7 @@ class DensityLSMSchedulerConfig:
             max_iterations=cfg.max_iterations,
             density_reinit_interval=getattr(cfg, "density_reinit_interval", 5),
             level_set_reinit_interval=getattr(cfg, "level_set_reinit_interval", 3),
+            compare_interval=getattr(cfg, "compare_interval", 15),
             density_iteration_prop=getattr(cfg, "density_iteration_prop", 0.30),
             heuristic_prop=getattr(cfg, "heuristic_prop", 0.40),
             plateau_window=getattr(cfg, "plateau_window", 10),
@@ -55,7 +57,7 @@ class DensityLSMSchedulerConfig:
             min_plateau_interval=getattr(cfg, "min_plateau_interval", 5),
             beta_init=getattr(cfg, "beta_init", 8.0),
             beta_max=getattr(cfg, "beta_max", 80.0),
-            delta_beta_slow=getattr(cfg, "delta_beta_slow", 0.35),
+            delta_beta_slow=getattr(cfg, "delta_beta_slow", 0.5),
             delta_beta_fast=getattr(cfg, "delta_beta_fast", 2.0),
             beta_rollback_factor=getattr(cfg, "beta_rollback_factor", 0.85),
             force_switch_threshold=getattr(cfg, "force_switch_threshold", 0.90),
@@ -70,6 +72,7 @@ class SchedulerDecision:
     mean_relative_change: Optional[float]
     objective_cv: Optional[float]
     should_reinitialize: bool
+    should_compare: bool
 
 
 class DensityLSMScheduler:
@@ -82,6 +85,8 @@ class DensityLSMScheduler:
         self._beta_pause_until = -1
         self._density_step_count = 0
         self._level_set_step_count = 0
+        self._density_compare_count = 0
+        self._level_set_compare_count = 0
         self._prev_step_type: UpdateStepType | None = None
         self._last_density_plateau_iter = -config.min_plateau_interval
         self._last_level_set_plateau_iter = -config.min_plateau_interval
@@ -162,6 +167,7 @@ class DensityLSMScheduler:
         mean_rc = None
         obj_cv = None
         should_reinit = False
+        should_compare = False
 
         if detection is not None:
             # only output plateau signal if we're past the minimum interval for this step type
@@ -179,15 +185,33 @@ class DensityLSMScheduler:
         if step_type == UpdateStepType.DENSITY:
             self._density_step_count += 1
             self._level_set_step_count = 0
+            self._level_set_compare_count = 0
+            if stage == SchedulerStage.HEURISTIC:
+                self._density_compare_count += 1
             if 0 < self.config.density_reinit_interval <= self._density_step_count:
                 should_reinit = True
                 self._density_step_count = 0
+            if (
+                stage == SchedulerStage.HEURISTIC
+                and 0 < self.config.compare_interval <= self._density_compare_count
+            ):
+                should_compare = True
+                self._density_compare_count = 0
         else:
             self._level_set_step_count += 1
             self._density_step_count = 0
+            self._density_compare_count = 0
+            if stage == SchedulerStage.HEURISTIC:
+                self._level_set_compare_count += 1
             if 0 < self.config.level_set_reinit_interval <= self._level_set_step_count:
                 should_reinit = True
                 self._level_set_step_count = 0
+            if (
+                stage == SchedulerStage.HEURISTIC
+                and 0 < self.config.compare_interval <= self._level_set_compare_count
+            ):
+                should_compare = True
+                self._level_set_compare_count = 0
 
         self._update_beta(stage)
         self.iteration += 1
@@ -198,6 +222,7 @@ class DensityLSMScheduler:
             mean_relative_change=mean_rc,
             objective_cv=obj_cv,
             should_reinitialize=should_reinit,
+            should_compare=should_compare,
         )
 
     def _update_beta(self, stage: SchedulerStage) -> None:

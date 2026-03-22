@@ -1,52 +1,52 @@
 <mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/27.0.5 Chrome/134.0.6998.205 Electron/35.3.0 Safari/537.36" version="27.0.5">
   <diagram name="Page-1" id="aHLVs9Dh-yqike4iFYG-">
-    <mxGraphModel dx="827" dy="561" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="1199" dy="814" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="WPa1nCxZ71tK65cqSB8d-1" target="WPa1nCxZ71tK65cqSB8d-4">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="WPa1nCxZ71tK65cqSB8d-1" target="WPa1nCxZ71tK65cqSB8d-4" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-1" value="Level Set Function" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-1" value="Level Set Function" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
           <mxGeometry x="220" y="350" width="150" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-4" value="Density Equation" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-4" value="Density Equation" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
           <mxGeometry x="570" y="350" width="160" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-6" value="Forward Mapping Equation" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-6" value="Forward Mapping Equation" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
           <mxGeometry x="382" y="350" width="170" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-7" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-7" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
             <mxPoint x="515" y="469.76" as="sourcePoint" />
             <mxPoint x="429" y="470" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-9" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-9" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
             <mxPoint x="690" y="420" as="sourcePoint" />
             <mxPoint x="660" y="450" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-13" value="" style="verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;strokeWidth=1;shape=mxgraph.mockup.markup.curlyBrace;whiteSpace=wrap;strokeColor=#000000;rotation=-180;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-13" value="" style="verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;strokeWidth=1;shape=mxgraph.mockup.markup.curlyBrace;whiteSpace=wrap;strokeColor=#000000;rotation=-180;" parent="1" vertex="1">
           <mxGeometry x="275" y="510" width="370" height="10" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-14" value="only needed for OC method" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-14" value="only needed for OC method" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
           <mxGeometry x="370" y="520" width="170" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-17" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-17" value="" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
           <mxGeometry x="520" y="430" width="130" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-16" value="Reverse Equation&amp;nbsp;&lt;div&gt;(alpha=1)&amp;nbsp;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-16" value="Reverse Equation&amp;nbsp;&lt;div&gt;(alpha=1)&amp;nbsp;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
           <mxGeometry x="525" y="445" width="120" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-18" value="mapped&lt;div&gt;level-set field&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-18" value="mapped&lt;div&gt;level-set field&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
           <mxGeometry x="429" y="419" width="88" height="41" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-19" value="Reinitialization&lt;div&gt;+ Regularization&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-19" value="Reinitialization&lt;div&gt;+ Regularization&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
           <mxGeometry x="303" y="434" width="122" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="WPa1nCxZ71tK65cqSB8d-20" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="WPa1nCxZ71tK65cqSB8d-20" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
             <mxPoint x="292" y="450" as="sourcePoint" />
             <mxPoint x="260" y="416" as="targetPoint" />
