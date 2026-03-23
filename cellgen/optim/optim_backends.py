@@ -57,6 +57,7 @@ class OptimBackend(Protocol):
         (e.g., filtered fields) and must return the updated design field.
 
         ************** Design standard **********************
+
         To reduce the unpack and re-pack process, the design field
             should be the same dtype as the objective, depends on `solver_type` e.g.,
 

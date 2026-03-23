@@ -20,7 +20,9 @@ class MyBeamProblem(DensityLSMOptimProblem):
         config = DensityLevelSetOptimProblemConfig(
             vol_frac=0.4,
             penalty=3.0,
-            reinit_epoch=10,
+            density_reinit_interval=10,
+            level_set_reinit_interval=2,
+            heuristic_prop=0.4,
             backend_type="oc",
             rho_min=1e-3,
             rho_max=1.0 - 1e-3,
@@ -29,7 +31,8 @@ class MyBeamProblem(DensityLSMOptimProblem):
             result_dir="density_lsm_optim_results/",
             result_filename="density_lsm_optim.xdmf",
         )
-        super().__init__(mat, msh, V1=V1, phi0=phi0, config=config)
+        V0 = fem.functionspace(msh, ("DG", 0))
+        super().__init__(mat, msh, V0=V0, V1=V1, phi0=phi0, config=config)
         self.traction = fem.Constant(msh, (0.0, -1.5e6))
         self.V2 = V2
         self.bcs = bcs
@@ -52,8 +55,8 @@ class MyBeamProblem(DensityLSMOptimProblem):
 
 def main():
     problem = MyBeamProblem()
-    print("Begin Density level set optimization")
-    problem.solve(max_epoch=100)
+    print("Begin Density-Based level set optimization")
+    problem.solve()
 
 if __name__ == "__main__":
     main()

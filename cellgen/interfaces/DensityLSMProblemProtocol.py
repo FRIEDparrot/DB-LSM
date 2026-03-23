@@ -3,7 +3,7 @@ import numpy as np
 from dolfinx import fem, mesh
 
 from cellgen.optim import OptimBackend, LevelSetTypeBackend
-from cellgen.schedulers import DensityLSMScheduler
+from cellgen.schedulers import DensityLSMScheduler, UpdateStepType
 
 """
 To avoid circular imports, while keeping interfaces for each problem 
@@ -56,3 +56,19 @@ class DensityLSMProblemProtocol(Protocol):
         J: float | None = None,
     ) -> fem.Function:
         ...
+
+    def log_epoch(
+        self,
+        *,
+        iter_idx: int,
+        method: UpdateStepType,
+        plateau: bool,
+        phi_fn: fem.Function,
+        rho_fn: fem.Function,
+        objective_val: float,
+        elapsed: float,
+    ) -> None:
+        """
+        Record per-epoch metrics from the driver, including method, density stats, and timing.
+        """
+
