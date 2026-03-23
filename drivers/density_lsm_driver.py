@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable
 import warnings
 import time
 
@@ -20,8 +19,8 @@ from cellgen.schedulers.density_lsm_scheduler import (
     SchedulerStage,
     UpdateStepType,
 )
-from cellgen.sdf import reinitialize_level_set
-from cellgen.utils import solve_l2_projection
+from cellgen.sdf import normalize_levelset
+from cellgen.utils import solve_l2_projection, min_mesh_size
 
 """
 Problems controls Drivers
@@ -53,6 +52,7 @@ class DensityLSMDriver:
 
         # ================= We store both rho and phi and update simultaneously ===========================
         self.phi: fem.Function = phi_init
+        self.h_min: float = min_mesh_size(self.problem.msh)
         # the actual update type used in the backend may differ in switching
         self.active_update_type = UpdateStepType.DENSITY  # using density | lsm based update
         self.last_update_type = UpdateStepType.DENSITY  # previous actual update type
@@ -134,7 +134,6 @@ class DensityLSMDriver:
                     self.compare_current_step = True
 
             # get the latest J and
-            iter_idx = self.scheduler.iteration
             self.phi, J = self.update()
             self._last_J = J
             rho_log, _, _ = self.problem.forward_cast(self.phi)
@@ -142,9 +141,7 @@ class DensityLSMDriver:
             self._last_epoch_time = time.time()
             decision = self.scheduler.step(self.active_update_type, J)
             self.problem.log_epoch(
-                iter_idx=iter_idx,
                 method=self.last_update_type,
-                plateau=decision.plateau,
                 phi_fn=self.phi,
                 rho_fn=rho_log,
                 objective_val=J,
@@ -162,7 +159,7 @@ class DensityLSMDriver:
         """
         type_switch = self.compare_current_step or (self.last_update_type is not self.active_update_type)
         if self.reinitialize_current_step or type_switch:
-            self.phi = reinitialize_level_set(self.phi)
+            self.phi = normalize_levelset(self.phi, h_min=self.h_min)
 
         rho, drho_dphi, meta = self.problem.forward_cast(self.phi)
 
@@ -175,9 +172,9 @@ class DensityLSMDriver:
 
         # do compare logics
         if self.compare_current_step and self._last_J is not None:
-            rho_trial = self._update_cmp(rho_filtered, drho_dphi.x.array, J, dJ_drho, shape_sens)
-            if rho_trial is not None:
-                return rho_trial, J
+            phi_trial = self._update_cmp(rho_filtered, drho_dphi.x.array, J, dJ_drho, shape_sens)
+            if phi_trial is not None:
+                return phi_trial, J
 
         self.last_update_type = self.active_update_type
         if self.active_update_type == UpdateStepType.DENSITY:
@@ -226,6 +223,8 @@ class DensityLSMDriver:
         if deltaJ_i < 0:
             # Cache results for next FEM computation
             self._have_cached_fem = True
+            # save J_i in cache (!!!NEVER return J_i since the J is always current step result,
+            #     but J_i took a step further, so we cache it)
             self._cached_fem_result = (rho_filtered, J_i, dJ_drho_i, shape_sens_i)
 
             # Update the history
@@ -276,8 +275,11 @@ class DensityLSMDriver:
             raise ValueError(f"Unsupported density backend type: {backend_type}")
 
     def _update_levelset(self, J: float, shape_sens: np.ndarray) -> fem.Function:
+        beta_fn = fem.Function(self.problem.V0)
+        beta_fn.x.array[:] = shape_sens
+        beta_cg1 = solve_l2_projection(beta_fn, V1=self.problem.V1)
         phi_new = self.problem.update_level_set(
-            phi=self.phi, J=J, beta=shape_sens,
+            phi=self.phi, J=J, beta=beta_cg1,
         )
         return phi_new
 

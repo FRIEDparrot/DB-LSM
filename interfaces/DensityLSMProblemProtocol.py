@@ -52,7 +52,7 @@ class DensityLSMProblemProtocol(Protocol):
     def update_level_set(
         self,
         phi: fem.Function,
-        beta: np.ndarray,
+        beta: fem.Function,
         J: float | None = None,
     ) -> fem.Function:
         ...
@@ -60,9 +60,7 @@ class DensityLSMProblemProtocol(Protocol):
     def log_epoch(
         self,
         *,
-        iter_idx: int,
-        method: UpdateStepType,
-        plateau: bool,
+        method: UpdateStepType,   # actual step type taken in this epoch
         phi_fn: fem.Function,
         rho_fn: fem.Function,
         objective_val: float,
@@ -70,5 +68,6 @@ class DensityLSMProblemProtocol(Protocol):
     ) -> None:
         """
         Record per-epoch metrics from the driver, including method, density stats, and timing.
+        Iteration and plateau state can be read from the scheduler.
         """
 

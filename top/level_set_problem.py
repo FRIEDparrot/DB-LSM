@@ -442,7 +442,7 @@ class LevelSetOptimProblem(ABC):
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
             if self.sensitivity_filter is not None:
-                beta = self.sensitivity_filter.apply_to_function(beta)
+                self.sensitivity_filter.apply_to_function(beta)
 
             # 3-4. Update level set function via backend (uses filtered beta and CFL dt)
             phi_new = self._lsm_backend.update(

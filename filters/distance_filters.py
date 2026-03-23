@@ -216,7 +216,7 @@ class DistanceBasedFilter:
         self,
         x: fem.Function,
         design_mask: np.ndarray = None,
-    ) -> fem.Function:
+    ) -> None:
         """
         Apply the filter directly to a ``fem.Function``.
 
@@ -230,21 +230,20 @@ class DistanceBasedFilter:
         design_mask : np.ndarray or None
             Boolean array; non-design DOFs are zeroed out after filtering.
 
-        Returns
-        -------
-        fem.Function
-            Filtered sensitivity.
+        Notes
+        -----
+        The input function is modified in-place and no value is returned.
         """
         if self._filter_type == "element":
-            return self._apply_element(x, design_mask)
+            self._apply_element(x, design_mask)
         else:
-            return self._apply_node(x, design_mask)
+            self._apply_node(x, design_mask)
 
     def _apply_element(
         self,
         beta: fem.Function,
         design_mask: np.ndarray = None,
-    ) -> fem.Function:
+    ) -> None:
         """Element-based filter path (DG0)."""
         V = beta.function_space
         if self._is_dg0 is None:
@@ -255,25 +254,23 @@ class DistanceBasedFilter:
                     "This will significantly slow down the filter computation."
                 )
 
-        beta_filtered = fem.Function(self.DG0)
-
         if self._is_dg0:
-            beta_filtered.x.array[:] = self.apply(beta.x.array)
+            filtered = self.apply(beta.x.array)
+            if design_mask is not None:
+                filtered[~design_mask] = 0.0
+            beta.x.array[:] = filtered
         else:
             raise ValueError(
                 "Element-based filter currently only supports direct application on DG0 spaces. "
                 "If you want to interpolate in CG1 space, use `filter_type` = 'node' instead."
             )
-
-        if design_mask is not None:
-            beta_filtered.x.array[~design_mask] = 0.0
-        return beta_filtered
+        beta.x.scatter_forward()
 
     def _apply_node(
         self,
         beta: fem.Function,
         design_mask: np.ndarray = None,
-    ) -> fem.Function:
+    ) -> None:
         """
         Node-based filter path (CG1).
 
@@ -284,22 +281,18 @@ class DistanceBasedFilter:
         V = beta.function_space
         is_cg1 = is_cg1_space(V)
 
-        beta_filtered = fem.Function(self.CG1)
-
         if is_cg1:
             # Direct application — no projection needed
-            beta_filtered.x.array[:] = self.apply(beta.x.array)
+            filtered = self.apply(beta.x.array)
+            if design_mask is not None:
+                filtered[~design_mask] = 0.0
+            beta.x.array[:] = filtered
         else:
             raise ValueError(
                 "Node-based filter currently only supports direct application on CG1 spaces. "
                 "If you want to interpolate in DG0 space, use `filter_type` = 'element' instead."
             )
-
-        beta_filtered.x.scatter_forward()
-
-        if design_mask is not None:
-            beta_filtered.x.array[~design_mask] = 0.0
-        return beta_filtered
+        beta.x.scatter_forward()
 
 # ----------------------------------------------------------------------
 # Binomial filter (structured meshes only)

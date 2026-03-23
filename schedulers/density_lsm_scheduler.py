@@ -101,6 +101,9 @@ class DensityLSMScheduler:
         )
         self._plateau_detector = PlateauDetector(plateau_cfg)
         self._last_plateau_action_iter = -config.min_plateau_interval
+        self._last_plateau: bool = False
+        self._last_mean_rc: Optional[float] = None
+        self._last_obj_cv: Optional[float] = None
 
     def get_beta(self) -> float:
         """
@@ -196,34 +199,38 @@ class DensityLSMScheduler:
             self._level_set_compare_count = 0
             if stage == SchedulerStage.HEURISTIC:
                 self._density_compare_count += 1
+                if 0 < self.config.compare_interval <= self._density_compare_count:
+                    should_compare = True
+                    self._density_compare_count = 0
+            else:
+                self._density_compare_count = 0
+
             if 0 < self.config.density_reinit_interval <= self._density_step_count:
                 should_reinit = True
                 self._density_step_count = 0
-            if (
-                stage == SchedulerStage.HEURISTIC
-                and 0 < self.config.compare_interval <= self._density_compare_count
-            ):
-                should_compare = True
-                self._density_compare_count = 0
         else:
             self._level_set_step_count += 1
             self._density_step_count = 0
             self._density_compare_count = 0
             if stage == SchedulerStage.HEURISTIC:
                 self._level_set_compare_count += 1
+                if 0 < self.config.compare_interval <= self._level_set_compare_count:
+                    should_compare = True
+                    self._level_set_compare_count = 0
+            else:
+                self._level_set_compare_count = 0
+
             if 0 < self.config.level_set_reinit_interval <= self._level_set_step_count:
                 should_reinit = True
                 self._level_set_step_count = 0
-            if (
-                stage == SchedulerStage.HEURISTIC
-                and 0 < self.config.compare_interval <= self._level_set_compare_count
-            ):
-                should_compare = True
-                self._level_set_compare_count = 0
 
         self._update_beta(stage)
         self.iteration += 1
         self._prev_stage = stage
+
+        self._last_plateau = plateau_flag
+        self._last_mean_rc = mean_rc
+        self._last_obj_cv = obj_cv
 
         return SchedulerDecision(
             stage=stage,
@@ -233,6 +240,18 @@ class DensityLSMScheduler:
             should_reinitialize=should_reinit,
             should_compare=should_compare,
         )
+
+    @property
+    def last_plateau(self) -> bool:
+        return self._last_plateau
+
+    @property
+    def last_mean_relative_change(self) -> Optional[float]:
+        return self._last_mean_rc
+
+    @property
+    def last_objective_cv(self) -> Optional[float]:
+        return self._last_obj_cv
 
     def _update_beta(self, stage: SchedulerStage) -> None:
         """Apply stage-based beta scheduling unless paused."""
