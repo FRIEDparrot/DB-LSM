@@ -97,10 +97,6 @@ class LevelSetConfig:
         default=0.1,
         metadata={"doc": "Helmholtz filter parameter alpha (only used if use_helmholtz_filter=True)."}
     )
-    helmholtz_apply_times: int = field(
-        default=1,
-        metadata={"doc": "Number of times to apply Helmholtz filter per iteration."}
-    )
     apply_allenChain_filter: bool = field(
         # apply the allen-Chain filter from https://www.sciencedirect.com/science/article/pii/S0021999125001147
         default=True,
@@ -457,8 +453,7 @@ class LevelSetOptimProblem(ABC):
             V_n = self._lsm_backend.last_velocity
             # apply helmholtz filter smoothing
             if self.helmholtz_filter is not None:
-                for _ in range(cfg.helmholtz_apply_times):
-                    phi_new = self.helmholtz_filter.apply(phi_new)
+                phi_new = self.helmholtz_filter.apply(phi_new)
 
             if self.allen_chain_filter is not None:
                 phi_new = self.allen_chain_filter.apply(phi_new)

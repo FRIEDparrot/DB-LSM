@@ -87,6 +87,7 @@ class DensityLSMScheduler:
         self._level_set_step_count = 0
         self._density_compare_count = 0
         self._level_set_compare_count = 0
+        self._prev_stage: SchedulerStage | None = None
         self._prev_step_type: UpdateStepType | None = None
         self._last_density_plateau_iter = -config.min_plateau_interval
         self._last_level_set_plateau_iter = -config.min_plateau_interval
@@ -151,6 +152,13 @@ class DensityLSMScheduler:
         density-based updates triggers an immediate switch to level-set updates.
         """
         stage = self.stage
+        stage_changed = stage != self._prev_stage
+
+        if stage_changed:
+            self._density_compare_count = 0
+            self._level_set_compare_count = 0
+            self._density_step_count = 0
+            self._level_set_step_count = 0
 
         # detect method switch and reset per-mode plateau timers
         if self._prev_step_type is None or self._prev_step_type != step_type:
@@ -215,6 +223,7 @@ class DensityLSMScheduler:
 
         self._update_beta(stage)
         self.iteration += 1
+        self._prev_stage = stage
 
         return SchedulerDecision(
             stage=stage,
