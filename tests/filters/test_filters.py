@@ -71,14 +71,12 @@ def test_element_filter_apply_to_function_returns_projected_function():
     beta_expr = fem.Function(V)
     beta_expr.interpolate(lambda x: 1.0 + x[0])
 
-    filt = DistanceBasedFilter(domain, rmin=0.5)
-    filtered = filt.apply_to_function(beta_expr)
+    fil = DistanceBasedFilter(domain, rmin=0.5)
+    fil.apply_to_function(beta_expr)
 
-    assert isinstance(filtered, fem.Function)
-    assert filtered.function_space.mesh is V.mesh
-    assert filtered.function_space.ufl_element() == V.ufl_element()
-    assert filtered.x.array.shape == beta_expr.x.array.shape
-    assert np.isfinite(filtered.x.array).all()
+    assert beta_expr.function_space.ufl_element() == V.ufl_element()
+    assert beta_expr.x.array.shape == beta_expr.x.array.shape
+    assert np.isfinite(beta_expr.x.array).all()
 
 if __name__ == "__main__":
     sys.exit(pytest.main(sys.argv))

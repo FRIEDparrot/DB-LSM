@@ -8,10 +8,10 @@ If the current environment is wsl, when run the test, always include the
 
 ## Codebase orientation
 - `cellgen/` hosts the FEniCSx-based topology optimization code; key pieces are `top/` (density/level-set routines), `optim/` (OC backend), `filters/` (Helmholtz, distance, projection), `sdf/` (level-set utilities), and `materials/` (MaterialProperty definitions).
-- `cellgen/top/density_levelset.py` defines the hybrid density–level-set workflow. `DensityLevelSetOptimProblem.solve` currently references an undefined `max_epoch`; callers must set/patch an iteration count before looping.
+- `cellgen/top/density_levelset_problem.py` implements the hybrid problem; `log_epoch` lives on the problem (protocol-enforced) and records stage, method, plateau flag, mnd/gsr, objective `J`, elapsed time, and iteration into `OptimizationHistory` while printing a concise line and optionally writing XDMF snapshots.
 - `cellgen/top/lsm_density.py` implements level-set↔density conversions. Always normalize `phi` to roughly [-1, 1] via `normalize_levelset` before calling `level_set_to_density` or `density_to_level_set`; these expect DG0 density spaces and return a metadata dict (alpha, beta, method, volume_fraction).
 - `cellgen/optim/optim_backend_oc.py` wires OC updates. The problem now handles phi↔rho casting and objective assembly; pass `rho_filtered` and `ObjectiveResult` into `OCBackend.update` (element volumes still required for OC updates).
-- `cellgen/schedulers/density_lsm_scheduler.py` orchestrates three stages (density → heuristic → level_set) with plateau detection gating gradient comparisons and switches. `cellgen/schedulers/density_lsm_driver.py` now hosts the staged driver (β scheduling, OIA/TAI-based toggling, deferred Stage-3 commit) that calls into the scheduler and backends.
+- `cellgen/schedulers/density_lsm_scheduler.py` manages three stages (density → heuristic → level_set). Compare requests use their own interval counter, reset on stage/step-type changes, and currently fire only in the heuristic stage; plateau detection still drives switching, and reinit counters mirror compare resets. `DensityLSMDriver` consumes `should_compare`/`should_reinitialize`, logs stage/method/plateau via the problem, and caches accepted trial FEM results without overwriting objectives mid-compare.
 - `cellgen/metrics/` centralizes density/transition metrics (`mnd`, `gsr`, `topology_activity_index`, `oia`); callers import from `cellgen.metrics` instead of `cellgen.top.simp`.
 
 ## Problem setup and utilities
@@ -23,6 +23,7 @@ If the current environment is wsl, when run the test, always include the
 
 ## Tests / visualization
 - Tests under `tests/top/` rely on FEniCSx and PyVista; several open interactive windows and MPI-aware meshes. Do not run them unless explicitly requested, and ensure the project root is on `PYTHONPATH` (especially under WSL/conda).
+- Scheduler-only coverage lives in `tests/schedulers/`; these are pure-Python and generate beta/stage plots with Matplotlib using the Agg backend.
 
 ## Annotations  
 - use reStructuredText (RST) for comment and documentation.

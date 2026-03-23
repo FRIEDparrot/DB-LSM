@@ -37,7 +37,11 @@ from cellgen.filters import (
 
 from cellgen.utils import min_mesh_size, element_volumes
 from cellgen.metrics import gsr, mnd, topology_activity_index
-from cellgen.schedulers.density_lsm_scheduler import DensityLSMScheduler, DensityLSMSchedulerConfig, UpdateStepType
+from cellgen.schedulers.density_lsm_scheduler import (
+    DensityLSMScheduler,
+    DensityLSMSchedulerConfig,
+    UpdateStepType,
+)
 
 r"""
 Topology optimization using Level-set method with density-based updating 
@@ -123,7 +127,6 @@ class DensityLSMOptimProblem(
     DensityDisplacementInterface,
     DensityLSMProblemProtocol
 ):
-
     def __init__(self,
                  mat: MaterialProperty,
                  msh: mesh.Mesh,
@@ -357,7 +360,7 @@ class DensityLSMOptimProblem(
     def update_level_set(
             self,
             phi: fem.Function,
-            beta: np.ndarray,
+            beta: fem.Function,
             J: float | None = None,
     ) -> fem.Function:
         """
@@ -371,18 +374,13 @@ class DensityLSMOptimProblem(
         :param beta: the sensitivity function
         :return:
         """
-        sens_arr = np.array(beta, copy=True)
         if self.sensitivity_filter is not None:
-            sens_arr = self.sensitivity_filter.apply(sens_arr)
-
-        beta_fn = fem.Function(self.V0)
-        beta_fn.x.array[:] = sens_arr
-        beta_fn.x.scatter_forward()
-
+            self.sensitivity_filter.apply_to_function(beta)
         phi_new = self.levelset_backend.update(
             design_field=phi,
             objective=ObjectiveResult(
-                gradient=beta_fn
+                objective=J,
+                gradient=beta
             )
         )
         if self.helmholtz_filter is not None:
@@ -430,9 +428,7 @@ class DensityLSMOptimProblem(
     def log_epoch(
             self,
             *,
-            iter_idx: int,
             method: UpdateStepType,
-            plateau: bool,
             phi_fn: fem.Function,
             rho_fn: fem.Function,
             objective_val: float,
@@ -442,6 +438,9 @@ class DensityLSMOptimProblem(
         Log per-epoch metrics from the driver.
         """
         cfg = self.config
+
+        iter_idx = self.scheduler.iteration - 1
+        plateau = self.scheduler.last_plateau
 
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
@@ -475,7 +474,10 @@ class DensityLSMOptimProblem(
         )
 
         if self._xdmf is not None:
+            rho_fn.name = "rho"
             self._xdmf.write_function(rho_fn, iter_idx)
+            phi_fn.name = "phi"
+            self._xdmf.write_function(phi_fn, iter_idx)
 
         if self._on_epoch is not None:
             self._on_epoch(iter_idx, phi_fn, rho_fn, objective_val)
