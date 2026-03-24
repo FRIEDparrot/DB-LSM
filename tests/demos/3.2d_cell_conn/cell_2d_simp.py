@@ -1,13 +1,12 @@
 import numpy as np 
-from dolfinx import fem, mesh, io, plot, nls, la
+from dolfinx import fem, mesh
 from mpi4py import MPI
 import os 
 import ufl
 
 from cellgen.mechanics import strain,  stress_e
 from cellgen.materials import StructuralSteel
-from cellgen.plot import implicit_plotter
-from cellgen.top.simp_problem import SIMPOptimProblem
+from cellgen.problems.simp_problem import SIMPOptimProblem
 from dolfinx.io import gmshio 
 
 os.chdir(os.path.dirname(__file__))

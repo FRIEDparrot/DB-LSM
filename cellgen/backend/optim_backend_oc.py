@@ -5,15 +5,13 @@ from typing import Literal, Any
 from dataclasses import dataclass
 
 from cellgen.optim.oc import optimization_criteria
-from cellgen.optim.optim_backends import DensityTypeBackend, ObjectiveResult
+from cellgen.backend.optim_backends import DensityTypeBackend, ObjectiveResult
 
 
 @dataclass
 class OCBackendConfig:
     vol_frac: float
     penalty: float = 3.0
-    rho_min: float = 1e-3
-    rho_max: float = 1.0 - 1e-3
     oc_method: Literal["asymptotic", "bisection"] = "asymptotic"
 
     @classmethod
@@ -24,8 +22,6 @@ class OCBackendConfig:
         return cls(
             vol_frac=cfg.vol_frac,
             penalty=cfg.penalty,
-            rho_min=cfg.rho_min,
-            rho_max=cfg.rho_max,
             oc_method=getattr(cfg, "oc_method", "asymptotic"),
         )
 
@@ -48,6 +44,8 @@ class OCBackend(DensityTypeBackend):
             self,
             design_field: np.ndarray,
             objective: ObjectiveResult,
+            rho_min: float = 1e-3,
+            rho_max: float = 1.0 - 1e-3,
             **_: Any,
     ) -> np.ndarray:
         """
@@ -55,6 +53,8 @@ class OCBackend(DensityTypeBackend):
 
         :param design_field:
         :param objective:
+        :param rho_min:
+        :param rho_max:
         :return:
         """
         rho_new_arr, _ = optimization_criteria(
@@ -62,8 +62,8 @@ class OCBackend(DensityTypeBackend):
             dc_drho=objective.gradient,
             elem_vols=self.elem_vols,
             vol_frac=self.cfg.vol_frac,
-            rho_min=self.cfg.rho_min,
-            rho_max=self.cfg.rho_max,
+            rho_min=rho_min,
+            rho_max=rho_max,
             method=self.cfg.oc_method,
         )
         return rho_new_arr

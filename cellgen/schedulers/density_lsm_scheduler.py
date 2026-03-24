@@ -22,19 +22,20 @@ class UpdateStepType(Enum):
 class DensityLSMSchedulerConfig:
     """Configuration for DensityLSMScheduler."""
     max_iterations: int = 100
-    density_reinit_interval: int = 10
+    density_reinit_interval: int = 5
     level_set_reinit_interval: int = 3
-    compare_interval: int = 15   # compare interval for levelset and density
-    density_iteration_prop: float = 0.30  # stage-1 proportion
-    heuristic_prop: float = 0.40  # stage-2 proportion
+    compare_interval: int = 10   # fixed compare interval for levelset and density
+    density_iteration_prop: float = 0.35  # stage-1 proportion
+    heuristic_prop: float = 0.35          # stage-2 proportion
     plateau_window: int = 10
     plateau_mean_threshold: float = 5.0e-3  # mean |ΔJ|/|J| threshold
     plateau_cv_threshold: float = 0.10  # coefficient of variation threshold on J
     plateau_eps: float = 1.0e-12  # used for ensure the minimal target value
     min_plateau_interval: int = 5  # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
-    beta_init: float = 8.0
-    beta_max: float = 100.0
+    beta_init: float = 10.0
+    beta_second: float = 100.0   # an evaluated value for beta after stage 2
+    beta_max: float = 500.0
     delta_beta_slow: float = 0.5
     delta_beta_fast: float = 2.5
     beta_rollback_factor: float = 0.85
@@ -47,7 +48,7 @@ class DensityLSMSchedulerConfig:
             max_iterations=cfg.max_iterations,
             density_reinit_interval=getattr(cfg, "density_reinit_interval", 5),
             level_set_reinit_interval=getattr(cfg, "level_set_reinit_interval", 3),
-            compare_interval=getattr(cfg, "compare_interval", 15),
+            compare_interval=getattr(cfg, "compare_interval", 10),
             density_iteration_prop=getattr(cfg, "density_iteration_prop", 0.30),
             heuristic_prop=getattr(cfg, "heuristic_prop", 0.40),
             plateau_window=getattr(cfg, "plateau_window", 10),
@@ -55,8 +56,9 @@ class DensityLSMSchedulerConfig:
             plateau_cv_threshold=getattr(cfg, "plateau_cv_threshold", 0.10),
             plateau_eps=getattr(cfg, "plateau_eps", 1.0e-12),
             min_plateau_interval=getattr(cfg, "min_plateau_interval", 5),
-            beta_init=getattr(cfg, "beta_init", 8.0),
-            beta_max=getattr(cfg, "beta_max", 80.0),
+            beta_init=getattr(cfg, "beta_init", 10.0),
+            beta_second=getattr(cfg, "beta_second", 100.0),
+            beta_max=getattr(cfg, "beta_max", 500.0),
             delta_beta_slow=getattr(cfg, "delta_beta_slow", 0.5),
             delta_beta_fast=getattr(cfg, "delta_beta_fast", 2.0),
             beta_rollback_factor=getattr(cfg, "beta_rollback_factor", 0.85),

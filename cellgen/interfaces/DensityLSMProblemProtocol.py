@@ -2,7 +2,7 @@ from typing import Protocol
 import numpy as np
 from dolfinx import fem, mesh
 
-from cellgen.optim import OptimBackend, LevelSetTypeBackend
+from cellgen.backend import OptimBackend, LevelSetTypeBackend
 from cellgen.schedulers import DensityLSMScheduler, UpdateStepType
 
 """
@@ -62,7 +62,6 @@ class DensityLSMProblemProtocol(Protocol):
         *,
         method: UpdateStepType,   # actual step type taken in this epoch
         phi_fn: fem.Function,
-        rho_fn: fem.Function,
         objective_val: float,
         elapsed: float,
     ) -> None:

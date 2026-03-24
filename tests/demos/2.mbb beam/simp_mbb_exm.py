@@ -7,7 +7,7 @@ from cellgen.mechanics import strain, stress_e
 
 import os
 
-from cellgen.top.simp_problem import SIMPOptimProblemConfig
+from cellgen.problems.simp_problem import SIMPOptimProblemConfig
 from cellgen.utils.fast_linear_solver import solve_linear_problem
 
 os.chdir(os.path.dirname(__file__))

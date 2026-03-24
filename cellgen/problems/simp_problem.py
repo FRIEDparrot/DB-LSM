@@ -15,7 +15,7 @@ from cellgen.filters import DistanceBasedFilter, ProjectionFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e, effective_lame_params
 from cellgen.metrics import mnd
-from cellgen.optim import OCBackendConfig, OCBackend, DensityTypeBackend, ObjectiveResult
+from cellgen.backend import OCBackendConfig, OCBackend, DensityTypeBackend, ObjectiveResult
 from cellgen.utils import element_volumes, min_mesh_size
 
 @dataclass

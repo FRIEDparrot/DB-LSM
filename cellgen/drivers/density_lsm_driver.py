@@ -8,10 +8,11 @@ import time
 
 import numpy as np
 from dolfinx import fem
+from typing import NamedTuple
 
 from cellgen.interfaces import DensityLSMProblemProtocol
 from cellgen.metrics import oia
-from cellgen.optim.optim_backends import ObjectiveResult, OptimBackendType
+from cellgen.backend.optim_backends import ObjectiveResult, OptimBackendType
 from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMScheduler,
     DensityLSMSchedulerConfig,
@@ -27,12 +28,33 @@ Problems controls Drivers
 
 Drivers provide interface only 
 """
-
+class NucleationResult(NamedTuple):
+    delta_nuc: np.ndarray   # the delta_phi after nucleation, in DG0 space, adding to the delta_phi
+    n_nucleated: int        # number of cells where hole was punched
+    ref_sensitivity: float  # the interface reference value used (for logging)
+    threshold: float        # actual threshold applied
 
 @dataclass
 class DensityLSMDriverConfig:
     # tolerance for compute oia between two methods for switching
     oia_switch_tolerance: float = -0.03  # oia threshold to switch to the better method
+    hole_nucleation: bool = False  # whether to allow manually hole nucleation in OC density mode
+    # r in the criterion: nucleate when dJ/drho_i < r * min_j(B_j * dJ/drho_j)
+    nucleation_factor: float = 1.2
+    # interface band: cells where B*drho_dphi > band_fraction * peak(B*drho_dphi)
+    nucleation_band_fraction: float = 0.10
+    # saturation guard: only consider cells where drho_dphi < sat_fraction * peak(drho_dphi)
+    # as candidates for nucleation (i.e. cells that are genuinely deep solid)
+    nucleation_sat_fraction: float = 0.05
+    # solid phi threshold: only nucleate in cells that are currently solid
+    nucleation_phi_threshold: float = 0.15
+    # how far below zero to push phi at nucleation sites (DG0, before L2 projection)
+    nucleation_depth: float = 0.15
+    # only attempt nucleation at reinitialization steps to avoid reacting to transient spikes
+    nucleation_on_reinit_only: bool = True
+    # minimum fraction of total cells that must be flagged before nucleation fires
+    # (guards against single-cell noise triggers)
+    nucleation_min_cell_fraction: float = 5e-4
 
 
 class DensityLSMDriver:
@@ -133,17 +155,15 @@ class DensityLSMDriver:
                     # reset to density updates on stage 1 entry to ensure valid objective/gradient
                     self.compare_current_step = True
 
-            # get the latest J and
+            # get the J of current epoch, and
             self.phi, J = self.update()
             self._last_J = J
-            rho_log, _, _ = self.problem.forward_cast(self.phi)
             elapsed = time.time() - self._last_epoch_time
             self._last_epoch_time = time.time()
             decision = self.scheduler.step(self.active_update_type, J)
             self.problem.log_epoch(
                 method=self.last_update_type,
                 phi_fn=self.phi,
-                rho_fn=rho_log,
                 objective_val=J,
                 elapsed=elapsed,
             )
@@ -242,6 +262,15 @@ class DensityLSMDriver:
                         rho_filtered: np.ndarray,
                         drho_dphi: np.ndarray, J: float, dJ_drho: np.ndarray) \
             -> fem.Function:
+        r"""
+        Update phi by density-based update, including OC or gradient-based optim backend
+
+        :param rho_filtered:
+        :param drho_dphi:
+        :param J:
+        :param dJ_drho:
+        :return:
+        """
         # compute density target and sensitivity
         backend_type: OptimBackendType = self.problem.density_backend.backend_type
         if backend_type == "density":
@@ -251,14 +280,43 @@ class DensityLSMDriver:
                 objective=objective,
             )
             delta_rho = rho_new - rho_filtered
-            delta_phi = delta_rho / np.maximum(drho_dphi, 1e-8)
+
+            # the dg0 interpolation of function phi
+            phi_dg0 = fem.Function(self.problem.V0)
+            phi_dg0.interpolate(self.phi)
+            phi_cells = phi_dg0.x.array  # DG0 values at cell centers
+            # boundary coefficient for diminish the sensitivity on the boundary
+            beta = self.scheduler.get_beta()
+            exp_arg = np.exp(np.clip(-beta * phi_cells, -50.0, 50.0))
+            boundary_coef = 4 * exp_arg/(1 + exp_arg)**2
+            # basic delta_phi computed from delta_rho0
+            delta_phi = delta_rho / np.maximum(drho_dphi, 1e-5) * boundary_coef
+
+            if self.config.hole_nucleation:
+                do_nucleate = (
+                        not self.config.nucleation_on_reinit_only
+                        or self.reinitialize_current_step
+                )
+                if do_nucleate:
+                    nuc_result = self._generate_hole_nucleation(
+                        boundary_coef=boundary_coef,
+                        dJ_drho=dJ_drho,
+                        drho_dphi=drho_dphi,
+                        phi_cells=phi_cells,
+                    )
+                    if nuc_result.n_nucleated > 0:
+                        delta_phi = delta_phi + nuc_result.delta_nuc
+                        print(
+                            f"  [nucleation] {nuc_result.n_nucleated} holes created | "
+                            f"ref={nuc_result.ref_sensitivity:.4e}, "
+                            f"thresh={nuc_result.threshold:.4e}"
+                        )
             # project Delta phi to the function space and update phi
             delta_phi_fn = solve_l2_projection(phi=self._to_function(delta_phi), V1=self.problem.V1)
-            phi_new = fem.Function(self.problem.V1)
-            phi_new.x.array[:] = np.clip(self.phi.x.array + delta_phi_fn.x.array, -1, 1)
-            phi_new.x.scatter_forward()
-            return phi_new
 
+            # multiply the boundary coefficient
+            phi_new = fem.Function(self.problem.V1)
+            phi_new.x.array[:] = self.phi.x.array + delta_phi_fn.x.array
         elif backend_type == "level_set":
             # gradient type levelset backend, use beta as gradient
             dJ_dphi = solve_l2_projection(self._to_function(dJ_drho * drho_dphi), V1=self.problem.V1)
@@ -267,12 +325,98 @@ class DensityLSMDriver:
                 design_field=self.phi,
                 objective=objective,
             )
-            # ensure the phi_new in range
-            phi_new.x.array[:] = np.clip(phi_new.x.array, -1, 1)
-            phi_new.x.scatter_forward()
-            return phi_new
         else:
             raise ValueError(f"Unsupported density backend type: {backend_type}")
+        # ensure the phi_new in range
+        phi_new.x.array[:] = np.clip(phi_new.x.array, -1 + 1e-5, 1 - 1e-5)
+        phi_new.x.scatter_forward()
+        return phi_new
+
+    def _generate_hole_nucleation(
+            self,
+            boundary_coef: np.ndarray,  # DG0, B(phi), in [0,1]
+            dJ_drho: np.ndarray,        # DG0, always <= 0
+            drho_dphi: np.ndarray,      # DG0, >= 0
+            phi_cells: np.ndarray,      # DG0, phi values at cell centers
+    ) -> NucleationResult:
+        r"""
+        Detect and apply hole nucleation sites on self.phi,
+
+        Criterion
+        ---------
+        Interface band :math:`\mathcal{I}`:
+
+        .. math::
+            \mathcal{I} = \bigl\{j \mid B_j \cdot \tfrac{d\mathcal{H}}{d\phi_j}
+                          > \delta \cdot \max_k(B_k \cdot \tfrac{d\mathcal{H}}{d\phi_k})\bigr\}
+
+        Reference (most negative cast value inside the band):
+
+        .. math::
+            s_{\mathrm{ref}} = \min_{j \in \mathcal{I}} \bigl(B_j \cdot \tfrac{\partial J}{\partial\rho_j}\bigr)
+
+        Nucleation condition for candidate cell :math:`i`:
+
+        .. math::
+            \tfrac{\partial J}{\partial\rho_i} < r \cdot s_{\mathrm{ref}},
+            \quad \tfrac{d\mathcal{H}}{d\phi_i} < \tau_{\mathrm{sat}},
+            \quad \phi_i > \phi_{\mathrm{solid}}
+
+        Nucleated cells have self.phi pushed to ``-nucleation_depth`` (DG0),
+        then L2-projected back to CG1 and written into self.phi in-place.
+
+        Returns
+        -------
+        NucleationResult with diagnostic values for logging.
+        """
+        cfg = self.config
+        zero_delta = np.zeros_like(phi_cells)
+
+        # --- interface band on DG0 ---
+        # B * drho_dphi: bell-shaped, peaks at interface, zero at saturation
+        B_sens = boundary_coef * drho_dphi  # >= 0
+        peak_B_sens = np.max(B_sens)
+        if peak_B_sens < 1e-12:
+            return NucleationResult(zero_delta, 0, 0.0, 0.0)
+
+        interface_mask = B_sens > cfg.nucleation_band_fraction * peak_B_sens
+
+        if not np.any(interface_mask):
+            return NucleationResult(zero_delta, 0, 0.0, 0.0)
+
+        # --- reference: most negative B*dJ/drho inside the interface band ---
+        # dJ/drho <= 0 everywhere; B >= 0, so B*dJ/drho <= 0.
+        # min() gives the most negative value = strongest boundary signal.
+        casted_sens = boundary_coef * dJ_drho  # <= 0
+        ref = np.min(casted_sens[interface_mask])  # most negative, <= 0
+        if ref >= 0.0:
+            # degenerate: no negative sensitivity in the band, skip
+            return NucleationResult(zero_delta, 0, float(ref), 0.0)
+
+        threshold = cfg.nucleation_factor * ref  # more negative than ref
+
+        # --- saturation guard: only deep-solid cells are candidates ---
+        peak_drho_dphi = np.max(drho_dphi)
+        sat_threshold = cfg.nucleation_sat_fraction * peak_drho_dphi
+        sat_mask = drho_dphi < sat_threshold  # truly saturated
+
+        # --- full nucleation mask ---
+        # cell must be: saturated solid, phi > threshold, sensitivity exceeds criterion
+        nucleate_mask = (
+                sat_mask
+                & (phi_cells > cfg.nucleation_phi_threshold)
+                & (dJ_drho < threshold)
+        )
+
+        n_nucleated = int(np.sum(nucleate_mask))
+        if n_nucleated < max(1, int(cfg.nucleation_min_cell_fraction * len(phi_cells))):
+            return NucleationResult(zero_delta, 0, float(ref), float(threshold))
+
+        # delta that maps phi_cells[i] → -nucleation_depth on DG0
+        delta_nuc = np.zeros_like(phi_cells)
+        delta_nuc[nucleate_mask] = -(phi_cells[nucleate_mask] + cfg.nucleation_depth)
+
+        return NucleationResult(n_nucleated, float(ref), float(threshold))
 
     def _update_levelset(self, J: float, shape_sens: np.ndarray) -> fem.Function:
         beta_fn = fem.Function(self.problem.V0)
@@ -281,14 +425,10 @@ class DensityLSMDriver:
         phi_new = self.problem.update_level_set(
             phi=self.phi, J=J, beta=beta_cg1,
         )
+        # clip to -1, 1 to avoid extreme values that may cause numerical issue
+        phi_new.x.array[:] = np.clip(phi_new.x.array, -1, 1)
+        phi_new.x.scatter_forward()
         return phi_new
-
-    def _commit_s3_lsm(self) -> None:
-        """
-        the stage 3 plateau detect, commit and switch to lsm permanently
-        :return:
-        """
-        self._density_update = False
 
     def _to_function(self, value: fem.Function | np.ndarray) -> fem.Function:
         """

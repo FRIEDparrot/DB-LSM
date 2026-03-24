@@ -2,6 +2,7 @@
   <dictionary name="project">
     <words>
       <w>Cahn</w>
+      <w>bigl</w>
       <w>boomeramg</w>
       <w>cahn</w>
       <w>dcdrho</w>
@@ -16,6 +17,7 @@
       <w>linspace</w>
       <w>mathbb</w>
       <w>mathbf</w>
+      <w>mathrm</w>
       <w>maxit</w>
       <w>maxtrials</w>
       <w>nelx</w>
@@ -28,6 +30,7 @@
       <w>rmin</w>
       <w>rtol</w>
       <w>seealso</w>
+      <w>tfrac</w>
       <w>vfrac</w>
       <w>viewcode</w>
       <w>xdmf</w>

@@ -19,8 +19,8 @@ from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_strain_energy, effective_stress_u
 )
-from cellgen.optim.optim_backend_lsm import LSMBackend, LSMBackendConfig
-from cellgen.optim.optim_backends import ObjectiveResult
+from cellgen.backend.optim_backend_lsm import LSMBackend, LSMBackendConfig
+from cellgen.backend.optim_backends import ObjectiveResult
 from cellgen.sdf import reinitialize_level_set
 from cellgen.filters import (
     DistanceBasedFilter,
