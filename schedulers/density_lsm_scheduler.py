@@ -22,14 +22,14 @@ class UpdateStepType(Enum):
 class DensityLSMSchedulerConfig:
     """Configuration for DensityLSMScheduler."""
     max_iterations: int = 100
-    density_reinit_interval: int = 5
+    density_reinit_interval: int = 10
     level_set_reinit_interval: int = 3
-    compare_interval: int = 10   # fixed compare interval for levelset and density
+    compare_interval: int = 15   # fixed compare interval for levelset and density
     density_iteration_prop: float = 0.35  # stage-1 proportion
     heuristic_prop: float = 0.35          # stage-2 proportion
     plateau_window: int = 10
-    plateau_mean_threshold: float = 5.0e-3  # mean |ΔJ|/|J| threshold
-    plateau_cv_threshold: float = 0.10  # coefficient of variation threshold on J
+    plateau_mean_threshold: float = 7.5e-3  # mean |ΔJ|/|J| threshold
+    plateau_cv_threshold: float = 0.20  # coefficient of variation threshold on J
     plateau_eps: float = 1.0e-12  # used for ensure the minimal target value
     min_plateau_interval: int = 5  # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
@@ -46,9 +46,9 @@ class DensityLSMSchedulerConfig:
     def from_problem_config(cfg: Any) -> DensityLSMSchedulerConfig:
         return DensityLSMSchedulerConfig(
             max_iterations=cfg.max_iterations,
-            density_reinit_interval=getattr(cfg, "density_reinit_interval", 5),
+            density_reinit_interval=getattr(cfg, "density_reinit_interval", 10),
             level_set_reinit_interval=getattr(cfg, "level_set_reinit_interval", 3),
-            compare_interval=getattr(cfg, "compare_interval", 10),
+            compare_interval=getattr(cfg, "compare_interval", 15),
             density_iteration_prop=getattr(cfg, "density_iteration_prop", 0.30),
             heuristic_prop=getattr(cfg, "heuristic_prop", 0.40),
             plateau_window=getattr(cfg, "plateau_window", 10),

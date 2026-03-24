@@ -417,7 +417,10 @@ class DensityLSMOptimProblem(
             self._xdmf.close()
             self._xdmf = None
         history_path = Path(cfg.result_dir) / cfg.history_filename
-        self.optim_history.save_csv(str(history_path))
+        try:
+            self.optim_history.save_csv(str(history_path))
+        except Exception as e:
+            print(f"Failed to save optimization history to {history_path}: {e}")
         self._on_epoch = None
         self.phi = driver.phi
         return self.phi
