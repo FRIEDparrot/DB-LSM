@@ -5,7 +5,7 @@ import numpy as np
 import os
 from dolfinx.fem.petsc import LinearProblem
 from cellgen.examples import initialize_cantilever_example
-from cellgen.top import LevelSetConfig, LevelSetOptimProblem
+from cellgen.problems import LevelSetConfig, LevelSetOptimProblem
 from cellgen.mechanics import effective_stress_u, strain
 from cellgen.utils import (
     heaviside,
@@ -87,7 +87,6 @@ def solve_optimization():
         apply_helmholtz_filter=False,
         save_levelset_image=True,
         use_hilbertian_extension=True,
-        show_live_plot=True,
     )
     problem = CantileverBeamProblem(config=config)
     problem.solve()

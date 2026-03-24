@@ -188,7 +188,6 @@ def main():
         mu_lsm=10.0,
         velocity_factor=1.0,
         volume_penalty=10.0,
-        show_live_plot=True,
     )
     # 1mm mesh size
     msh = mesh.create_rectangle(MPI.COMM_WORLD, [[0.0, 0.0], [L, H]], [elx, ely])
