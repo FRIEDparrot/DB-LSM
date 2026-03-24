@@ -21,6 +21,22 @@ class OptimizationHistory:
         self.topo_activity_index: List[Optional[float]] = []
         self.custom_metrics: Dict[str, List[Any]] = {}
 
+    def clear(self) -> None:
+        """Clear all recorded history and custom metrics."""
+        self.iterations.clear()
+        self.convergence_measures.clear()
+        self.volume_fractions.clear()
+        self.strain_energies.clear()
+        self.vol_frac_changes.clear()
+        self.mean_non_discreteness.clear()
+        self.avg_material_moves.clear()
+        self.beta_values.clear()
+        self.target_gradients.clear()
+        self.gray_scale_ratios.clear()
+        self.interface_areas.clear()
+        self.topo_activity_index.clear()
+        self.custom_metrics = {}
+
     def add_iteration(
         self,
         iter_num: int,
@@ -159,9 +175,11 @@ class OptimizationHistory:
         ]
         custom_fields = [k for k in self.custom_metrics.keys() if k not in base_fields]
         fieldnames = base_fields + custom_fields
-
-        with open(filepath, 'w', newline='') as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
-            writer.writeheader()
-            for row in rows:
-                writer.writerow({key: row.get(key) for key in fieldnames})
+        try:
+            with open(filepath, 'w', newline='') as csvfile:
+                writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+                writer.writeheader()
+                for row in rows:
+                    writer.writerow({key: row.get(key) for key in fieldnames})
+        except Exception as e:
+            print(f"Failed to save optimization history to {filepath}: {e}")

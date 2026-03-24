@@ -23,7 +23,7 @@ from cellgen.interfaces import (
     DensityLSMProblemProtocol
 )
 from cellgen.interfaces import ForwardCastResult
-from cellgen.top.optim_history import OptimizationHistory
+from cellgen.optim import OptimizationHistory
 from cellgen.top.lsm_density import (
     level_set_to_density,
 )
@@ -417,10 +417,7 @@ class DensityLSMOptimProblem(
             self._xdmf.close()
             self._xdmf = None
         history_path = Path(cfg.result_dir) / cfg.history_filename
-        try:
-            self.optim_history.save_csv(str(history_path))
-        except Exception as e:
-            print(f"Failed to save optimization history to {history_path}: {e}")
+        self.optim_history.save_csv(str(history_path))
         self._on_epoch = None
         self.phi = driver.phi
         return self.phi

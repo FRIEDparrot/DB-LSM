@@ -10,8 +10,6 @@ from dataclasses import dataclass, field
 from tqdm import tqdm
 import numpy as np
 import os
-import csv
-import matplotlib.pyplot as plt
 import pyvista as pv
 
 
@@ -19,8 +17,10 @@ from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
     strain, effective_strain_energy, effective_stress_u
 )
-from cellgen.backend.optim_backend_lsm import LSMBackend, LSMBackendConfig
-from cellgen.backend.optim_backends import ObjectiveResult
+from cellgen.backend import (
+    LSMBackend, LSMBackendConfig, ObjectiveResult
+)
+from cellgen.optim import OptimizationHistory
 from cellgen.sdf import reinitialize_level_set
 from cellgen.filters import (
     DistanceBasedFilter,
@@ -31,7 +31,6 @@ from cellgen.utils import (
     dirac_delta_cp,
     volume_fraction,
     min_mesh_size,
-
 )
 from cellgen.utils.integrate_functions import heaviside_smooth
 
@@ -146,10 +145,6 @@ class LevelSetConfig:
         default=True,
         metadata={"doc": "If True, write convergence log to CSV file."}
     )
-    show_live_plot: bool = field(
-        default=False,
-        metadata={"doc": "If True, show live plot of level set function during optimization."},
-    )
 
 class LevelSetOptimProblem(ABC):
     """
@@ -191,7 +186,7 @@ class LevelSetOptimProblem(ABC):
         self._fixed_dofs = self.locate_fixed_dofs(self.V1, self.Delta) # fixed dofs for level set (on V0)
         self.bcs = [fem.dirichletbc(fem.Constant(msh,0.0), self._fixed_dofs, self.V1)] if self._fixed_dofs is not None else []
         self.result_dir = config.result_dir
-        self.history = None
+        self.history = OptimizationHistory()
         self._lsm_backend = LSMBackend(
             cfg=LSMBackendConfig.from_problem_config(config),
             msh=self.msh,
@@ -233,11 +228,7 @@ class LevelSetOptimProblem(ABC):
             )
         else:
             self.allen_chain_filter = None
-
-        # TODO: remove this part later
-        self.log_file = None
-        self.logger = None
-
+    
     @abstractmethod
     def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> Union[np.ndarray | None]:
         """
@@ -322,89 +313,7 @@ class LevelSetOptimProblem(ABC):
         if result_dir is not None:
             if not os.path.exists(result_dir):
                 os.makedirs(result_dir)
-    
-    def _initialize_live_plot(self, phi:fem.Function):
-        """
-        Initialize live plot during optimization.
-        """       
-        cfg = self.config
-        if cfg.show_live_plot:
-            plotter = pv.Plotter()
-            grid = pv.UnstructuredGrid(*plot.vtk_mesh(self.msh))
-            
-            # Level set is nodal
-            grid.point_data["phi"] = phi.x.array.real
-            
-            # Main mesh with phi field
-            grid_actor = plotter.add_mesh(
-                grid,
-                scalars="phi",
-                cmap="coolwarm",
-                show_edges=False,
-                opacity=0.8
-            )
-            # Initial zero-level contour
-            contour = grid.contour(isosurfaces=[0.0], scalars="phi")
-            if contour.n_points > 0:
-                contour_actor = plotter.add_mesh(
-                    contour,
-                    color="black",
-                    line_width=3
-                )
-            else:
-                contour_actor = None
-            
-            plotter.view_xy()
-            plotter.show(auto_close=False, interactive_update=True)
-            self._plotter = plotter
-            self._grid = grid
-            self._grid_actor = grid_actor
-            self._contour_actor = contour_actor
-        else:
-            self._plotter = None
-            self._grid = None
-            self._grid_actor = None
-            self._contour_actor = None
-    
-    def _update_live_plot(self, phi:fem.Function):
-        """
-        Update live plot during optimization.
-        """
-        cfg = self.config
-        if cfg.show_live_plot:
-            plotter = self._plotter
-            grid = self._grid
-            
-            # Update scalar field on the grid
-            grid.point_data["phi"] = phi.x.array.real
-            
-            # Remove old actors and add updated ones
-            plotter.remove_actor(self._grid_actor)
-            self._grid_actor = plotter.add_mesh(
-                grid,
-                scalars="phi",
-                cmap="coolwarm",
-                show_edges=False,
-                opacity=0.8
-            )
-            
-            # Update zero level-set contour
-            if self._contour_actor is not None:
-                plotter.remove_actor(self._contour_actor)
-            
-            contour = grid.contour(isosurfaces=[0.0], scalars="phi")
-            if contour.n_points > 0:  # Check if contour is not empty
-                self._contour_actor = plotter.add_mesh(
-                    contour,
-                    color="black",
-                    line_width=3
-                )
-            else:
-                # If contour is empty, set actor to None
-                self._contour_actor = None
-            
-            plotter.update()
-        
+
     def solve(self) -> fem.Function:
         r"""
         Solve the level set topology optimization problem.
@@ -421,19 +330,7 @@ class LevelSetOptimProblem(ABC):
             "w"
         )
         xdmf.write_mesh(self.msh)
-
-        self.history = {
-            "iter": [],
-            "volume": [],
-            "energy": [],
-            "gamma": []
-        }
-        if cfg.write_csv_log:
-            self.log_file = open(os.path.join(self.result_dir, "convergence.csv"), "w", newline="")
-            self.logger = csv.writer(self.log_file)
-            self.logger.writerow(["iter", "volume_fraction", "strain_energy", "gamma"])
-        
-        self._initialize_live_plot(phi)
+        self.history.clear()
 
         for it in range(cfg.max_iterations):
             # 1. Compute structural displacement
@@ -447,7 +344,9 @@ class LevelSetOptimProblem(ABC):
             # 3-4. Update level set function via backend (uses filtered beta and CFL dt)
             phi_new = self._lsm_backend.update(
                 design_field=phi,
-                objective=ObjectiveResult(gradient=beta),
+                objective=ObjectiveResult(
+                    objective=None,
+                    gradient=beta),
             )
             assert self._lsm_backend.last_velocity is not None, "Velocity should be produced by LSM backend."
             V_n = self._lsm_backend.last_velocity
@@ -469,7 +368,8 @@ class LevelSetOptimProblem(ABC):
             if Gamma < cfg.tol:
                 print("Convergence achieved.")
                 break
-            self._update_live_plot(phi)
+        if cfg.write_csv_log:
+            self.history.save_csv(os.path.join(self.result_dir, "convergence_history.csv"))
         xdmf.close()
 
         return phi
@@ -507,15 +407,11 @@ class LevelSetOptimProblem(ABC):
             ))
         )
         # ---- store history ----
-        self.history["iter"].append(iter_num)
-        self.history["volume"].append(volume_frac)
-        self.history["energy"].append(E_eps)
-
-        # ---- write CSV log ----
-        if cfg.write_csv_log:
-            self.logger.writerow([iter_num, volume_frac, E_eps])
-            self.log_file.flush()
-
+        self.history.add_iteration(
+            iter_num=iter_num + 1,
+            volume_frac=volume_frac,
+            strain_energy=E_eps,
+        )
         # ---- save PNG snapshot every N steps ----
         if iter_num % self.config.save_frequency == 0  and cfg.save_levelset_image:
             topology, cell_types, geometry = plot.vtk_mesh(self.msh)
@@ -534,22 +430,6 @@ class LevelSetOptimProblem(ABC):
             plotter.screenshot(os.path.join(self.result_dir, f"iter_{iter_num:04d}.png"))
             plotter.close()
 
-        # ---- update live plot of convergence ----
-        if iter_num > 0 and iter_num % self.config.save_frequency == 0:
-            plt.figure(figsize=(8, 4))
-            plt.subplot(1, 2, 1)
-            plt.plot(self.history["iter"], self.history["volume"], label="Volume")
-            plt.axhline(self.config.vol_frac, ls="--")
-            plt.xlabel("Iteration"); plt.ylabel("Volume fraction")
-
-            plt.subplot(1, 2, 2)
-            plt.plot(self.history["iter"], self.history["energy"], label="Energy")
-            plt.xlabel("Iteration"); plt.ylabel("Strain energy")
-
-            plt.tight_layout()
-            plt.savefig(os.path.join(self.result_dir, "convergence.png"))
-            plt.close()
-        
         progress_bar.set_postfix({
             "Volume": f"{volume_frac:.4f}",
             "Energy": f"{E_eps:.4e}",
