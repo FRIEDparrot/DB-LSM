@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from typing import Optional, Any
+from collections import deque
 
 from cellgen.schedulers.plateau_detector import PlateauDetectorConfig, PlateauDetector
 
@@ -25,22 +26,25 @@ class DensityLSMSchedulerConfig:
     density_reinit_interval: int = 10
     level_set_reinit_interval: int = 3
     compare_interval: int = 15   # fixed compare interval for levelset and density
-    density_iteration_prop: float = 0.35  # stage-1 proportion
+    density_iteration_prop: float = 0.30  # stage-1 proportion
     heuristic_prop: float = 0.35          # stage-2 proportion
     plateau_window: int = 10
-    plateau_mean_threshold: float = 7.5e-3  # mean |ΔJ|/|J| threshold
-    plateau_cv_threshold: float = 0.20  # coefficient of variation threshold on J
+    plateau_mean_threshold: float = 1e-2  # mean |ΔJ|/|J| threshold
+    plateau_cv_threshold: float = 0.1  # coefficient of variation threshold on J
     plateau_eps: float = 1.0e-12  # used for ensure the minimal target value
     min_plateau_interval: int = 5  # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
     beta_init: float = 10.0
-    beta_second: float = 100.0   # an evaluated value for beta after stage 2
+    beta_second: float = 150.0   # an evaluated value for beta after stage 2
     beta_max: float = 500.0
-    delta_beta_slow: float = 0.5
-    delta_beta_fast: float = 2.5
+    delta_beta_fast: float = 10.0
     beta_rollback_factor: float = 0.85
     force_switch_threshold: float = 0.90
     cv_shrink_streak: int = 4
+    shrink_stagnation_epochs: int = 2
+    beta_shrink_factor: float = 0.8
+    cv_trend_margin: float = 0.05
+    cv_trend_min_level: float = 0.1
 
     @staticmethod
     def from_problem_config(cfg: Any) -> DensityLSMSchedulerConfig:
@@ -50,20 +54,23 @@ class DensityLSMSchedulerConfig:
             level_set_reinit_interval=getattr(cfg, "level_set_reinit_interval", 3),
             compare_interval=getattr(cfg, "compare_interval", 15),
             density_iteration_prop=getattr(cfg, "density_iteration_prop", 0.30),
-            heuristic_prop=getattr(cfg, "heuristic_prop", 0.40),
+            heuristic_prop=getattr(cfg, "heuristic_prop", 0.35),
             plateau_window=getattr(cfg, "plateau_window", 10),
-            plateau_mean_threshold=getattr(cfg, "plateau_mean_threshold", 5.0e-3),
-            plateau_cv_threshold=getattr(cfg, "plateau_cv_threshold", 0.10),
+            plateau_mean_threshold=getattr(cfg, "plateau_mean_threshold", 1.0e-2),
+            plateau_cv_threshold=getattr(cfg, "plateau_cv_threshold", 0.1),
             plateau_eps=getattr(cfg, "plateau_eps", 1.0e-12),
             min_plateau_interval=getattr(cfg, "min_plateau_interval", 5),
             beta_init=getattr(cfg, "beta_init", 10.0),
-            beta_second=getattr(cfg, "beta_second", 100.0),
+            beta_second=getattr(cfg, "beta_second", 150.0),
             beta_max=getattr(cfg, "beta_max", 500.0),
-            delta_beta_slow=getattr(cfg, "delta_beta_slow", 0.5),
-            delta_beta_fast=getattr(cfg, "delta_beta_fast", 2.0),
+            delta_beta_fast=getattr(cfg, "delta_beta_fast", 10.0),
             beta_rollback_factor=getattr(cfg, "beta_rollback_factor", 0.85),
             force_switch_threshold=getattr(cfg, "force_switch_threshold", 0.90),
             cv_shrink_streak=getattr(cfg, "cv_shrink_streak", 4),
+            shrink_stagnation_epochs=getattr(cfg, "shrink_stagnation_epochs", 2),
+            beta_shrink_factor=getattr(cfg, "beta_shrink_factor", 0.8),
+            cv_trend_margin=getattr(cfg, "cv_trend_margin", 0.05),
+            cv_trend_min_level=getattr(cfg, "cv_trend_min_level", 0.1),
         )
 
 
@@ -95,6 +102,10 @@ class DensityLSMScheduler:
         self._last_level_set_plateau_iter = -config.min_plateau_interval
         self._stage1_end = int(config.max_iterations * config.density_iteration_prop)
         self._stage2_end = self._stage1_end + int(config.max_iterations * config.heuristic_prop)
+
+        assert config.cv_shrink_streak % 2 == 0, "cv_shrink_streak should be even to allow symmetric lookback"
+        self._cv_queue: deque[float] = deque(maxlen=config.cv_shrink_streak)
+        self._cv_half: int = config.cv_shrink_streak // 2
         plateau_cfg = PlateauDetectorConfig(
             window=config.plateau_window,
             mean_threshold=config.plateau_mean_threshold,
@@ -104,8 +115,11 @@ class DensityLSMScheduler:
         self._plateau_detector = PlateauDetector(plateau_cfg)
         self._last_plateau_action_iter = -config.min_plateau_interval
         self._last_plateau: bool = False
-        self._last_mean_rc: Optional[float] = None
-        self._last_obj_cv: Optional[float] = None
+        self.last_mean_rc: Optional[float] = None
+        self.last_obj_cv: Optional[float] = None
+        self._stage2_beta_increase_speed = (
+                (config.beta_second - config.beta_init)/int(config.max_iterations * config.heuristic_prop)
+        )
 
     def get_beta(self) -> float:
         """
@@ -186,13 +200,25 @@ class DensityLSMScheduler:
             # only output plateau signal if we're past the minimum interval for this step type
             plateau_flag = detection.plateau and self._can_take_plateau_action(step_type)
             mean_rc = detection.mean_relative_change
-            obj_cv = detection.objective_cv
+            if obj_cv is not None:
+                obj_cv = detection.objective_cv
+                if self._check_oscillate(obj_cv):
+                    should_reinit = True
+                    self.shrink_beta(
+                        factor=self.config.beta_shrink_factor,
+                        pause_epochs=self.config.shrink_stagnation_epochs,
+                    )
+                    # clear half of the cv queue
+                    half = len(self._cv_queue) // 2
+                    for _ in range(half):
+                        self._cv_queue.popleft()
 
             if plateau_flag:
                 if step_type == UpdateStepType.DENSITY:
                     self._last_density_plateau_iter = self.iteration
                 else:
                     self._last_level_set_plateau_iter = self.iteration
+
 
         # update step counters for reinitialization
         if step_type == UpdateStepType.DENSITY:
@@ -231,8 +257,8 @@ class DensityLSMScheduler:
         self._prev_stage = stage
 
         self._last_plateau = plateau_flag
-        self._last_mean_rc = mean_rc
-        self._last_obj_cv = obj_cv
+        self.last_mean_rc = mean_rc
+        self.last_obj_cv = obj_cv
 
         return SchedulerDecision(
             stage=stage,
@@ -249,11 +275,36 @@ class DensityLSMScheduler:
 
     @property
     def last_mean_relative_change(self) -> Optional[float]:
-        return self._last_mean_rc
+        return self.last_mean_rc
 
     @property
     def last_objective_cv(self) -> Optional[float]:
-        return self._last_obj_cv
+        return self.last_obj_cv
+
+    def _check_oscillate(self, cv: float) -> bool:
+        """
+        Detect oscillate of the objective,
+
+        Trend criterion (two-sample half-window comparison):
+            mean(second half) > (1 + margin) * mean(first half)
+            AND mean(second half) > cv_trend_min_level
+        :param cv:
+        :return:
+            whether the result oscillate
+        """
+        if self.iteration < self._beta_pause_until:
+            return False
+
+        self._cv_queue.append(cv)   # append cv to queue
+        if len(self._cv_queue) < self._cv_queue.maxlen:
+            return False
+
+        vals = list(self._cv_queue)
+        first_mean = sum(vals[:self._cv_half]) / self._cv_half
+        second_mean = sum(vals[self._cv_half:]) / self._cv_half
+        rising = second_mean > (1.0 + self.config.cv_trend_margin) * max(first_mean, 1e-12)
+        above_floor = second_mean > self.config.cv_trend_min_level
+        return rising and above_floor
 
     def _update_beta(self, stage: SchedulerStage) -> None:
         """Apply stage-based beta scheduling unless paused."""
@@ -264,7 +315,7 @@ class DensityLSMScheduler:
             self._beta = self.config.beta_init
         elif stage == SchedulerStage.HEURISTIC:
             self._beta = min(
-                self._beta + self.config.delta_beta_slow,
+                self._beta + self._stage2_beta_increase_speed,
                 self.config.beta_max,
             )
         elif stage == SchedulerStage.LEVEL_SET:
