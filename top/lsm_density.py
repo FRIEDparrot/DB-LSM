@@ -53,6 +53,8 @@ def _phi_from_rho(
     r"""
     Map the density value to level-set value. result Level set range is in (-1, 1)
 
+    NOTE: this function is never in use since we never
+
     ..math ::
         \phi = - \frac{1}{\beta} \ln \left(\frac{\alpha - \rho }{\rho \cdot \gamma}\right)
 

@@ -9,12 +9,11 @@ from dataclasses import dataclass
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain, effective_lame_params
-from cellgen.optim import LevelSetTypeBackend
 from cellgen.sdf import normalize_levelset
 
-from cellgen.optim import (
+from cellgen.backend import (
     OCBackendConfig, OCBackend,
-    LSMBackendConfig, LSMBackend,
+    LevelSetTypeBackend, LSMBackendConfig, LSMBackend,
     ObjectiveResult, OptimBackend
 )
 
@@ -87,8 +86,8 @@ class DensityLevelSetOptimProblemConfig:
     #     Module cellgen.schedulers.density_lsm_scheduler.DensityLSMSchedulerConfig
     # =====================================================================================
     max_iterations: int = 100
-    density_reinit_interval: int = 10
-    level_set_reinit_interval: int = 3
+    density_reinit_interval: int = 5
+    level_set_reinit_interval: int = 5
     density_iteration_prop: float = 0.30  # stage-1 proportion
     heuristic_prop: float = 0.40  # stage-2 proportion
     plateau_window: int = 10
@@ -250,8 +249,6 @@ class DensityLSMOptimProblem(
             phi,
             V_rho=self.V0,
             vol_frac=cfg.vol_frac,
-            rho_min=cfg.rho_min,
-            rho_max=cfg.rho_max,
             beta=self.scheduler.get_beta(),
         )
 
@@ -430,7 +427,6 @@ class DensityLSMOptimProblem(
             *,
             method: UpdateStepType,
             phi_fn: fem.Function,
-            rho_fn: fem.Function,
             objective_val: float,
             elapsed: float,
     ) -> None:
@@ -441,7 +437,7 @@ class DensityLSMOptimProblem(
 
         iter_idx = self.scheduler.iteration - 1
         plateau = self.scheduler.last_plateau
-
+        rho_fn, _, _ = self.forward_cast(phi_fn)
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         interface_area = self._compute_interface_measure(rho_fn, threshold=cfg.vol_frac)
