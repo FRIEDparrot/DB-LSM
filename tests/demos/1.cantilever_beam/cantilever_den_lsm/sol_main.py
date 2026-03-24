@@ -1,0 +1,31 @@
+from density_based_lsm_problem_oc import MyBeamProblem
+from cellgen.drivers import DensityLSMDriverConfig
+from cellgen.problems import (
+    DensityLevelSetOptimProblemConfig
+)
+
+def main():
+    config = DensityLevelSetOptimProblemConfig(
+        vol_frac=0.4,
+        max_iterations=50,
+        penalty=3.0,
+        density_reinit_interval=10,
+        level_set_reinit_interval=2,
+        heuristic_prop=0.4,
+        backend_type="oc",
+        rho_min=1e-3,
+        rho_max=1.0 - 1e-3,
+        apply_density_filter=True,
+        apply_proj_filter=True,
+        result_dir="density_lsm_optim_results/",
+        result_filename="density_lsm_optim.xdmf",
+    )
+    problem = MyBeamProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)
+    print("Begin Density-Based level set optimization")
+    drv_config = DensityLSMDriverConfig(
+        hole_nucleation=False,
+    )
+    problem.solve(driver_config=drv_config)
+
+if __name__ == "__main__":
+    main()

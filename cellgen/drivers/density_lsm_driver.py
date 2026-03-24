@@ -122,7 +122,7 @@ class DensityLSMDriver:
                 self.active_update_type = UpdateStepType.LEVEL_SET
                 self.compare_current_step = False
                 self.lsm_committed = True
-                if exceed_switch_epoch:
+                if not decision.plateau and exceed_switch_epoch:
                     warnings.warn(
                         f"Stage 3 forced LSM switch at iter {self.scheduler.iteration} "
                         f"({self.scheduler.iteration / self.scheduler.config.max_iterations:.0%} of budget) "

@@ -2,7 +2,8 @@ from dolfinx import fem
 import numpy as np
 import ufl
 from cellgen.examples import initialize_cantilever_example
-from cellgen.top import SIMPOptimProblem, level_set_to_density
+from cellgen.problems import SIMPOptimProblem
+from cellgen.top import level_set_to_density
 from cellgen.mechanics import strain, stress_e
 
 import os
@@ -33,7 +34,7 @@ class BeamProblem(SIMPOptimProblem):
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             max_iterations=50,
-            filename="./simp_nlspace_result.xdmf",
+            filename="./simp_result.xdmf",
         )
         super().__init__(
             mat, msh, V0=V_rho, config=config
@@ -42,12 +43,6 @@ class BeamProblem(SIMPOptimProblem):
         self.bcs = bcs
         self.V = V2
         self.ds_load = ds_load
-
-    def initialize_density(self):
-        rho = fem.Function(self.V0)
-        rho.x.array[:] = self.simp_rho.x.array[:]
-        rho.x.scatter_forward()
-        return rho, None
 
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
         # define load and boundary conditions
@@ -68,7 +63,7 @@ class BeamProblem(SIMPOptimProblem):
 
 def beam_problem():
     problem = BeamProblem()
-    result = problem.nlspace_solve()
+    result = problem.solve()
     print(result)
 
 if __name__ == "__main__":
