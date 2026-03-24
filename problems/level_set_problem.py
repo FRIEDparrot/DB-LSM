@@ -228,7 +228,7 @@ class LevelSetOptimProblem(ABC):
             )
         else:
             self.allen_chain_filter = None
-    
+
     @abstractmethod
     def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> Union[np.ndarray | None]:
         """

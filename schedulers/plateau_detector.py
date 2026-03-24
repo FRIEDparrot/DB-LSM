@@ -12,7 +12,7 @@ def relative_change(prev: float, curr: float, eps: float = 1.0e-12) -> float:
 class PlateauDetectorConfig:
     window: int = 10
     mean_threshold: float = 5.0e-3
-    cv_threshold: float = 0.1
+    cv_threshold: float = 0.15
     eps: float = 1.0e-12
 
 

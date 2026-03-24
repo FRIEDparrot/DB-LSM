@@ -452,6 +452,9 @@ class DensityLSMOptimProblem(
             interface_area=interface_area,
             tai=tai_val,
             plateau=plateau,
+            beta=self.scheduler.get_beta(),
+            mean_rc=self.scheduler.last_mean_rc,
+            cv=self.scheduler.last_obj_cv
         )
 
         tai_str = f"{tai_val:.3f}" if tai_val is not None else "n/a"
