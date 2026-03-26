@@ -34,10 +34,20 @@ class NucleationResult(NamedTuple):
     ref_sensitivity: float  # the interface reference value used (for logging)
     threshold: float        # actual threshold applied
 
-@dataclass
+class _ObjectiveCallingParams(NamedTuple):
+    rho_filtered: np.ndarray
+    drho_dphi: np.ndarray
+    J: float
+    dJ_drho: np.ndarray
+    shape_sens: np.ndarray
+
+
+@dataclass(frozen=True)
 class DensityLSMDriverConfig:
     # tolerance for compute oia between two methods for switching
-    oia_switch_tolerance: float = -0.03  # oia threshold to switch to the better method
+    oia_switch_tolerance: float = -0.02  # oia threshold to switch to the better method
+    compare_min_interval: int = 5  # minimum number of iterations between comparisons (to avoid noise)
+    compare_minimum_decrease: float=-0.05  # only consider inactive method when decrease less than this
     hole_nucleation: bool = False  # whether to allow manually hole nucleation in OC density mode
     # r in the criterion: nucleate when dJ/drho_i < r * min_j(B_j * dJ/drho_j)
     nucleation_factor: float = 1.2
@@ -55,7 +65,6 @@ class DensityLSMDriverConfig:
     # minimum fraction of total cells that must be flagged before nucleation fires
     # (guards against single-cell noise triggers)
     nucleation_min_cell_fraction: float = 5e-4
-
 
 class DensityLSMDriver:
     """Three-stage driver coordinating density bridge and velocity updates."""
@@ -80,13 +89,13 @@ class DensityLSMDriver:
         self.last_update_type = UpdateStepType.DENSITY  # previous actual update type
 
         self.compare_current_step = False
+        self._last_compare_iteration = -self.config.compare_min_interval
         self.reinitialize_current_step = False
 
         # flag for permanently switch to lsm in stage 3 once plateau is detected or forced switch
         self.lsm_committed: bool = False
-        self._last_J: float | None = None
         self._have_cached_fem = False  # a flag to set if there is cached result for calling
-        self._cached_fem_result = None  # tuple result
+        self._cached_fem_result:_ObjectiveCallingParams|None = None  # tuple result
         self._last_epoch_time = time.time()
         # pre-compute the switching epoch threshold
         self.lsm_force_switch_threshold = int(
@@ -108,7 +117,10 @@ class DensityLSMDriver:
             self.compare_current_step = False
         elif self.scheduler.stage == SchedulerStage.HEURISTIC:
             # switch when reinitialize or reach a plateau
-            self.compare_current_step = decision.plateau or decision.should_compare
+            if self.scheduler.iteration - self._last_compare_iteration >= self.config.compare_min_interval:
+                self.compare_current_step = decision.plateau or decision.should_compare
+            else:
+                self.compare_current_step = False
         else:
             # for self.scheduler.stage == SchedulerStage.LEVEL_SET
             # switch by plateau / force switch or compare
@@ -129,8 +141,8 @@ class DensityLSMDriver:
                         "without detecting a plateau. Result quality may be degraded."
                     )
             else:
-                # compare at plateau or the every reinitialize step
-                self.compare_current_step = decision.plateau or decision.should_reinitialize
+                # compare without iteration limit in stage 3 since we want to switch as quick as possible
+                self.compare_current_step = decision.should_compare
 
         # reinitialize whenever scheduler signals or compare needed
         self.reinitialize_current_step = (
@@ -157,7 +169,6 @@ class DensityLSMDriver:
 
             # get the J of current epoch, and
             self.phi, J = self.update()
-            self._last_J = J
             elapsed = time.time() - self._last_epoch_time
             self._last_epoch_time = time.time()
             decision = self.scheduler.step(self.active_update_type, J)
@@ -177,86 +188,115 @@ class DensityLSMDriver:
             J: float, value of objective
             phi_new: Function,
         """
-        type_switch = self.compare_current_step or (self.last_update_type is not self.active_update_type)
-        if self.reinitialize_current_step or type_switch:
-            self.phi = normalize_levelset(self.phi, h_min=self.h_min)
-
-        rho, drho_dphi, meta = self.problem.forward_cast(self.phi)
-
         # compute fem to compute current objective and derivative
+        type_switch = self.last_update_type is not self.active_update_type
+        need_normalize = self.compare_current_step or self.reinitialize_current_step or type_switch
+        phi = normalize_levelset(self.phi, h_min=self.h_min) if need_normalize else self.phi
+
         if self._have_cached_fem:
-            rho_filtered, J, dJ_drho, shape_sens = self._cached_fem_result
+            rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens = self._cached_fem_result
             self._have_cached_fem = False
         else:
+            rho, drho_dphi, _ = self.problem.forward_cast(phi)
+            drho_dphi_arr = drho_dphi.x.array
             rho_filtered, J, dJ_drho, shape_sens = self.problem.optim_target(rho.x.array)
 
-        # do compare logics
-        if self.compare_current_step and self._last_J is not None:
-            phi_trial = self._update_cmp(rho_filtered, drho_dphi.x.array, J, dJ_drho, shape_sens)
-            if phi_trial is not None:
-                return phi_trial, J
-
+        obj = _ObjectiveCallingParams(
+            rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens
+        )
         self.last_update_type = self.active_update_type
-        if self.active_update_type == UpdateStepType.DENSITY:
-            return self._update_density(rho_filtered, drho_dphi.x.array, J, dJ_drho), J
-        elif self.active_update_type == UpdateStepType.LEVEL_SET:
-            return self._update_levelset(J, shape_sens), J
+        phi_act = self._update_level_set(
+            self.active_update_type, obj,
+        )
+        if self.compare_current_step:
+            # update the method of next step (also store cache)
+            self._update_compare(phi_act, obj)
+        return phi_act, J
+
+
+    def _update_level_set(
+            self,
+            update_type: UpdateStepType,
+            obj: _ObjectiveCallingParams,
+    ) -> fem.Function:
+        """Take the necessary result and update type, return new level set function
+
+        :param update_type:
+        :param obj: the parameters needed for calling the update function
+        :return:    phi_new
+        """
+        if  update_type == UpdateStepType.DENSITY:
+            phi_act = self._update_density(obj.rho_filtered, obj.drho_dphi, obj.J, obj.dJ_drho)
+        elif update_type == UpdateStepType.LEVEL_SET:
+            phi_act = self._update_levelset(obj.J, obj.shape_sens)
         else:
-            raise ValueError(f"Update method {self.active_update_type} is not supported")
+            raise ValueError(f"Update method {update_type} is not supported")
+        return phi_act
 
     # --------------------------- comparisons and switching ---------------------------
-    def _update_cmp(self,
-                    rho_filtered: np.ndarray,
-                    drho_dphi: np.ndarray,
-                    J: float,
-                    dJ_drho: np.ndarray,
-                    shape_sens: np.ndarray) -> fem.Function | None:
+    def _update_compare(
+            self,
+            phi_act: fem.Function,
+            obj: _ObjectiveCallingParams,
+        ) -> None :
         """
-        try inactive update and do at most 2 more FEM process
-        :param rho_filtered:
-        :param drho_dphi:
-        :param J:
-        :param dJ_drho:
-        :param shape_sens:
+        Compare the OIA and dynamically switch the updating method
+        .. note::
+            since when we take a reinitialization step, it's almost sure that
+                :math:`J_{i} > J_{i-1}` due to the spike after reinitialization.
+        :param obj: objective, used for computing another trial step and OIA
+        :param phi_act: level-set function updated
         :return:
     		rho_new if new type of step is accepted
-
         """
+        # 1. take a ghost step of current active method
+        rho_a, drho_dphi_a, _ = self.problem.forward_cast(phi_act)
+        res_a = self.problem.optim_target(rho_a.x.array)
+        deltaJ_a = res_a.J - obj.J   # increase of J after taking a step of active method
+        self._have_cached_fem = True
+
+        if deltaJ_a/np.abs(obj.J) < self.config.compare_minimum_decrease:
+            self._cached_fem_result = _ObjectiveCallingParams(
+                rho_filtered=res_a.rho_filtered,
+                drho_dphi=drho_dphi_a.x.array,
+                J=res_a.J,
+                dJ_drho=res_a.dJ_drho,
+                shape_sens=res_a.beta,
+            )
+
+        # ========== 1. switch to inactive method if OIA is good enough ================
         inactive_update_type = UpdateStepType.DENSITY if (
                 self.active_update_type is UpdateStepType.LEVEL_SET
         ) else UpdateStepType.LEVEL_SET
-        deltaJ_a = J - self._last_J
-        # 1. Generate trial step using inactive method
-        if inactive_update_type == UpdateStepType.DENSITY:
-            phi_trial = self._update_density(rho_filtered, drho_dphi, J, dJ_drho)
-        else:
-            phi_trial = self._update_levelset(J, shape_sens)
-
+        phi_i = self._update_level_set(update_type=inactive_update_type, obj=obj)
         # 2. Evaluate FEM for trial step
-        rho_i, dJ_drho_i, _ = self.problem.forward_cast(phi_trial)
-        rho_filtered, J_i, dJ_drho_i, shape_sens_i = self.problem.optim_target(
+        rho_i, dJ_drho_i, _ = self.problem.forward_cast(phi_i)
+        res_i = self.problem.optim_target(
             rho=rho_i.x.array
         )
-        deltaJ_i = J_i - J
+        deltaJ_i = res_i.J - obj.J
 
-        # 3. Compare & Switch logics
-        if deltaJ_i < 0:
-            # Cache results for next FEM computation
-            self._have_cached_fem = True
-            # save J_i in cache (!!!NEVER return J_i since the J is always current step result,
-            #     but J_i took a step further, so we cache it)
-            self._cached_fem_result = (rho_filtered, J_i, dJ_drho_i, shape_sens_i)
+        # 3. Compare the OIA & Switch the logic
+        switch = oia(deltaJ_i, deltaJ_a) <= self.config.oia_switch_tolerance
 
+        if switch:
             # Update the history
-            self.last_update_type = inactive_update_type
-
-            switch = oia(deltaJ_i, deltaJ_a) <= self.config.oia_switch_tolerance
-            if switch:
-                self.active_update_type = inactive_update_type
-            return phi_trial
-
-        # --- Reject Inactive Step ---
-        return None
+            self._cached_fem_result = _ObjectiveCallingParams(
+                rho_filtered=res_i.rho_filtered,
+                drho_dphi=dJ_drho_i.x.array,  # use dJ_dr
+                J=res_i.J,
+                dJ_drho=res_i.dJ_drho,
+                shape_sens=res_i.beta,
+            )
+            self.active_update_type = inactive_update_type  # switch the method for next step
+        else:
+            self._cached_fem_result = _ObjectiveCallingParams(
+                rho_filtered=res_a.rho_filtered,
+                drho_dphi=drho_dphi_a.x.array,
+                J=res_a.J,
+                dJ_drho=res_a.dJ_drho,
+                shape_sens=res_a.beta,
+            )
 
     def _update_density(self,
                         rho_filtered: np.ndarray,

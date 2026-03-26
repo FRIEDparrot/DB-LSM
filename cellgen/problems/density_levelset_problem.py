@@ -20,7 +20,8 @@ from cellgen.backend import (
 from cellgen.drivers import DensityLSMDriver, DensityLSMDriverConfig
 from cellgen.interfaces import (
     DensityDisplacementInterface,
-    DensityLSMProblemProtocol
+    DensityLSMProblemProtocol,
+    DensityLSMOptimTargetResult,
 )
 from cellgen.interfaces import ForwardCastResult
 from cellgen.optim import OptimizationHistory
@@ -255,7 +256,7 @@ class DensityLSMOptimProblem(
     def optim_target(
             self,
             rho: np.ndarray,
-    ) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
+    ) -> DensityLSMOptimTargetResult:
         r"""
         Compute the objective in density domain
 
@@ -325,7 +326,12 @@ class DensityLSMOptimProblem(
             else dJ_drho_pre
         )
         shape_sensitivity = -J_avg
-        return rho_filtered, J_cell.sum(), dJ_drho_filtered, shape_sensitivity
+        return DensityLSMOptimTargetResult(
+            rho_filtered=rho_filtered,
+            J=J_cell.sum(),
+            dJ_drho=dJ_drho_filtered,
+            beta=shape_sensitivity,
+        )
 
     def update_density(
             self,

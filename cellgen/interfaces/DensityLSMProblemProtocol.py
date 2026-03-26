@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Protocol, NamedTuple
 import numpy as np
 from dolfinx import fem, mesh
 
@@ -16,6 +16,12 @@ After that, the Drivers will hooked the protocol reference
 """
 
 type ForwardCastResult = tuple[fem.Function, fem.Function, dict | None]
+
+class DensityLSMOptimTargetResult(NamedTuple):
+    rho_filtered: np.ndarray
+    J: float
+    dJ_drho: np.ndarray
+    beta: np.ndarray
 
 class DensityLSMProblemProtocol(Protocol):
     """Problem interface consumed by density/level-set drivers."""
@@ -35,7 +41,7 @@ class DensityLSMProblemProtocol(Protocol):
     def backward_cast(self, rho: fem.Function) -> fem.Function:
         ...
 
-    def optim_target(self, rho: np.ndarray) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
+    def optim_target(self, rho: np.ndarray) -> DensityLSMOptimTargetResult:
         """
         Protocol for computing the optimization target and its gradient with respect to the density field.
 

@@ -141,7 +141,7 @@ def level_set_to_density(
     drho_dphi = fem.Function(V_rho)
 
     upb = rho_max
-    lob = min(upb - 1e-8, vol_frac + 1e-2)
+    lob = min(upb - 1e-8, vol_frac + 5e-2)   # +0.05  for 
 
     def rho_from_alpha(x: float) -> np.ndarray:
         return _rho_from_phi(
