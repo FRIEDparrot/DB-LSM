@@ -87,6 +87,7 @@ class DensityLevelSetOptimProblemConfig:
     #     Module cellgen.schedulers.density_lsm_scheduler.DensityLSMSchedulerConfig
     # =====================================================================================
     max_iterations: int = 100
+    use_HJ_steps: bool = True
     density_reinit_interval: int = 5
     level_set_reinit_interval: int = 5
     density_iteration_prop: float = 0.30  # stage-1 proportion

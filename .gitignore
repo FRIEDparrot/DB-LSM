@@ -20,7 +20,6 @@ letop
 **/*.bak
 
 **/bak
-__pycache__/
 
 # Ignore built docs
 docs/build
