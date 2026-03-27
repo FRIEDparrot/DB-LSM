@@ -24,13 +24,13 @@ class DensityLSMSchedulerConfig:
     """Configuration for DensityLSMScheduler."""
     max_iterations: int = 100
     use_HJ_steps: bool = True  # define whether we use H-J steps, if False, just use density steps with linear beta increase, no stage switch
-    density_reinit_interval: int = 10
+    density_reinit_interval: int = 5
     level_set_reinit_interval: int = 3
     compare_interval: int = 10   # fixed compare heartbeat for two updating types
     density_iteration_prop: float = 0.30  # stage-1 proportion
     heuristic_prop: float = 0.35          # stage-2 proportion
     plateau_window: int = 10
-    plateau_mean_threshold: float = 1e-2  # mean |ΔJ|/|J| threshold
+    plateau_mean_threshold: float = 5e-2  # mean |ΔJ|/|J| threshold
     plateau_cv_threshold: float = 0.15  # coefficient of variation threshold on J
     plateau_eps: float = 1.0e-12  # used for ensure the minimal target value
     min_plateau_interval: int = 5  # min epochs between plateau-driven actions
@@ -53,7 +53,7 @@ class DensityLSMSchedulerConfig:
         return DensityLSMSchedulerConfig(
             max_iterations=cfg.max_iterations,
             use_HJ_steps=getattr(cfg, "use_HJ_steps", True),
-            density_reinit_interval=getattr(cfg, "density_reinit_interval", 10),
+            density_reinit_interval=getattr(cfg, "density_reinit_interval", 5),
             level_set_reinit_interval=getattr(cfg, "level_set_reinit_interval", 3),
             compare_interval=getattr(cfg, "compare_interval", 10),
             density_iteration_prop=getattr(cfg, "density_iteration_prop", 0.30),
@@ -103,9 +103,6 @@ class DensityLSMScheduler:
         self._density_compare_count = 0
         self._level_set_compare_count = 0
         self._prev_stage: SchedulerStage | None = None
-        self._prev_step_type: UpdateStepType | None = None
-        self._last_density_plateau_iter = -config.min_plateau_interval
-        self._last_level_set_plateau_iter = -config.min_plateau_interval
         self._stage1_end = int(config.max_iterations * config.density_iteration_prop)
         self._stage2_end = self._stage1_end + int(config.max_iterations * config.heuristic_prop)
 
@@ -119,7 +116,6 @@ class DensityLSMScheduler:
             eps=config.plateau_eps,
         )
         self._plateau_detector = PlateauDetector(plateau_cfg)
-        self._last_plateau_action_iter = -config.min_plateau_interval
         self._last_plateau: bool = False
         self.last_mean_rc: Optional[float] = None
         self.last_obj_cv: Optional[float] = None
@@ -159,28 +155,12 @@ class DensityLSMScheduler:
             return SchedulerStage.HEURISTIC
         return SchedulerStage.LEVEL_SET
 
-    def should_reinitialize(self, density_update: bool) -> bool:
-        """Reinitialize based on current update mode and configured interval."""
-        interval = (
-            self.config.density_reinit_interval
-            if density_update
-            else self.config.level_set_reinit_interval
-        )
-        return interval > 0 and self.iteration > 0 and self.iteration % interval == 0
-
-    def _can_take_plateau_action(self, step_type: UpdateStepType) -> bool:
-        last_iter = (
-            self._last_density_plateau_iter if step_type == UpdateStepType.DENSITY else self._last_level_set_plateau_iter
-        )
-        return (self.iteration - last_iter) >= self.config.min_plateau_interval
-
     def step(self, step_type: UpdateStepType, objective: Optional[float] = None) -> SchedulerDecision:
         """
         Advance scheduler one epoch.
 
-        Plateau detection is active only in stages 2 and 3. In stage 2 a plateau
-        triggers gradient-comparison request; in stage 3 a plateau while on
-        density-based updates triggers an immediate switch to level-set updates.
+        Plateau detection runs whenever an objective is provided; the driver
+        controls compare/switch timing based on the plateau signal.
         """
         stage = self.stage
         stage_changed = stage != self._prev_stage
@@ -191,15 +171,8 @@ class DensityLSMScheduler:
             self._density_step_count = 0
             self._level_set_step_count = 0
 
-        # detect method switch and reset per-mode plateau timers
-        if self._prev_step_type is None or self._prev_step_type != step_type:
-            if step_type == UpdateStepType.DENSITY:
-                self._last_density_plateau_iter = self.iteration
-            else:
-                self._last_level_set_plateau_iter = self.iteration
-            self._prev_step_type = step_type
         detection = None
-        if objective is not None and stage != SchedulerStage.DENSITY:
+        if objective is not None:
             detection = self._plateau_detector.update(objective)
 
         plateau_flag = False
@@ -208,10 +181,11 @@ class DensityLSMScheduler:
         should_reinit = False
         should_compare = False
         should_stop = False
+        if stage_changed and stage == SchedulerStage.HEURISTIC:
+            should_compare = True
 
         if detection is not None:
-            # only output plateau signal if we're past the minimum interval for this step type
-            plateau_flag = detection.plateau and self._can_take_plateau_action(step_type)
+            plateau_flag = detection.plateau
             mean_rc = detection.mean_relative_change
             if obj_cv is not None:
                 obj_cv = detection.objective_cv
@@ -232,19 +206,13 @@ class DensityLSMScheduler:
                     print(f"Plateau detected for {self._successive_plateau_count} successive checks. Triggering early stopping.")
                     should_reinit = True
                     should_stop = True
-
-                if step_type == UpdateStepType.DENSITY:
-                    self._last_density_plateau_iter = self.iteration
-                else:
-                    self._last_level_set_plateau_iter = self.iteration
             else:
                 self._successive_plateau_count = 0  # reset
 
         # update step counters for reinitialization
         if step_type == UpdateStepType.DENSITY:
+            # keep per-method counters independent of switching
             self._density_step_count += 1
-            self._level_set_step_count = 0
-            self._level_set_compare_count = 0
             if stage == SchedulerStage.HEURISTIC:
                 self._density_compare_count += 1
                 if 0 < self.config.compare_interval <= self._density_compare_count:
@@ -258,8 +226,6 @@ class DensityLSMScheduler:
                 self._density_step_count = 0
         else:
             self._level_set_step_count += 1
-            self._density_step_count = 0
-            self._density_compare_count = 0
             if stage == SchedulerStage.HEURISTIC:
                 self._level_set_compare_count += 1
                 if 0 < self.config.compare_interval <= self._level_set_compare_count:

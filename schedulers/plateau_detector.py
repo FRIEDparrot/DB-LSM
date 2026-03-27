@@ -1,7 +1,10 @@
 from collections import deque
 from dataclasses import dataclass
+import logging
 import numpy as np
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 def relative_change(prev: float, curr: float, eps: float = 1.0e-12) -> float:
     """Absolute relative change between two scalar objectives with safe denom."""
@@ -11,7 +14,7 @@ def relative_change(prev: float, curr: float, eps: float = 1.0e-12) -> float:
 @dataclass
 class PlateauDetectorConfig:
     window: int = 10
-    mean_threshold: float = 5.0e-3
+    mean_threshold: float = 5.0e-2
     cv_threshold: float = 0.15
     eps: float = 1.0e-12
 
@@ -52,6 +55,8 @@ class PlateauDetector:
         obj_std = float(np.std(obj_arr))
         obj_mean = float(np.mean(obj_arr))
         obj_cv = obj_std / max(abs(obj_mean), self.cfg.eps)
+
+        print(f"Plateau metrics: mean_rc={mean_rc}, obj_cv={obj_cv}")
 
         enough_samples = len(self._rel_changes) >= max(3, self.cfg.window // 2)
         plateau = (
