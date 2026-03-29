@@ -22,7 +22,6 @@ letop
 **/bak
 
 # Ignore built docs
-docs/build
 docs/build/*
 !docs/build/html
 !docs/build/html/**/*

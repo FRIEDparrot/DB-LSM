@@ -28,10 +28,10 @@ cellgen.optim.oc module
    :show-inheritance:
    :undoc-members:
 
-cellgen.optim.optim\_backend\_oc module
----------------------------------------
+cellgen.optim.optim\_history module
+-----------------------------------
 
-.. automodule:: cellgen.optim.optim_backend_oc
+.. automodule:: cellgen.optim.optim_history
    :members:
    :show-inheritance:
    :undoc-members:

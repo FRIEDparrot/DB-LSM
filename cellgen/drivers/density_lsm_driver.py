@@ -44,6 +44,7 @@ class _ObjectiveCallingParams(NamedTuple):
 
 @dataclass(frozen=True)
 class DensityLSMDriverConfig:
+    normalize_factor: float = 5.0 # factor x min_mesh_size to normalize the levelset
     # tolerance for compute oia between two methods for switching
     oia_switch_tolerance: float = -0.02  # oia threshold to switch to the better method
     compare_min_interval: int = 5  # minimum number of iterations between comparisons (to avoid noise)
@@ -162,8 +163,8 @@ class DensityLSMDriver:
     def run(self) -> None:
         """Execute the staged optimization loop.
 
-        ### Concepts / Structures
         - **Loop** : One loop contains multiple epochs, and loop will run until reinitialize flag set to true
+
         - **Epoch** : One epoch is one optimization step, the epoch structure is different for the
             2 types of density-based update. e.g. the forward cast frequency would be different
         """
@@ -191,7 +192,10 @@ class DensityLSMDriver:
         """
         # compute fem to compute current objective and derivative
         need_normalize = self.compare_current_step or self.reinitialize_current_step
-        phi = normalize_levelset(self.phi, h_min=self.h_min) if need_normalize else self.phi
+        phi = normalize_levelset(
+            self.phi,
+            h_min=self.h_min,
+            factor=self.config.normalize_factor) if need_normalize else self.phi
 
         if self._have_cached_fem:
             rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens = self._cached_fem_result

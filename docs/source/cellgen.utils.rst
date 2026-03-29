@@ -44,6 +44,14 @@ cellgen.utils.integrate\_functions module
    :show-inheritance:
    :undoc-members:
 
+cellgen.utils.l2\_projection module
+-----------------------------------
+
+.. automodule:: cellgen.utils.l2_projection
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 cellgen.utils.msc module
 ------------------------
 

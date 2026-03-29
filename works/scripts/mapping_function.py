@@ -55,8 +55,8 @@ def main():
     # Add vertical reference line at phi = 0
     ax.vlines(x=0, ymin=0, ymax=max(V_f_list) + 0.1, linestyle='--', color='gray', alpha=0.7, linewidth=1.5)
 
-    ax.set_title('The Mapping Function', fontsize=16, fontweight='bold', pad=15)
-    ax.set_xlabel(r'Design Variable $\phi$', fontsize=14)
+    ax.set_title('Volume Constraint Mapping Function', fontsize=16, fontweight='bold', pad=15)
+    ax.set_xlabel(r'Level Set Function $\phi$', fontsize=14)
     ax.set_ylabel(r'Projected Value $\mathcal{H}$', fontsize=14)
 
     ax.set_xlim([-1, 1])

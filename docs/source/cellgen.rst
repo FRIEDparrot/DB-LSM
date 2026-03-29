@@ -7,15 +7,20 @@ Subpackages
 .. toctree::
    :maxdepth: 4
 
+   cellgen.backend
    cellgen.cells
    cellgen.conn
+   cellgen.drivers
+   cellgen.examples
    cellgen.filters
    cellgen.homo
+   cellgen.interfaces
    cellgen.materials
+   cellgen.metrics
    cellgen.optim
    cellgen.plot
+   cellgen.postprocessing
    cellgen.problems
-   cellgen.protocols
    cellgen.schedulers
    cellgen.sdf
    cellgen.top

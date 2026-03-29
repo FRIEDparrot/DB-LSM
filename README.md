@@ -22,6 +22,6 @@ Notes:
 - If the package layout changes significantly, refresh the stubs with nested apidoc from the repository root:
 
 ```bash
-cd ..
+cd ..  # switch to project root
 PYTHONPATH=. sphinx-nested-apidoc -f -o docs/source cellgen cellgen/tests microgen
 ```

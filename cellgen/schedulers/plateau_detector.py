@@ -34,6 +34,9 @@ class PlateauDetector:
         self.cfg = cfg
         self._objectives: deque[float] = deque(maxlen=cfg.window)
         self._rel_changes: deque[float] = deque(maxlen=cfg.window)
+        # Used for logging
+        self.mean_rc: Optional[float] = None
+        self.objective_cv: Optional[float] = None
 
     def update(self, objective: float) -> PlateauDetectionResult:
         if np.isnan(objective):  # guard against invalid values
@@ -49,14 +52,13 @@ class PlateauDetector:
             return PlateauDetectionResult(None, None, None, plateau=False)
 
         mean_rc = float(np.mean(self._rel_changes))
+        self.mean_rc = mean_rc
 
         # Variation is measured on the target, not on relative changes
         obj_arr = np.array(self._objectives)
         obj_std = float(np.std(obj_arr))
         obj_mean = float(np.mean(obj_arr))
         obj_cv = obj_std / max(abs(obj_mean), self.cfg.eps)
-
-        print(f"Plateau metrics: mean_rc={mean_rc}, obj_cv={obj_cv}")
 
         enough_samples = len(self._rel_changes) >= max(3, self.cfg.window // 2)
         plateau = (

@@ -7,7 +7,7 @@ def oia(delta1: float, delta2: float) -> float:
     :param delta2: Reference method delta
     .. math::
 
-        \text{OIA}_{k} = \frac{\Delta J_{k}^{1}} - \Delta_{k} J_{k}^{2}}{\max \left(\left|\Delta J_{k}^{1}\right|, \left| \Delta J_{k}^{2} \right| \right)}
+        \text{OIA}_{k} = \frac{\Delta J_{k}^{1} - \Delta_{k} J_{k}^{2}}{\max \left(\left|\Delta J_{k}^{1}\right|, \left| \Delta J_{k}^{2} \right| \right)}
 
     Returns ``0.0`` when both deltas are zero to avoid division by zero.
     :return:
