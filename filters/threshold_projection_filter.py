@@ -2,24 +2,7 @@ import numpy as np
 
 from cellgen.utils.integrate_functions import sigmoid
 
-r"""
-Thresholded projection filter for smoothing of the level-set projection density function.
-    This can be used for smoothing density function casted from level-set.
-- 1. Filter goes through (eta, eta), where eta should be volume fraction, preserving the geometry.
-- 2. The steepness of the transition can be controlled by beta, larger beta gives sharper transition.
 
-..math::
-    F(s) =  \frac{\eta \sigma  (\beta ( x - \eta + \theta )) }{1 -\eta  + (2 \eta - 1 ) \sigma (x - \eta + \theta )}
-
-Where \sigma is sigmoid function, given by :
-
-..math::
-    \sigma(x) = \frac{1}{1 + e^{-x}}
-    
-Projection filter helps :
-1. push grayscale toward 0/1, improves late-stage convergence to crisp topology.
-2. give cleaner boundaries 
-"""
 
 def threshold_heaviside(x:np.ndarray, eta, beta, theta):
     """
@@ -52,13 +35,33 @@ def threshold_heaviside_grad(x: np.ndarray, eta, beta, theta):
     return dy_dx
 
 class ThresholdProjectionFilter:
-    def __init__(self, beta=10.0, eta=0.5):
-        """
-        :param beta: steepness value, larger beta gives sharper transition
+    r"""
+    Thresholded projection filter for smoothing of the level-set projection density function.
+        This can be used for smoothing density function casted from level-set.
+    - 1. Filter goes through (eta, eta), where eta should be volume fraction, preserving the geometry.
+    - 2. The steepness of the transition can be controlled by beta, larger beta gives sharper transition.
 
-        :param eta: middle value used as level set threshold for projection,
-            we can use 0.5 for (0, 1) levelset, but we suggest using volume fraction here
-        """
+    .. math::
+
+        F(s) =  \frac{\eta \sigma  (\beta ( x - \eta + \theta )) }{1 -\eta  + (2 \eta - 1 ) \sigma (x - \eta + \theta )}
+
+    Where :math:`\sigma` is sigmoid function, given by :
+
+    .. math::
+
+        \sigma(x) = \frac{1}{1 + e^{-x}}
+
+    :param beta: steepness value, larger beta gives sharper transition
+
+    :param eta: middle value used as level set threshold for projection,
+        we can use 0.5 for (0, 1) levelset, but we suggest using volume fraction here
+
+    Projection filter helps :
+    1. push grayscale toward 0/1, improves late-stage convergence to crisp topology.
+    2. give cleaner boundaries
+
+    """
+    def __init__(self, beta=10.0, eta=0.5):
         self.beta = beta
         self.eta = eta
 

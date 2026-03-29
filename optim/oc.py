@@ -27,7 +27,9 @@ def optimization_criteria(
         rho_min (float): Minimum density.
         rho_max (float): Maximum density.
         method (str): Method for Lagrange multiplier update ("bisection" or "asymptotic").
-    
+
+    For the proof of asymptotic algorithm, see `docs/proofs/OC_Asymptotic_Proof.pdf`.
+
     Returns:
         fem.Function: Updated density function after OC update.
         float: Final Lagrange multiplier value used for update.
