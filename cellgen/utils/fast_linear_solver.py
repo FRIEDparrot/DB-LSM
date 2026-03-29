@@ -42,5 +42,5 @@ def solve_linear_problem(
     solver.getPC().setType(PETSc.PC.Type.LU)  # LU factorization
     solver.setFromOptions()  # allow command line override of solver options
 
-    solver.step_forward(b, u.x.petsc_vec)
+    solver.solve(b, u.x.petsc_vec)
     u.x.scatter_forward()

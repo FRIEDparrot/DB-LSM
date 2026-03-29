@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from tqdm import tqdm
 from nullspace_optimizer import EuclideanOptimizable, nlspace_solve
 
+from cellgen.backend.optim_backend_mma import MMADensityBackend
 from cellgen.interfaces import DensityDisplacementInterface
 from cellgen.filters import DistanceBasedFilter, ProjectionFilter
 from cellgen.materials import MaterialProperty
@@ -151,6 +152,8 @@ class SIMPOptimProblem(
         if backend_name == "oc":
             backend_config = OCBackendConfig.from_problem_config(self.config)
             return OCBackend(cfg=backend_config, elem_vols=self.elem_vols)
+        elif backend_name == "mma":
+            return MMADensityBackend(elem_vols=self.elem_vols, vf=0.4)
         else:
             raise ValueError(f"Unknown optimization backend: {backend_name}, use 'oc'.")
 
