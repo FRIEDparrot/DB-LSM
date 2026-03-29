@@ -21,7 +21,7 @@ class ObjectiveResult:
     The gradient type should be give by `solver_type` being updated (e.g., dJ/drho
         for density updates, shape sensitivity for level-set updates).
     """
-    objective: Optional[numbers.Real]    # the total objective value
+    objective: Optional[Any]    # the total objective value
     gradient: Union[np.ndarray|fem.Function]
 
 
