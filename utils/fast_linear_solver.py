@@ -11,7 +11,7 @@ def solve_linear_problem(
     a, L, u:fem.Function, bcs: list,
 ) -> None :
     """
-    Use PETSc's direct solvers to solve the linear problem defined by bilinear
+    Use PETSc's direct solvers to step_forward the linear problem defined by bilinear
     form ``a`` and linear form ``L``.
 
     Parameters
@@ -38,9 +38,9 @@ def solve_linear_problem(
 
     solver = PETSc.KSP().create(comm)
     solver.setOperators(A)
-    solver.setType(PETSc.KSP.Type.PREONLY)  # direct solve
+    solver.setType(PETSc.KSP.Type.PREONLY)  # direct step_forward
     solver.getPC().setType(PETSc.PC.Type.LU)  # LU factorization
     solver.setFromOptions()  # allow command line override of solver options
 
-    solver.solve(b, u.x.petsc_vec)
+    solver.step_forward(b, u.x.petsc_vec)
     u.x.scatter_forward()

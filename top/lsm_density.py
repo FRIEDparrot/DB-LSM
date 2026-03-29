@@ -83,7 +83,7 @@ def level_set_to_density(
     Convert level-set function to density function space, and compute the derivative of density w.r.t. level-set for sensitivity analysis
 
     The mapping is based on a smooth Heaviside function with a scale parameter alpha and sharpness parameter beta.
-    We solve for alpha to match the target volume fraction, which can be done efficiently with bisection or bounded minimization.
+    We step_forward for alpha to match the target volume fraction, which can be done efficiently with bisection or bounded minimization.
 
     .. math::
 
