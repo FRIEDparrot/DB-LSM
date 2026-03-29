@@ -116,8 +116,8 @@
         <mxCell id="H8DxdK4flqng9o5vhK2H-31" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="new Level Set" vertex="1">
           <mxGeometry height="44" width="88" x="528" y="698" as="geometry" />
         </mxCell>
-        <mxCell id="o6pEBVS0wrQKl971ylzD-58" parent="1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" value="Density method (OC)" vertex="1">
-          <mxGeometry height="26" width="131" x="1240.5" y="159" as="geometry" />
+        <mxCell id="o6pEBVS0wrQKl971ylzD-58" parent="1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" value="Density based solver (OC)" vertex="1">
+          <mxGeometry height="26" width="159" x="1245" y="159" as="geometry" />
         </mxCell>
         <mxCell id="o6pEBVS0wrQKl971ylzD-69" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;rounded=0;" value="">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
@@ -131,8 +131,8 @@
             <mxPoint x="1243.5" y="200" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="o6pEBVS0wrQKl971ylzD-71" parent="1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" value="Level Set with Gradient Transfer (MMA)" vertex="1">
-          <mxGeometry height="26" width="229" x="1242.5" y="188" as="geometry" />
+        <mxCell id="o6pEBVS0wrQKl971ylzD-71" parent="1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" value="Gradient based solver (MMA)" vertex="1">
+          <mxGeometry height="26" width="175" x="1245" y="188" as="geometry" />
         </mxCell>
         <mxCell id="o6pEBVS0wrQKl971ylzD-72" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;endWidth=10.952380952380953;" value="">
           <mxGeometry height="50" relative="1" width="50" as="geometry">

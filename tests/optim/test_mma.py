@@ -15,7 +15,7 @@ def test_mma_solves_unconstrained_problem():
     x0 = np.array([0.9, 0.2, 0.8])
     problem = QuadraticMMA()
 
-    result = problem.solve(x0, x_min=x_min, x_max=x_max, max_iter=50, tol=1e-5)
+    result = problem.step_forward(x0, x_min=x_min, x_max=x_max, max_iter=50, tol=1e-5)
 
     assert np.all(result >= x_min) and np.all(result <= x_max)
     assert np.linalg.norm(result - 0.5) < 0.15
@@ -26,8 +26,8 @@ def test_mma_reuse_solver_with_bounds_set_once():
     x_max = np.ones(4)
     problem = QuadraticMMA()
 
-    first = problem.solve(np.array([0.8, 0.6, 0.7, 0.9]), x_min=x_min, x_max=x_max)
-    second = problem.solve(np.array([0.1, 0.2, 0.3, 0.4]))
+    first = problem.step_forward(np.array([0.8, 0.6, 0.7, 0.9]), x_min=x_min, x_max=x_max)
+    second = problem.step_forward(np.array([0.1, 0.2, 0.3, 0.4]))
 
     for res in (first, second):
         assert np.all(res >= x_min) and np.all(res <= x_max)

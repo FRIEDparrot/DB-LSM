@@ -68,7 +68,7 @@ def main():
     a = ufl.lhs(F)
     L = ufl.rhs(F)
 
-    # solve the linear system
+    # step_forward the linear system
     bc1 = dirichletbc(u_D, boundary_dofs)
     problem = LinearProblem(a, L, bcs=[bc1], petsc_options_prefix="fem",
                             petsc_options={"ksp_type": "preonly", "pc_type": "lu"})

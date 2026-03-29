@@ -83,7 +83,7 @@ class Cell2DConnectivityProblem(SIMPOptimProblem):
         
         # Solve
         problem = fem.petsc.LinearProblem(a, L, bcs=self.bcs)
-        u_sol = problem.solve()
+        u_sol = problem.step_forward()
         return u_sol
 
 problem = Cell2DConnectivityProblem(

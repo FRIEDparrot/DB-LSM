@@ -137,7 +137,7 @@ class CellHomogenization:
         
         eps0_group = unit_strain_tensors(dim=self.dim) # unit strain tensor function  
         l = len(eps0_group)
-        # solve the homogenization problem for each directional load case 
+        # step_forward the homogenization problem for each directional load case
         progress_bar = tqdm.tqdm(total=l, desc="Solving homogenization problems")
         for i in range(l) :
             # get the unit strain tensor eps0_ij
