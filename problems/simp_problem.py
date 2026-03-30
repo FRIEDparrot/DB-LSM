@@ -123,10 +123,14 @@ class SIMPOptimProblem(
             else dc_drho
         )
         dc_drho_filtered = dc_drho_filtered * factor # chain rule for projection
+
+        obj = np.sum(c_i * self.elem_vols)
+        print(f"Objective: {obj:.4e}")
+
         rho_new_arr = self.backend.update(
             design_field=rho_filtered,
             objective=ObjectiveResult(
-                objective=float(np.sum(c_i * self.elem_vols)),
+                objective=obj,
                 gradient=dc_drho_filtered,
             )
         )
@@ -150,8 +154,8 @@ class SIMPOptimProblem(
 
     def _initialize_backend(self, backend_name: str) -> DensityTypeBackend:
         if backend_name == "oc":
-            backend_config = OCBackendConfig.from_problem_config(self.config)
-            return OCBackend(cfg=backend_config, elem_vols=self.elem_vols)
+            oc_config = OCBackendConfig.from_problem_config(self.config)
+            return OCBackend(cfg=oc_config, elem_vols=self.elem_vols)
         elif backend_name == "mma":
             return MMADensityBackend(elem_vols=self.elem_vols, vf=0.4)
         else:

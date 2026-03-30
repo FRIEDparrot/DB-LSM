@@ -16,15 +16,15 @@ class MMAConfig:
         metadata={"help": "Asymptote update scaling factor. (s in essay)"},
     )
     dual_max_iter: int = field(
-        default=200,
+        default=50,
         metadata={"help": "Maximum iterations for dual optimization."},
     )
     dual_step: float = field(
-        default=0.2,
+        default=0.5,
         metadata={"help": "Step size for dual variable updates."},
     )
     dual_tol: float = field(
-        default=1e-4,
+        default=1e-3,
         metadata={"help": "Tolerance for dual optimization convergence."},
     )
     move: float = field(
@@ -65,11 +65,12 @@ class MMASolver:
         self.m = 0
         self.config = config if config is not None else MMAConfig()
         self.constraints: list[Callable] = []
+        self.constraint_derivatives: list[Callable] = []
         self.cons_targets: list[float | None] = []
-        self.low_bnd = np.asarray(low_bnd, dtype=float)
-        self.up_bnd = np.asarray(up_bnd, dtype=float)
-        self.x_min = self.low_bnd
-        self.x_max = self.up_bnd
+        self.low_bnd = np.asarray(low_bnd, dtype=float).copy()
+        self.up_bnd = np.asarray(up_bnd, dtype=float).copy()
+        self.x_min = self.low_bnd.copy()  # prevent getting the inference
+        self.x_max = self.up_bnd.copy()
         self.n = len(self.x_min)
         self.L: np.ndarray | None = None
         self.U: np.ndarray | None = None
@@ -83,6 +84,7 @@ class MMASolver:
     def add_constraint(
         self,
         f: Callable,
+        df_dx: Callable| None = None,
         target: float | None = None,
     ):
         """
@@ -91,15 +93,34 @@ class MMASolver:
         This should be a linear function that can easily compute the gradient by finite difference.
         """
         self.constraints.append(f)
+        self.constraint_derivatives.append(df_dx)
         self.cons_targets.append(target)
         self.m = self.m + 1
 
+    def _set_bounds(self, x0: np.ndarray, x_min: np.ndarray | None, x_max: np.ndarray | None):
+        """
+        Update bounds x_min and x_max
+
+        :param x0:
+        :param x_min:
+        :param x_max:
+        :return:
+        """
+        if x_min is not None:
+            assert len(x0) == len(x_min), "x0, x_min must have the same length"
+            self.x_min = np.asarray(np.maximum(x_min, self.low_bnd), dtype=float)
+        else:
+            self.x_min = self.low_bnd.copy()
+        if x_max is not None:
+            assert len(x0) == len(x_max), "x0, x_max must have the same length"
+            self.x_max = np.asarray(np.minimum(x_max, self.up_bnd), dtype=float)
+        else:
+            self.x_max = self.up_bnd.copy()
+
     def _initialize_asymptotes(self, x: np.ndarray):
-        if self.low_bnd is None or self.up_bnd is None:
-            raise ValueError("Bounds must be set before initializing asymptotes.")
         span = self.up_bnd - self.low_bnd
-        self.L = x - span * self.config.asyinit
-        self.U = x + span * self.config.asyinit
+        self.L = np.maximum(x - span * self.config.asyinit, self.low_bnd)
+        self.U = np.minimum(x + span * self.config.asyinit, self.up_bnd)
 
     def _update_asymptotes(
         self,
@@ -112,8 +133,8 @@ class MMASolver:
 
         For k <= 1 (not enough history), simply initialize.
         For k >= 2, detect oscillation: if (x_k - x_{k-1}) and (x_{k-1} - x_{k-2})
-        have opposite signs, the variable is oscillating, so we shrink the asymptote
-        distance. Otherwise, we enlarge it.
+        have opposite signs, the variable is oscillating, so we **shrink the asymptote**
+            distance. Otherwise, we enlarge it for a faster convergence.
         """
         if self.L is None or self.U is None:
             self._initialize_asymptotes(x_k)
@@ -127,26 +148,12 @@ class MMASolver:
         diff2 = x_km1 - x_km2
         osc = diff1 * diff2 < 0.0
 
-        shrink = self.config.asydecr if np.any(osc) else 1.0
-        enlarge = 1/np.sqrt(self.config.asydecr) if self.config.asydecr > 0 else 1.0
-
-        self.L[osc] = x_k[osc] - shrink * (
-            x_km1[osc] - self.L[osc]
-        )
-        self.U[osc] = x_k[osc] + shrink * (
-            self.U[osc] - x_km1[osc]
-        )
-        self.L[~osc] = x_k[~osc] - (
-            x_km1[~osc] - self.L[~osc]
-        ) * enlarge
-        self.U[~osc] = x_k[~osc] + (
-            self.U[~osc] - x_km1[~osc]
-        ) * enlarge
-        
+        # `osc` is a boolean array, e.g., [True, False, True]
+        gamma = np.where(osc, self.config.asydecr, 1.0 / np.sqrt(self.config.asydecr))
         eps = 1e-6 * (self.x_max - self.x_min)
-        self.L = np.minimum(self.L, x_k - eps)
-        self.U = np.maximum(self.U, x_k + eps)
-        
+        self.L = np.minimum(x_k - gamma * (x_km1 - self.L), x_k - eps)
+        self.U = np.maximum(x_k + gamma * (self.U - x_km1), x_k + eps)
+
     def _compute_move_limits(self, x: np.ndarray):
         r"""
         Compute next asymptotes (move limits) alpha and beta based on current x and the asymptotes L and U.
@@ -163,41 +170,18 @@ class MMASolver:
         """
         if self.L is None or self.U is None:
             raise ValueError("Asymptotes must be initialized before computing move limits.")
-        alpha_ = self.L + 0.1 * (x - self.L)
-        beta_ = self.U - 0.1 * (self.U - x)
 
-        alpha_ = np.minimum(alpha_, x - 1e-9)
-        beta_ = np.maximum(beta_, x + 1e-9)
+        span = self.up_bnd - self.low_bnd
+        alpha_ = np.maximum(self.L + 0.1 * (x - self.L), x - self.config.move * span)
+        beta_ = np.minimum(self.U - 0.1 * (self.U - x), x + self.config.move * span)
+        alpha_ = np.clip(alpha_, self.x_min, x - 1e-9)
+        beta_ = np.clip(beta_, x + 1e-9, self.x_max)
 
-        alpha_ = np.maximum(alpha_, self.L + 1e-12, self.x_min)
-        beta_ = np.minimum(beta_, self.U - 1e-12, self.x_max)
-
-        x_range = self.x_max - self.x_min
-        move_range = self.config.move * x_range
-        alpha_ = np.maximum(alpha_, x - move_range)
-        beta_ = np.minimum(beta_, x + move_range)
         return alpha_, beta_
-    
-    def _set_bounds(self, x0: np.ndarray, x_min: np.ndarray | None, x_max: np.ndarray | None):
-        """
-        Update bounds x_min and x_max
-        :param x0:
-        :param x_min:
-        :param x_max:
-        :return:
-        """
-        if x_min is not None:
-            assert len(x0) == len(x_min) , "x0, x_min must have the same length"
-            self.x_min = np.asarray(np.maximum(x_min, self.low_bnd), dtype=float)
-        else:
-            self.x_min = self.low_bnd
-        if x_max is not None:
-            assert len(x0) == len(x_max), "x0, x_max must have the same length"
-            self.x_max = np.asarray(np.minimum(x_max, self.up_bnd), dtype=float)
-        else:
-            self.x_max = self.up_bnd
 
-    def _compute_pqr(self, k, x_k: np.ndarray,
+    def _compute_pqr(self,
+                     k: int,
+                     x_k: np.ndarray,
                      f: float| None=None,
                      df_dx: np.ndarray| None=None):
         r"""
@@ -222,11 +206,11 @@ class MMASolver:
             assert f is not None and df_dx is not None, "Objective function value and gradient must be provided for k=0."
             x_k = np.asarray(x_k, dtype=float)
             f_val = f
-            grad = df_dx
+            grad = df_dx if df_dx is not None else finite_difference(lambda x: f, x_k)
         else:
             x_k = np.asarray(x_k, dtype=float)
             f_val = self.constraints[k-1](x_k)
-            grad = finite_difference(self.constraints[k - 1], x_k)
+            grad = self.constraint_derivatives[k-1](x_k) if self.constraint_derivatives[k-1] is not None else finite_difference(self.constraints[k - 1], x_k)
 
         denom_u = np.maximum(self.U - x_k, 1e-12)
         denom_l = np.maximum(x_k - self.L, 1e-12)
@@ -325,6 +309,9 @@ class MMASolver:
         .. math::
             \frac{ \partial W }{ \partial y_{j} }  = -b_{i} + \sum_{j = 1}^{n} \left(\frac{p_{ij}}{U_{j} - x_{j}} + \frac{q_{ij}}{x_{j} - L_{j}}\right)
 
+        .. note::
+            For satisfying all the constraints, we need to iterate the
+
         :param x_0:
         :param f0:
         :param df_dx:
@@ -359,7 +346,7 @@ class MMASolver:
             
             grad = -b + (p / denom_u + q / denom_l).sum(axis=1)
             # for grad < 0, the constraint is satisfied, so we do not need to increase the dual variable.
-            
+
             if np.linalg.norm(grad) < cfg.dual_tol:
                 break
             y = np.maximum(0.0, y + grad * cfg.dual_step)
@@ -367,15 +354,17 @@ class MMASolver:
             x_current = self._compute_next_xk(y, alpha_k, beta_k, p0, q0, p, q)
             
             if it == cfg.dual_max_iter - 1:
-                print("Warning: Dual optimization did not converge within the maximum number of iterations.")
+                print("Warning: Dual problem did not converge, The constraints")
                 print("grad : ", np.linalg.norm(grad), "tolerance: ", cfg.dual_tol)
+            
+            print("grad:", np.linalg.norm(grad), "y:", y)
         return x_current
 
     def step(
         self,
         x0: np.ndarray,
         J: float,
-        dJ_dx: np.ndarray,
+        dJ_dx: np.ndarray | None,
         x_min: np.ndarray | None = None,
         x_max: np.ndarray | None = None,
     ) -> np.ndarray:
@@ -383,7 +372,8 @@ class MMASolver:
 
         :param x0:
         :param J:
-        :param dJ_dx:
+        :param dJ_dx: derivative of objective function, if None, it will be computed by finite difference,
+                which is less efficient.
         :param x_min:
         :param x_max:
         :return:
@@ -397,7 +387,7 @@ class MMASolver:
             J,
             dJ_dx,
             alpha_k,
-            beta_k
+            beta_k,
         )
         self.x_km2 = self.x_km1
         self.x_km1 = x_k
