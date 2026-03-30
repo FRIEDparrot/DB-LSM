@@ -402,7 +402,7 @@ class DensityLSMOptimProblem(
         """
         Solve the topology optimization problem using the staged density/level-set driver.
 
-        Only create driver instance under step_forward function
+        Only create driver instance under step function
         """
         cfg = self.config
         self._prev_interface_area = None

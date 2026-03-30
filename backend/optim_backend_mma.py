@@ -1,9 +1,8 @@
 import numpy as np
-import
 
 from cellgen.backend import ObjectiveResult
 from cellgen.backend.optim_backends import DensityTypeBackend
-from cellgen.optim import MMAProblem, MMAConfig
+from cellgen.optim import MMASolver, MMAConfig
 
 """
 Topology Optimization Using MMA backend
@@ -16,9 +15,9 @@ class MMADensityBackend(DensityTypeBackend):
     def __init__(self, elem_vols: np.ndarray, vf: float =0.4):
         super().__init__()
         cfg = MMAConfig()
-        self.mma_problem = MMAProblem(
-            x_min=np.ones_like(elem_vols) * 1e-3,
-            x_max=np.ones_like(elem_vols),
+        self.mma_problem = MMASolver(
+            low_bnd=np.ones_like(elem_vols) * 1e-3,
+            up_bnd=np.ones_like(elem_vols),
             config=cfg
         )
         self.mma_problem.add_constraint(
@@ -29,6 +28,6 @@ class MMADensityBackend(DensityTypeBackend):
                design_field: np.ndarray,
                objective: ObjectiveResult,
                **kwargs) -> np.ndarray:
-        return self.mma_problem.step_forward(
+        return self.mma_problem.step(
             design_field, J=objective.objective, dJ_dx=objective.gradient
         )
