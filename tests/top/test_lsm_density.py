@@ -10,7 +10,7 @@ from cellgen.top.lsm_density import (
     level_set_to_density, density_to_level_set,
 )
 from cellgen.utils import min_mesh_size
-from cellgen.examples import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example
 
 
 # ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import numpy as np 
 
-from cellgen.optim import MMAProblem
+from cellgen.optim import MMASolver
 
 def J(x):
     C1 = 0.0624
@@ -11,17 +11,17 @@ def dJ_dx(x):
     return np.array([C1, C1, C1, C1, C1])
 
 def constraint1(x: np.ndarray) -> float:
-    return 61 / (x[0] ** 3) + 37 / (x[1] ** 3) + 19 / (x[2] ** 3) + 7 / (x[3] ** 3) + 1 / (x[4] ** 3) 
+    return 61 / (x[0] ** 3) + 37 / (x[1] ** 3) + 19 / (x[2] ** 3) + 7 / (x[3] ** 3) + 1 / (x[4] ** 3)  - 1.0
     
 def test_mma_example():
     """
     MMA example in the essay 
     """
-    problem = MMAProblem(
-        x_min=np.array([0, 0, 0, 0, 0]) + 1e-5,
-        x_max=np.array([10, 10, 10, 10, 10]),
+    problem = MMASolver(
+        low_bnd=np.array([0, 0, 0, 0, 0]) + 1e-5,
+        up_bnd=np.array([10, 10, 10, 10, 10]),
     )
-    problem.add_constraint(constraint1, 1.0)
+    problem.add_constraint(constraint1, 0.0)
 
     x_optim = np.ones(5) * 5.0
 
@@ -29,7 +29,7 @@ def test_mma_example():
     for i in range(100):
         obj = J(x_optim)
         obj_drv = dJ_dx(x_optim)
-        x_optim = problem.step_forward(x0 = x_optim, J=obj, dJ_dx=obj_drv)
+        x_optim = problem.step(x0 = x_optim, J=obj, dJ_dx=obj_drv)
         if last_J is not None and abs(obj - last_J) < 1e-5:
             print(f"Converged after {i} iterations.")
             break

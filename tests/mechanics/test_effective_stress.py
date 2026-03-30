@@ -1,5 +1,5 @@
 from dolfinx import mesh, fem
-from cellgen.examples import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example
 from cellgen.mechanics import (
     effective_stress_u,
     effective_strain_e,

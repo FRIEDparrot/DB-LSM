@@ -7,18 +7,34 @@ from cellgen.utils import finite_difference
 
 @dataclass
 class MMAConfig:
-    s0: float  = field(
+    asyinit: float  = field(
         default=0.5,
-        metadata={"help": "Initial asymptote scaling factor."},    
+        metadata={"help": "Initial asymptote scaling factor (s0 in essay)."},
     )  
-    s: float = field(
+    asydecr: float = field(
         default=0.7,
-        metadata={"help": "Asymptote update scaling factor."},
+        metadata={"help": "Asymptote update scaling factor. (s in essay)"},
+    )
+    dual_max_iter: int = field(
+        default=200,
+        metadata={"help": "Maximum iterations for dual optimization."},
+    )
+    dual_step: float = field(
+        default=0.2,
+        metadata={"help": "Step size for dual variable updates."},
+    )
+    dual_tol: float = field(
+        default=1e-4,
+        metadata={"help": "Tolerance for dual optimization convergence."},
+    )
+    move: float = field(
+        default=0.2,
+        metadata={"help": "Move limit factor for per-iteration bound updates."},
     )
 
-class MMAProblem:
+class MMASolver:
     r"""
-    An MMA problem solver in python for general gradient optimization problem
+    An MMA solver in python for general gradient optimization problem
 
     .. math ::
         \begin{aligned}
@@ -27,36 +43,40 @@ class MMAProblem:
         &  \quad  \underline{x}_{j} \leq  x_{j} \leq \overline{x}_{j}  \quad  \text{for } j = 1, \dots n \\
         \end{aligned}
 
-    The function x and constraints are needed. by default it use finite difference to compute gradient,
+    The function x and constraints are needed. For every `step`, the objective and
+        its gradient is needed, use `add_constraint` to add a constraint function
 
-    but users can also override the objective_function_derivative method to provide more efficient gradient computation.
+    Args:
+        low_bnd (np.ndarray | None): Lower bounds for design variables.
+        up_bnd (np.ndarray | None): Upper bounds for design variables.
+
+    .. seealso ::
+        The official MMA theory in original paper: https://doi.org/10.1002/nme.1620240207.
+
+    This solver automatically record the history of design variables to update the asymptotes,
+        use different solver for different problem, or call `clear_history` to reset the history.
     """
     def __init__(
         self,
-        x_min: np.ndarray,
-        x_max: np.ndarray,
-        design_mask: np.ndarray | None = None,
-        config: MMAConfig = MMAConfig(),
+        low_bnd: np.ndarray,
+        up_bnd: np.ndarray,
+        config: MMAConfig|None = None,
     ):
-        r"""
-        Initialize the MMA problem optimizer. 
-
-        Args:
-            x_min (np.ndarray | None): Lower bounds for design variables.
-            x_max (np.ndarray | None): Upper bounds for design variables.
-            design_mask (np.ndarray | None): Mask for design variables (not used in this implementation
-        """
         self.m = 0
+        self.config = config if config is not None else MMAConfig()
         self.constraints: list[Callable] = []
         self.cons_targets: list[float | None] = []
-        self.x_min_global = np.asarray(x_min, dtype=float)
-        self.x_max_global = np.asarray(x_max, dtype=float)
-        self.x_min = self.x_min_global
-        self.x_max = self.x_max_global
+        self.low_bnd = np.asarray(low_bnd, dtype=float)
+        self.up_bnd = np.asarray(up_bnd, dtype=float)
+        self.x_min = self.low_bnd
+        self.x_max = self.up_bnd
         self.n = len(self.x_min)
         self.L: np.ndarray | None = None
         self.U: np.ndarray | None = None
-        self.config = config
+        self.x_km1 = None
+        self.x_km2 = None
+
+    def clear_history(self):
         self.x_km1 = None
         self.x_km2 = None
 
@@ -67,17 +87,19 @@ class MMAProblem:
     ):
         """
         Add a constraint f_i(x) <= target.
+
+        This should be a linear function that can easily compute the gradient by finite difference.
         """
         self.constraints.append(f)
         self.cons_targets.append(target)
         self.m = self.m + 1
-    
+
     def _initialize_asymptotes(self, x: np.ndarray):
-        if self.x_min is None or self.x_max is None:
+        if self.low_bnd is None or self.up_bnd is None:
             raise ValueError("Bounds must be set before initializing asymptotes.")
-        span = self.x_max - self.x_min
-        self.L = x - span * self.config.s0
-        self.U = x + span * self.config.s0
+        span = self.up_bnd - self.low_bnd
+        self.L = x - span * self.config.asyinit
+        self.U = x + span * self.config.asyinit
 
     def _update_asymptotes(
         self,
@@ -105,8 +127,8 @@ class MMAProblem:
         diff2 = x_km1 - x_km2
         osc = diff1 * diff2 < 0.0
 
-        shrink = self.config.s if np.any(osc) else 1.0
-        enlarge = 1/np.sqrt(self.config.s) if self.config.s > 0 else 1.0
+        shrink = self.config.asydecr if np.any(osc) else 1.0
+        enlarge = 1/np.sqrt(self.config.asydecr) if self.config.asydecr > 0 else 1.0
 
         self.L[osc] = x_k[osc] - shrink * (
             x_km1[osc] - self.L[osc]
@@ -126,38 +148,81 @@ class MMAProblem:
         self.U = np.maximum(self.U, x_k + eps)
         
     def _compute_move_limits(self, x: np.ndarray):
+        r"""
+        Compute next asymptotes (move limits) alpha and beta based on current x and the asymptotes L and U.
+
+        .. math::
+            \alpha_{j}^{k}  = L_{j}^{(k)}+ 0.1 x_{j}^{(k)} \qquad  \beta_{j}^{k} = 0.9 U_{j}^{(k)} + 0.1 x_{j}^{(k)}
+        
+        so that : 
+        
+        .. math::
+            L_{j}^{(k) } < \alpha_{j}^{(k)} < x_{j}^{(k)} < \beta_{j}^{(k)} < U_{j}^k
+        :param x:
+        :return:
+        """
         if self.L is None or self.U is None:
             raise ValueError("Asymptotes must be initialized before computing move limits.")
         alpha_ = self.L + 0.1 * (x - self.L)
         beta_ = self.U - 0.1 * (self.U - x)
-        
+
         alpha_ = np.minimum(alpha_, x - 1e-9)
         beta_ = np.maximum(beta_, x + 1e-9)
-        
+
         alpha_ = np.maximum(alpha_, self.L + 1e-12, self.x_min)
         beta_ = np.minimum(beta_, self.U - 1e-12, self.x_max)
-        return alpha_, beta_ 
+
+        x_range = self.x_max - self.x_min
+        move_range = self.config.move * x_range
+        alpha_ = np.maximum(alpha_, x - move_range)
+        beta_ = np.minimum(beta_, x + move_range)
+        return alpha_, beta_
     
     def _set_bounds(self, x0: np.ndarray, x_min: np.ndarray | None, x_max: np.ndarray | None):
+        """
+        Update bounds x_min and x_max
+        :param x0:
+        :param x_min:
+        :param x_max:
+        :return:
+        """
         if x_min is not None:
             assert len(x0) == len(x_min) , "x0, x_min must have the same length"
-            self.x_min = np.asarray(np.maximum(x_min, self.x_min_global), dtype=float)
+            self.x_min = np.asarray(np.maximum(x_min, self.low_bnd), dtype=float)
         else:
-            self.x_min = self.x_min_global
+            self.x_min = self.low_bnd
         if x_max is not None:
             assert len(x0) == len(x_max), "x0, x_max must have the same length"
-            self.x_max = np.asarray(np.minimum(x_max, self.x_max_global), dtype=float)
+            self.x_max = np.asarray(np.minimum(x_max, self.up_bnd), dtype=float)
         else:
-            self.x_max = self.x_max_global
+            self.x_max = self.up_bnd
 
-    def _compute_pqr(self,k, x_k: np.ndarray, J: float, dJ_dx: np.ndarray):
-        """
+    def _compute_pqr(self, k, x_k: np.ndarray,
+                     f: float| None=None,
+                     df_dx: np.ndarray| None=None):
+        r"""
         compute p_k, q_k, r_k for the k-th function (objective or constraint) at the current point x_k.
+
+        .. math::
+            p_{ij}^{(k)} = \begin{cases}
+            (U_{j}^{(k)} - x_{j}^{(k)})^{2} \frac{ \partial f_{i} }{ \partial x_{j} }  &   \frac{ \partial f_{i}}{ \partial x_{j} } \geq  0  \\
+            0  &  \text{others}
+            \end{cases} 
+
+        .. math::
+            q_{ij}^{(k)} = \begin{cases}
+            - (x_{j}^{(k)} - L_{j}^{(k)})^{2} \frac{ \partial f_{i}}{ \partial x_{j} }  \qquad  \frac{ \partial f_{i} }{ \partial x_{j} }  < 0 \\
+            0 \qquad \text{others}
+            \end{cases}
+
+        .. math::
+            r_{i}^{(k)} = f_{i} (x^{(k)}) -  \sum_{j =1}^{n} \left( \frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}^{(k)}} +  \frac{q_{ij}^{(k)}}{x_{j}^{(k)} - L_{j}^{(k)}}\right)
         """
         if k == 0:
+            assert f is not None and df_dx is not None, "Objective function value and gradient must be provided for k=0."
             x_k = np.asarray(x_k, dtype=float)
-            f_val = J
-            grad = dJ_dx
+            f_val = f
+            grad = df_dx
         else:
             x_k = np.asarray(x_k, dtype=float)
             f_val = self.constraints[k-1](x_k)
@@ -183,18 +248,23 @@ class MMAProblem:
         r"""
         Given dual variables y >= 0, compute the optimal primal x analytically.
 
-        The Lagrangian derivative w.r.t. x_j:
-            dL/dx_j = p*_j / (U_j - x_j)^2 - q*_j / (x_j - L_j)^2
+        The Lagrangian derivative w.r.t. :math: `x_j`:
+
+        .. math::
+            dL/dx_j = p^*_j / (U_j - x_j)^2 - q^*_j / (x_j - L_j)^2
 
         where:
-            p*_j = p_{0j} + sum_i y_i * p_{ij}
-            q*_j = q_{0j} + sum_i y_i * q_{ij}
+        .. math::
+            p^*_j = p_{0j} + \sum_i y_i * p_{ij} \\
+            q^*_j = q_{0j} + \sum_i y_i * q_{ij}
 
         Three cases per variable j:
         1) dL/dx_j(alpha_j) >= 0 => x_j = alpha_j
         2) dL/dx_j(beta_j)  <= 0 => x_j = beta_j
         3) Interior optimum:
-            x_j = (L_j * sqrt(p*_j) + U_j * sqrt(q*_j)) / (sqrt(p*_j) + sqrt(q*_j))
+
+        .. math::
+            x_{j} = \frac{L_{j} \sqrt{p^{*}} + U_{j} \sqrt{q^{*}} }{\sqrt{p^{*} }+ \sqrt{q^{*}}}\qquad  p^{*} = p_{0j} + y^{T}p_{j} \qquad  q^{*} = q_{0j} + y^{T }q_{j}
         """
         p_ast = p0 + (y @ p if y.size else 0.0)
         q_ast = q0 + (y @ q if y.size else 0.0)
@@ -230,25 +300,50 @@ class MMAProblem:
     def _solve_subproblem(
         self,
         x_0: np.ndarray,
-        J: float,
-        dJ_dx: np.ndarray,
+        f0: float,
+        df_dx: np.ndarray,
         alpha_k: np.ndarray,
         beta_k: np.ndarray,
-        dual_max_iter: int = 50,
-        dual_step: float = 1,
-        dual_tol: float = 1e-5,
     ):
-        # compute true bounds for the subproblem by intersecting with the move limits.
+        r"""
+        Solve the subproblem  of the MMA
+
+        .. math::
+            \text{minimize} \qquad f_{0}^{(k)} =  \sum_{j = 1}^{n} \left(\frac{p_{0j}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{0j}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{0}^{(k)}
+
+
+        .. math::
+             l= r_{0} - y^{T} b + \sum _{j= 1}^{n} l_{j} (x_{j}, y)
+
+        where:
+        .. math::
+            l_{j}  =  \frac{p^{*}}{U_{j} - x_{j}} + \frac{q^{*}}{x_{j} - L_{j}} \qquad  p^{*} = p_{0j} + y^{T} p_{j}, \quad  q^{*} = q_{0j} + y^{T} q_{j}
+
+
+        Dual problem :
+
+        .. math::
+            \frac{ \partial W }{ \partial y_{j} }  = -b_{i} + \sum_{j = 1}^{n} \left(\frac{p_{ij}}{U_{j} - x_{j}} + \frac{q_{ij}}{x_{j} - L_{j}}\right)
+
+        :param x_0:
+        :param f0:
+        :param df_dx:
+        :param alpha_k:
+        :param beta_k:
+        :return:
+        """
+        cfg = self.config
+        # pre-compute p, q, r for all constraints to speed up the dual optimization.
         x_k = np.asarray(x_0, dtype=float)
-        p0, q0, r0 = self._compute_pqr(0, x_k, J, dJ_dx)
+        p0, q0, r0 = self._compute_pqr(0, x_k, f0, df_dx)
         
         p = np.zeros((self.m, self.n))
         q = np.zeros((self.m, self.n))
         b = np.zeros(self.m)
-        # pre-compute p, q, r for all constraints to speed up the dual optimization. 
+
         # hint : for m = 0, we have p, q, r = 0 
         for i in range(self.m):
-            p[i], q[i], r_i = self._compute_pqr(i+1, x_k, J, dJ_dx)
+            p[i, :], q[i, :], r_i = self._compute_pqr(i+1, x_k)
             target = 0.0 if self.cons_targets[i] is None else self.cons_targets[i]
             b[i] = target - r_i
         
@@ -257,35 +352,32 @@ class MMAProblem:
         x_current = self._compute_next_xk(y, alpha_k, beta_k, p0, q0, p, q)
         if self.m == 0:
             return x_current
-        
-        it = 0
-        for it in range(dual_max_iter):
+
+        for it in range(cfg.dual_max_iter):
             denom_u = np.maximum(self.U - x_current, 1e-12)
             denom_l = np.maximum(x_current - self.L, 1e-12)
             
             grad = -b + (p / denom_u + q / denom_l).sum(axis=1)
             # for grad < 0, the constraint is satisfied, so we do not need to increase the dual variable.
             
-            if np.linalg.norm(grad) < dual_tol:
+            if np.linalg.norm(grad) < cfg.dual_tol:
                 break
-            y = np.maximum(0.0, y + grad * dual_step)
+            y = np.maximum(0.0, y + grad * cfg.dual_step)
             # only compute from linearization point, so here should be x_k
             x_current = self._compute_next_xk(y, alpha_k, beta_k, p0, q0, p, q)
             
-        if it == dual_max_iter - 1:
-            print("Warning: Dual optimization did not converge within the maximum number of iterations.")
+            if it == cfg.dual_max_iter - 1:
+                print("Warning: Dual optimization did not converge within the maximum number of iterations.")
+                print("grad : ", np.linalg.norm(grad), "tolerance: ", cfg.dual_tol)
         return x_current
 
-    def step_forward(
+    def step(
         self,
         x0: np.ndarray,
         J: float,
         dJ_dx: np.ndarray,
         x_min: np.ndarray | None = None,
         x_max: np.ndarray | None = None,
-        dual_max_iter: int = 50,
-        dual_step: float = 0.5,
-        dual_tol: float = 1e-5,
     ) -> np.ndarray:
         """
 
@@ -294,9 +386,6 @@ class MMAProblem:
         :param dJ_dx:
         :param x_min:
         :param x_max:
-        :param dual_max_iter:
-        :param dual_step:
-        :param dual_tol:
         :return:
         """
         x_k = np.asarray(x0, dtype=float)
@@ -308,10 +397,7 @@ class MMAProblem:
             J,
             dJ_dx,
             alpha_k,
-            beta_k,
-            dual_max_iter=dual_max_iter,
-            dual_step=dual_step,
-            dual_tol=dual_tol,
+            beta_k
         )
         self.x_km2 = self.x_km1
         self.x_km1 = x_k

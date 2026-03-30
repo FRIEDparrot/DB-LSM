@@ -10,7 +10,7 @@ from cellgen.sdf import (
     compute_gradient_variance, reinitialize_level_set,
 )
 from cellgen.filters import HelmholtzFilter
-from cellgen.examples import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example
 from cellgen.top import level_set_to_density
 from cellgen.utils import min_mesh_size
 from dolfinx.plot import vtk_mesh 

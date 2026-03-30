@@ -1,4 +1,4 @@
-from cellgen.examples import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example
 from cellgen.metrics import gsr, mnd
 from cellgen.top import level_set_to_density
 from time import time

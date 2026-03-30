@@ -4,7 +4,7 @@ from dolfinx import fem
 import numpy as np
 import os
 from dolfinx.fem.petsc import LinearProblem
-from cellgen.examples import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example
 from cellgen.problems import LevelSetConfig, LevelSetOptimProblem
 from cellgen.mechanics import effective_stress_u, strain
 from cellgen.utils import (

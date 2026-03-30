@@ -1,7 +1,7 @@
 from dolfinx import fem
 import numpy as np
 import ufl
-from cellgen.examples.mbb_beam import initialize_mbb_beam_example
+from cellgen.benchmarks.mbb_beam import initialize_mbb_beam_example
 from cellgen.top import SIMPOptimProblem, level_set_to_density
 from cellgen.mechanics import strain, stress_e
 
