@@ -127,6 +127,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -201,6 +208,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../modules.html">
     cellgen
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
   </a>
 </li>
 
@@ -294,6 +308,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nullspace_optimizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">EuclideanOptimizable</span><span class="p">,</span> <span class="n">nlspace_solve</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.backend.optim_backend_mma</span><span class="w"> </span><span class="kn">import</span> <span class="n">MMADensityBackend</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.interfaces</span><span class="w"> </span><span class="kn">import</span> <span class="n">DensityDisplacementInterface</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.filters</span><span class="w"> </span><span class="kn">import</span> <span class="n">DistanceBasedFilter</span><span class="p">,</span> <span class="n">ProjectionFilter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.materials</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaterialProperty</span>
@@ -419,10 +434,14 @@
             <span class="k">else</span> <span class="n">dc_drho</span>
         <span class="p">)</span>
         <span class="n">dc_drho_filtered</span> <span class="o">=</span> <span class="n">dc_drho_filtered</span> <span class="o">*</span> <span class="n">factor</span> <span class="c1"># chain rule for projection</span>
+
+        <span class="n">obj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">c_i</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Objective: </span><span class="si">{</span><span class="n">obj</span><span class="si">:</span><span class="s2">.4e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
         <span class="n">rho_new_arr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
             <span class="n">design_field</span><span class="o">=</span><span class="n">rho_filtered</span><span class="p">,</span>
             <span class="n">objective</span><span class="o">=</span><span class="n">ObjectiveResult</span><span class="p">(</span>
-                <span class="n">objective</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">c_i</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">)),</span>
+                <span class="n">objective</span><span class="o">=</span><span class="n">obj</span><span class="p">,</span>
                 <span class="n">gradient</span><span class="o">=</span><span class="n">dc_drho_filtered</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="p">)</span>
@@ -450,8 +469,10 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_initialize_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">backend_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DensityTypeBackend</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">backend_name</span> <span class="o">==</span> <span class="s2">&quot;oc&quot;</span><span class="p">:</span>
-            <span class="n">backend_config</span> <span class="o">=</span> <span class="n">OCBackendConfig</span><span class="o">.</span><span class="n">from_problem_config</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">OCBackend</span><span class="p">(</span><span class="n">cfg</span><span class="o">=</span><span class="n">backend_config</span><span class="p">,</span> <span class="n">elem_vols</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">)</span>
+            <span class="n">oc_config</span> <span class="o">=</span> <span class="n">OCBackendConfig</span><span class="o">.</span><span class="n">from_problem_config</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">OCBackend</span><span class="p">(</span><span class="n">cfg</span><span class="o">=</span><span class="n">oc_config</span><span class="p">,</span> <span class="n">elem_vols</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">backend_name</span> <span class="o">==</span> <span class="s2">&quot;mma&quot;</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">MMADensityBackend</span><span class="p">(</span><span class="n">elem_vols</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">,</span> <span class="n">vf</span><span class="o">=</span><span class="mf">0.4</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown optimization backend: </span><span class="si">{</span><span class="n">backend_name</span><span class="si">}</span><span class="s2">, use &#39;oc&#39;.&quot;</span><span class="p">)</span>
 

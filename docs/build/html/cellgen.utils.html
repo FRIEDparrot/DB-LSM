@@ -130,6 +130,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -209,6 +216,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
           
@@ -239,13 +253,13 @@
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="cellgen.html">cellgen package</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="cellgen.backend.html">cellgen.backend package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.benchmarks.html">cellgen.benchmarks package</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="cellgen.cells.html">cellgen.cells package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="cellgen.cells.data.html">cellgen.cells.data package</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.conn.html">cellgen.conn package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.drivers.html">cellgen.drivers package</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cellgen.examples.html">cellgen.examples package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.filters.html">cellgen.filters package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.homo.html">cellgen.homo package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.interfaces.html">cellgen.interfaces package</a></li>
@@ -334,7 +348,7 @@
 <dl class="py function">
 <dt class="sig sig-object py">
 <span class="sig-prename descclassname"><span class="pre">cellgen.utils.fast_linear_solver.</span></span><span class="sig-name descname"><span class="pre">solve_linear_problem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">L</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">u</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bcs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="_modules/cellgen/utils/fast_linear_solver.html#solve_linear_problem"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Use PETSc’s direct solvers to solve the linear problem defined by bilinear
+<dd><p>Use PETSc’s direct solvers to step_forward the linear problem defined by bilinear
 form <code class="docutils literal notranslate"><span class="pre">a</span></code> and linear form <code class="docutils literal notranslate"><span class="pre">L</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -354,7 +368,11 @@ form <code class="docutils literal notranslate"><span class="pre">a</span></code
 <dl class="py function">
 <dt class="sig sig-object py">
 <span class="sig-prename descclassname"><span class="pre">cellgen.utils.fdm.</span></span><span class="sig-name descname"><span class="pre">finite_difference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eps</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1e-06</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/utils/fdm.html#finite_difference"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd></dd></dl>
+<dd><p>Finite Difference Method (FDM) utilities for solving partial differential equations (PDEs).</p>
+<p>This function computes the numerical gradient of a scalar function <cite>f</cite> at a given point <cite>x</cite> using central differences.</p>
+<div class="math notranslate nohighlight">
+\[\nabla f(x) \approx \frac{f(x + \epsilon) - f(x - \epsilon)}{2\epsilon}\]</div>
+</dd></dl>
 
 </section>
 <section id="cellgen-utils-file-path-module">

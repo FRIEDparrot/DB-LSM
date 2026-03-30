@@ -8,10 +8,10 @@ Subpackages
    :maxdepth: 4
 
    cellgen.backend
+   cellgen.benchmarks
    cellgen.cells
    cellgen.conn
    cellgen.drivers
-   cellgen.examples
    cellgen.filters
    cellgen.homo
    cellgen.interfaces

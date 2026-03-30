@@ -130,6 +130,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -209,6 +216,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
           
@@ -239,13 +253,13 @@
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="cellgen.html">cellgen package</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="cellgen.backend.html">cellgen.backend package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.benchmarks.html">cellgen.benchmarks package</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="cellgen.cells.html">cellgen.cells package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="cellgen.cells.data.html">cellgen.cells.data package</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.conn.html">cellgen.conn package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.drivers.html">cellgen.drivers package</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cellgen.examples.html">cellgen.examples package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.filters.html">cellgen.filters package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.homo.html">cellgen.homo package</a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">cellgen.interfaces package</a></li>
@@ -339,6 +353,16 @@
 <dt>Protocol with “compute_displacement” method</dt><dd><p>takes mu and lambda as input and returns the displacement field.</p>
 </dd>
 </dl>
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_abc_impl</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;_abc._abc_data</span> <span class="pre">object&gt;</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_is_protocol</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></span></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">compute_displacement</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mu</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lmbda</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Function</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/interfaces/DensityDispProtocol.html#DensityDisplacementInterface.compute_displacement"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
@@ -359,6 +383,34 @@
 <dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">J</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span></dt>
 <dd><p>Alias for field number 1</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_asdict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>Return a new dict which maps field names to their values.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_field_defaults</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_fields</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('rho_filtered',</span> <span class="pre">'J',</span> <span class="pre">'dJ_drho',</span> <span class="pre">'beta')</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">_make</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">iterable</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Make a new DensityLSMOptimTargetResult object from a sequence or iterable</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_replace</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwds</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Return a new DensityLSMOptimTargetResult object replacing specified fields with new values</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -394,6 +446,16 @@
 <dl class="py attribute">
 <dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">V1</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">FunctionSpace</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_abc_impl</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;_abc._abc_data</span> <span class="pre">object&gt;</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_is_protocol</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py method">

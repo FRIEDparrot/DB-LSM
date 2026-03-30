@@ -131,6 +131,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -210,6 +217,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
           
@@ -240,13 +254,13 @@
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="cellgen.html">cellgen package</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="cellgen.backend.html">cellgen.backend package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.benchmarks.html">cellgen.benchmarks package</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="cellgen.cells.html">cellgen.cells package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="cellgen.cells.data.html">cellgen.cells.data package</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.conn.html">cellgen.conn package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.drivers.html">cellgen.drivers package</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cellgen.examples.html">cellgen.examples package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.filters.html">cellgen.filters package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.homo.html">cellgen.homo package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.interfaces.html">cellgen.interfaces package</a></li>
@@ -450,53 +464,71 @@ This function solves the Hamilton-Jacobi equation for level set update.</p>
 <h2>cellgen.optim.mma module<a class="headerlink" href="#cellgen-optim-mma-module" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.optim.mma.</span></span><span class="sig-name descname"><span class="pre">MMAConfig</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_convergence_plot</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_plot_variables</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot_dpi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">150</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot_style</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'seaborn-v0_8-paper'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAConfig"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.optim.mma.</span></span><span class="sig-name descname"><span class="pre">MMAConfig</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">asyinit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">asydecr</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_max_iter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_tol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">move</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAConfig"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">max_plot_variables</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span></dt>
+<span class="sig-name descname"><span class="pre">asydecr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.7</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">plot_dpi</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">150</span></span></dt>
+<span class="sig-name descname"><span class="pre">asyinit</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">plot_style</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'seaborn-v0_8-paper'</span></span></dt>
+<span class="sig-name descname"><span class="pre">dual_max_iter</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">50</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">s</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.7</span></span></dt>
+<span class="sig-name descname"><span class="pre">dual_step</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">s0</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span></dt>
+<span class="sig-name descname"><span class="pre">dual_tol</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.001</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">show_convergence_plot</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span></dt>
+<span class="sig-name descname"><span class="pre">move</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.2</span></span></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.optim.mma.</span></span><span class="sig-name descname"><span class="pre">MMAProblem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_min</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">design_mask</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">MMAConfig</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">MMAConfig(s0=0.5,</span> <span class="pre">s=0.7,</span> <span class="pre">show_convergence_plot=False,</span> <span class="pre">max_plot_variables=3,</span> <span class="pre">plot_dpi=150,</span> <span class="pre">plot_style='seaborn-v0_8-paper')</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAProblem"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">ABC</span></code></p>
-<p>A MMA problem solver in python for general gradient optimization problem</p>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.optim.mma.</span></span><span class="sig-name descname"><span class="pre">MMASolver</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">low_bnd</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">up_bnd</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">MMAConfig</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>An MMA solver in python for general gradient optimization problem</p>
 <div class="math notranslate nohighlight">
 \[\begin{split}\begin{aligned}
 \text{minimize}  &amp;  \quad f_{0} (x)  \\
 \text{subject to} &amp;  \quad f_{i} (x) \leq  \hat{f}_{i} \qquad \text{for } i = 1, \dots m \\
 &amp;  \quad  \underline{x}_{j} \leq  x_{j} \leq \overline{x}_{j}  \quad  \text{for } j = 1, \dots n \\
 \end{aligned}\end{split}\]</div>
-<p>The function x and constraints are needed. by default it use finite difference to compute gradient,</p>
-<p>but users can also override the objective_function_derivative method to provide more efficient gradient computation.</p>
+<dl class="simple">
+<dt>The function x and constraints are needed. For every <cite>step</cite>, the objective and</dt><dd><p>its gradient is needed, use <cite>add_constraint</cite> to add a constraint function</p>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>low_bnd</strong> (<em>np.ndarray</em><em> | </em><em>None</em>) – Lower bounds for design variables.</p></li>
+<li><p><strong>up_bnd</strong> (<em>np.ndarray</em><em> | </em><em>None</em>) – Upper bounds for design variables.</p></li>
+</ul>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p>The official MMA theory in original paper: <a class="reference external" href="https://doi.org/10.1002/nme.1620240207">https://doi.org/10.1002/nme.1620240207</a>.</p>
+</div>
+<dl class="simple">
+<dt>This solver automatically record the history of design variables to update the asymptotes,</dt><dd><p>use different solver for different problem, or call <cite>clear_history</cite> to reset the history.</p>
+</dd>
+</dl>
 <dl class="py attribute">
 <dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">L</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></dt>
@@ -509,13 +541,201 @@ This function solves the Hamilton-Jacobi equation for level set update.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">add_constraint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAProblem.add_constraint"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Add a constraint f_i(x) &lt;= target.</p>
+<span class="sig-name descname"><span class="pre">_compute_move_limits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._compute_move_limits"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Compute next asymptotes (move limits) alpha and beta based on current x and the asymptotes L and U.</p>
+<div class="math notranslate nohighlight">
+\[\alpha_{j}^{k}  = L_{j}^{(k)}+ 0.1 x_{j}^{(k)} \qquad  \beta_{j}^{k} = 0.9 U_{j}^{(k)} + 0.1 x_{j}^{(k)}\]</div>
+<p>so that :</p>
+<div class="math notranslate nohighlight">
+\[L_{j}^{(k) } &lt; \alpha_{j}^{(k)} &lt; x_{j}^{(k)} &lt; \beta_{j}^{(k)} &lt; U_{j}^k\]</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>x</strong></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p></p>
+</dd>
+</dl>
 </dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_compute_next_xk</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">q0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">q</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._compute_next_xk"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Given dual variables <span class="math notranslate nohighlight">\(y \geq 0\)</span>, compute the optimal primal x analytically.</p>
+<p>The Lagrangian derivative w.r.t. <span class="math notranslate nohighlight">\(x_j\)</span> :</p>
+<div class="math notranslate nohighlight">
+\[dL/dx_j = p^*_j / (U_j - x_j)^2 - q^*_j / (x_j - L_j)^2\]</div>
+<p>where:</p>
+<div class="math notranslate nohighlight">
+\[\begin{split}p^*_j = p_{0j} + \sum_i y_i * p_{ij} \\
+q^*_j = q_{0j} + \sum_i y_i * q_{ij}\end{split}\]</div>
+<p>Three cases per variable j:</p>
+<ol class="arabic">
+<li><p><span class="math notranslate nohighlight">\(dL/dx_j(alpha_j) \geq 0 \implies x_{j} = \alpha_j\)</span></p></li>
+<li><p><span class="math notranslate nohighlight">\(dL/dx_j(beta_j) \leq 0 \implies x_{j} = \beta_j\)</span></p></li>
+<li><dl>
+<dt>Interior optimum:</dt><dd><div class="math notranslate nohighlight">
+\[x_{j} = \frac{L_{j} \sqrt{p^{*}} + U_{j} \sqrt{q^{*}} }{\sqrt{p^{*} }+ \sqrt{q^{*}}}\]</div>
+</dd>
+</dl>
+</li>
+</ol>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_compute_pqr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._compute_pqr"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>compute p_k, q_k, r_k for the k-th function (objective or constraint) at the current point x_k.</p>
+<div class="math notranslate nohighlight">
+\[\begin{split}p_{ij}^{(k)} = \begin{cases}
+(U_{j}^{(k)} - x_{j}^{(k)})^{2} \frac{ \partial f_{i} }{ \partial x_{j} }  &amp;   \frac{ \partial f_{i}}{ \partial x_{j} } \geq  0  \\
+0  &amp;  \text{others}
+\end{cases}\end{split}\]</div>
+<div class="math notranslate nohighlight">
+\[\begin{split}q_{ij}^{(k)} = \begin{cases}
+- (x_{j}^{(k)} - L_{j}^{(k)})^{2} \frac{ \partial f_{i}}{ \partial x_{j} }  \qquad  \frac{ \partial f_{i} }{ \partial x_{j} }  &lt; 0 \\
+0 \qquad \text{others}
+\end{cases}\end{split}\]</div>
+<div class="math notranslate nohighlight">
+\[r_{i}^{(k)} = f_{i} (x^{(k)}) -  \sum_{j =1}^{n} \left( \frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}^{(k)}} +  \frac{q_{ij}^{(k)}}{x_{j}^{(k)} - L_{j}^{(k)}}\right)\]</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_initialize_asymptotes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._initialize_asymptotes"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_set_bounds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_min</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._set_bounds"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Update bounds x_min and x_max</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x0</strong></p></li>
+<li><p><strong>x_min</strong></p></li>
+<li><p><strong>x_max</strong></p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_solve_subproblem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._solve_subproblem"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Solve the subproblem of the MMA using Dual method for satisfying the constraints.</p>
+<section id="original-subproblem">
+<h3>Original Subproblem<a class="headerlink" href="#original-subproblem" title="Link to this heading">#</a></h3>
+<div class="math notranslate nohighlight">
+\[\text{minimize} \qquad f_{0}^{(k)} (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{0j}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{0}^{(k)}\]</div>
+<p>s.t.</p>
+<div class="math notranslate nohighlight">
+\[\sum_{j =1}^{n}  \left(\frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{ij}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{i}^{(k)} \leq  \hat{f}_{i}  \qquad \text{for } i = 1\dots  m\]</div>
+<p>and</p>
+<div class="math notranslate nohighlight">
+\[\max \left\{ \underline{x}_{j}, \alpha_{j}^{(k)}\right\} \leq  x_{j} \leq  \min \left\{ \overline{x}_{j} , \beta_{j}^{(k)} \right\} \qquad \text{for } j = 1\dots  n\]</div>
+</section>
+<section id="dual-problem">
+<h3>Dual Problem<a class="headerlink" href="#dual-problem" title="Link to this heading">#</a></h3>
+<p>The Lagrange Form of this problem is :</p>
+<div class="math notranslate nohighlight">
+\[l = f_{0}^{(k)} (x) + \sum_{i = 1} y_{i} ( f_{i}^{(k)} (x)    - \hat{f}_{i}^{(k)} (x) )\]</div>
+<p>Where y is dual variables, which can be expanded as :</p>
+<div class="math notranslate nohighlight">
+\[l  =r_{0} + \sum_{j = 1}^{n} \left( \frac{p_{0j} + y^{T} p_{j}}{U_{j} - x_{j}} + \frac{q_{0j} + y^{T} q_{j}}{x_{j} - L_{j}}\right) + \sum _{i = 1}^{N} y_{i}(r_{i} - \hat{f}_{i}(x))\]</div>
+<p>To solve this problem, firstly, we define :</p>
+<div class="math notranslate nohighlight">
+\[b_{i} = \hat{f}_{i} - r_{i} \qquad  l_{j}  =  \frac{p^{*}}{U_{j} - x_{j}} + \frac{q^{*}}{x_{j} - L_{j}} \qquad  p^{*} = p_{0j} + y^{T} p_{j}, \quad  q^{*} = q_{0j} + y^{T} q_{j}\]</div>
+<p>Then the lagrange value simplifies to :</p>
+<div class="math notranslate nohighlight">
+\[l = r_{0} + \sum_{j = 1}^{n} l_{j} - \sum_{i = 1}^{N} y_{i} b_{i}\]</div>
+</section>
+<section id="how-to-solve-dual-problem">
+<h3>How to Solve dual Problem<a class="headerlink" href="#how-to-solve-dual-problem" title="Link to this heading">#</a></h3>
+<p>We define the W(y) just as l(y) and minimize it (find where <span class="math notranslate nohighlight">\(\frac{ \partial W }{ \partial y_{j} } = 0\)</span>) :</p>
+<div class="math notranslate nohighlight">
+\[\frac{ \partial W }{ \partial y_{j} }  = -b_{i} + \sum_{j = 1}^{n} \left(\frac{p_{ij}}{U_{j} - x_{j}} + \frac{q_{ij}}{x_{j} - L_{j}}\right)\]</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<dl class="simple">
+<dt>For satisfying all the constraints, we need to iterate solving the dual problem until</dt><dd><p>it converge, if the problem is not converge, the constraints may not be satisfied.</p>
+</dd>
+</dl>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">param x_0<span class="colon">:</span></dt>
+<dd class="field-odd"><p></p></dd>
+<dt class="field-even">param f0<span class="colon">:</span></dt>
+<dd class="field-even"><p></p></dd>
+<dt class="field-odd">param df_dx<span class="colon">:</span></dt>
+<dd class="field-odd"><p>df0/dx, derivative of objective function at x0, if None, computed by finite difference, less efficient.</p>
+</dd>
+<dt class="field-even">param alpha_k<span class="colon">:</span></dt>
+<dd class="field-even"><p></p></dd>
+<dt class="field-odd">param beta_k<span class="colon">:</span></dt>
+<dd class="field-odd"><p></p></dd>
+<dt class="field-even">return<span class="colon">:</span></dt>
+<dd class="field-even"><p></p></dd>
+</dl>
+</section>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_update_asymptotes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_km1</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_km2</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._update_asymptotes"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><blockquote>
+<div><p>Update the moving asymptotes L and U.</p>
+<p>For k &lt;= 1 (not enough history), simply initialize.
+For k &gt;= 2, detect oscillation: if (x_k - x_{k-1}) and (x_{k-1} - x_{k-2})</p>
+<p>When the points oscillate, shrink the asymptote :</p>
+<div class="math notranslate nohighlight">
+\[L_{j}^{(k)} = x_{j}^{(k)} - s(x_{j}^{(k-1)} - L_{j}^{(k-1)})  \
+U_{j}^{(k)} = x_{j}^{(k)} + s (U_{j}^{(k-1)} - x_{j}^{(k-1)})\]</div>
+<p>And enlarge the asymptote when not oscillating:</p>
+<div class="math notranslate nohighlight">
+\[L_{j}^{(k)} =x_{j}^{(k)} -\]</div>
+</div></blockquote>
+<dl class="simple">
+<dt>rac{x_{j}^{(k-1)} - L_{j}^{(k-1)}}{s} </dt><dd><p>U_{j}^{(k)}= x_{j}^{(k)} +</p>
+</dd>
+</dl>
+<p>rac{U_{j}^{(k-1)} - x_{j}^{(k-1)}}{s}</p>
+<blockquote>
+<div><dl class="simple">
+<dt>have opposite signs, the variable is oscillating, so we <strong>shrink the asymptote</strong></dt><dd><p>distance. Otherwise, we enlarge it for a faster convergence.</p>
+</dd>
+</dl>
+</div></blockquote>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">add_constraint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver.add_constraint"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Add a constraint
+.. math:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">f_i</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> \<span class="n">leq</span> \<span class="n">text</span><span class="p">{</span><span class="n">target</span><span class="p">}</span><span class="o">.</span>
+</pre></div>
+</div>
+<p>When target is not provided, it is default 0</p>
+<p>This should be a linear function that can easily compute the gradient by finite difference.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">clear_history</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver.clear_history"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">cons_targets</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">constraint_derivatives</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Callable</span><span class="p"><span class="pre">]</span></span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -525,20 +745,23 @@ This function solves the Hamilton-Jacobi equation for level set update.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py">
-<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">objective_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAProblem.objective_function"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd></dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">objective_function_derivative</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAProblem.objective_function_derivative"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>By default it uses finite difference to compute the gradient.
-Can be overridden by subclass for efficiency.</p>
+<span class="sig-name descname"><span class="pre">step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df0_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_min</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver.step"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x0</strong></p></li>
+<li><p><strong>f0</strong> – objective function at x0, i.e., f0 = f(x0)</p></li>
+<li><p><strong>df0_dx</strong> – derivative of objective function, if None, it will be computed by finite difference,
+which is less efficient.</p></li>
+<li><p><strong>x_min</strong></p></li>
+<li><p><strong>x_max</strong></p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>updated design variable x_new after one step of MMA optimization.</p>
+</dd>
+</dl>
 </dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_min</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_max_iter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_tol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1e-05</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAProblem.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd></dd></dl>
 
 </dd></dl>
 
@@ -567,12 +790,15 @@ If None, all elements are designable.</p></li>
 <li><p><strong>method</strong> (<em>str</em>) – Method for Lagrange multiplier update (“bisection” or “asymptotic”).</p></li>
 </ul>
 </dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Updated density function after OC update.
+</dl>
+<p>For the proof of asymptotic algorithm, see <cite>docs/proofs/OC_Asymptotic_Proof.pdf</cite>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Updated density function after OC update.
 float: Final Lagrange multiplier value used for update.</p>
 </dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>fem.Function</p>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>fem.Function</p>
 </dd>
 </dl>
 </dd></dl>

@@ -127,6 +127,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -201,6 +208,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../modules.html">
     cellgen
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
   </a>
 </li>
 
@@ -313,7 +327,9 @@
 <span class="sd">        rho_min (float): Minimum density.</span>
 <span class="sd">        rho_max (float): Maximum density.</span>
 <span class="sd">        method (str): Method for Lagrange multiplier update (&quot;bisection&quot; or &quot;asymptotic&quot;).</span>
-<span class="sd">    </span>
+
+<span class="sd">    For the proof of asymptotic algorithm, see `docs/proofs/OC_Asymptotic_Proof.pdf`.</span>
+
 <span class="sd">    Returns:</span>
 <span class="sd">        fem.Function: Updated density function after OC update.</span>
 <span class="sd">        float: Final Lagrange multiplier value used for update.</span>

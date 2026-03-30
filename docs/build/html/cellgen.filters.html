@@ -46,7 +46,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="cellgen.homo package" href="cellgen.homo.html" />
-    <link rel="prev" title="cellgen.examples package" href="cellgen.examples.html" />
+    <link rel="prev" title="cellgen.drivers package" href="cellgen.drivers.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
@@ -254,13 +254,13 @@
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="cellgen.html">cellgen package</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="cellgen.backend.html">cellgen.backend package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.benchmarks.html">cellgen.benchmarks package</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="cellgen.cells.html">cellgen.cells package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="cellgen.cells.data.html">cellgen.cells.data package</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.conn.html">cellgen.conn package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.drivers.html">cellgen.drivers package</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cellgen.examples.html">cellgen.examples package</a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">cellgen.filters package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.homo.html">cellgen.homo package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.interfaces.html">cellgen.interfaces package</a></li>
@@ -398,6 +398,16 @@ The filter will internally clip it to ensure stability.
 <p>Binomial filter for structured rectangular meshes.</p>
 <dl class="py method">
 <dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_build_binomial_filter</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">csr_matrix</span></span></span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#BinomialSensitivityFilter._build_binomial_filter"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">_build_kernel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#BinomialSensitivityFilter._build_kernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sensitivity</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#BinomialSensitivityFilter.apply"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Apply binomial filter.</p>
 </dd></dl>
@@ -410,6 +420,61 @@ The filter will internally clip it to ensure stability.
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Element-based sensitivity filter</p>
 <p>Weighted averaging based on element centroid distances and volumes:</p>
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_apply_element</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">design_mask</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#DistanceBasedFilter._apply_element"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Element-based filter path (DG0).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_apply_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">design_mask</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#DistanceBasedFilter._apply_node"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Node-based filter path (CG1).</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">beta</span></code> is already on CG1 space the filter is applied directly.
+Otherwise, <code class="docutils literal notranslate"><span class="pre">beta</span></code> is interpolated to CG1 first, filtered, and
+projected back to the original space.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_build_element_filter_matrix</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#DistanceBasedFilter._build_element_filter_matrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Build element-to-element weight matrix based on centroid distances.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_build_node_filter_matrix</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#DistanceBasedFilter._build_node_filter_matrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Build node-to-node weight matrix based on geometric node distances.</p>
+<p>Uses the mesh geometry coordinates directly, so the number of rows/
+columns equals <code class="docutils literal notranslate"><span class="pre">len(msh.geometry.x)</span></code> — consistent with the DOF
+ordering of a CG1 scalar function space on the same mesh.</p>
+<p>Weight formula (no volume term):</p>
+<div class="math notranslate nohighlight">
+\[w_{ij} = \left(\frac{r - d_{ij}}{r}\right)^{p}, \quad d_{ij} \le r\]</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_compute_weights</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">point</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">all_points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">volumes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#DistanceBasedFilter._compute_weights"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Compute normalized weights for neighbors within filter radius.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>point</strong> (<em>np.ndarray</em>) – Reference point coordinates.</p></li>
+<li><p><strong>all_points</strong> (<em>np.ndarray</em>) – Array of all point coordinates (shape: num_points x dim).</p></li>
+<li><p><strong>volumes</strong> (<em>np.ndarray</em><em>, </em><em>optional</em>) – Volume weights for each point. If None, no volume weighting is applied.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>neighbors</strong> (<em>np.ndarray</em>) – Indices of neighboring points within filter radius.</p></li>
+<li><p><strong>w_normalized</strong> (<em>np.ndarray</em>) – Normalized weights for each neighbor.</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">design_mask</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/filters/distance_filters.html#DistanceBasedFilter.apply"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
@@ -671,12 +736,12 @@ we can use 0.5 for (0, 1) levelset, but we suggest using volume fraction here</p
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="cellgen.examples.html"
+       href="cellgen.drivers.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">cellgen.examples package</p>
+        <p class="prev-next-title">cellgen.drivers package</p>
       </div>
     </a>
     <a class="right-next"

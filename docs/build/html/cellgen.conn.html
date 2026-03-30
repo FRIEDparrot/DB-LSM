@@ -44,7 +44,7 @@
     <script>DOCUMENTATION_OPTIONS.pagename = 'cellgen.conn';</script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="cellgen.filters package" href="cellgen.filters.html" />
+    <link rel="next" title="cellgen.drivers package" href="cellgen.drivers.html" />
     <link rel="prev" title="cellgen.cells.data package" href="cellgen.cells.data.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -130,6 +130,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -209,6 +216,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
           
@@ -238,18 +252,23 @@
   <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="cellgen.html">cellgen package</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="cellgen.backend.html">cellgen.backend package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.benchmarks.html">cellgen.benchmarks package</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="cellgen.cells.html">cellgen.cells package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="cellgen.cells.data.html">cellgen.cells.data package</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">cellgen.conn package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.drivers.html">cellgen.drivers package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.filters.html">cellgen.filters package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.homo.html">cellgen.homo package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.interfaces.html">cellgen.interfaces package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.materials.html">cellgen.materials package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.metrics.html">cellgen.metrics package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.optim.html">cellgen.optim package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.plot.html">cellgen.plot package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cellgen.postprocessing.html">cellgen.postprocessing package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.problems.html">cellgen.problems package</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cellgen.protocols.html">cellgen.protocols package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.schedulers.html">cellgen.schedulers package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.sdf.html">cellgen.sdf package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cellgen.top.html">cellgen.top package</a></li>
@@ -384,6 +403,32 @@
 <p>A class to generate cells by expression</p>
 <dl class="py method">
 <dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_calculate_strut_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">endpoints</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diameter</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/conn/cell_generator.html#LatticeGenerator._calculate_strut_field"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Build the implicit field for a single strut and union it into an accumulator.</p>
+<p>Parameters
+- endpoints: array-like of length 6 [x1, y1, z1, x2, y2, z2]
+- diameter: float, strut diameter
+- accumulator: None or np.ndarray (nx, ny, nz), existing combined field</p>
+<p>Returns
+- combined: np.ndarray (nx, ny, nz), union of accumulator and current strut field</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_scale_points_to_domain</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/conn/cell_generator.html#LatticeGenerator._scale_points_to_domain"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Scale points from unit cube [0,1]^3 to the domain.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>points</strong> – nx3 array of points in unit cube</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>nx3 array of scaled points</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">generateTPMS</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">(0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/conn/cell_generator.html#LatticeGenerator.generateTPMS"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Triply Periodic Minimal Surfaces (TPMS)
 :param alpha: weights for each TPMS type
@@ -443,11 +488,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="cellgen.filters.html"
+       href="cellgen.drivers.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">cellgen.filters package</p>
+        <p class="prev-next-title">cellgen.drivers package</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

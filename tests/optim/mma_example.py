@@ -43,7 +43,7 @@ def test_mma_example():
     for i in range(100):
         obj = J(x_optim)
         obj_drv = dJ_dx(x_optim)
-        x_optim = problem.step(x0 = x_optim, J=obj, dJ_dx=obj_drv)
+        x_optim = problem.step(x0 = x_optim, f0=obj, df0_dx=obj_drv)
         if last_J is not None and abs(obj - last_J) < 1e-5:
             print(f"Converged after {i} iterations.")
             break

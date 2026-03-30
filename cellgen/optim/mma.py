@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 from typing import Callable
 from dataclasses import dataclass, field
@@ -50,7 +52,7 @@ class MMASolver:
         low_bnd (np.ndarray | None): Lower bounds for design variables.
         up_bnd (np.ndarray | None): Upper bounds for design variables.
 
-    .. seealso ::
+    .. seealso::
         The official MMA theory in original paper: https://doi.org/10.1002/nme.1620240207.
 
     This solver automatically record the history of design variables to update the asymptotes,
@@ -87,12 +89,18 @@ class MMASolver:
         df_dx: Callable| None = None,
         target: float | None = None,
     ):
-        """
-        Add a constraint f_i(x) <= target.
+        r"""
+        Add a constraint
+        .. math::
+            f_i(x) \leq \text{target}.
+
+        When target is not provided, it is default 0
 
         This should be a linear function that can easily compute the gradient by finite difference.
         """
         self.constraints.append(f)
+        if df_dx is None:
+            warnings.warn("The derivative of the constraint is not provided, this will make solver less efficient.")
         self.constraint_derivatives.append(df_dx)
         self.cons_targets.append(target)
         self.m = self.m + 1
@@ -133,6 +141,19 @@ class MMASolver:
 
         For k <= 1 (not enough history), simply initialize.
         For k >= 2, detect oscillation: if (x_k - x_{k-1}) and (x_{k-1} - x_{k-2})
+
+        When the points oscillate, shrink the asymptote :
+
+        .. math::
+            L_{j}^{(k)} = x_{j}^{(k)} - s(x_{j}^{(k-1)} - L_{j}^{(k-1)})  \\
+            U_{j}^{(k)} = x_{j}^{(k)} + s (U_{j}^{(k-1)} - x_{j}^{(k-1)})
+
+        And enlarge the asymptote when not oscillating:
+
+        .. math::
+            L_{j}^{(k)} =x_{j}^{(k)} - \frac{x_{j}^{(k-1)} - L_{j}^{(k-1)}}{s} \\
+            U_{j}^{(k)}= x_{j}^{(k)} + \frac{U_{j}^{(k-1)} - x_{j}^{(k-1)}}{s}
+
         have opposite signs, the variable is oscillating, so we **shrink the asymptote**
             distance. Otherwise, we enlarge it for a faster convergence.
         """
@@ -230,25 +251,26 @@ class MMASolver:
         q: np.ndarray,
     ) -> np.ndarray:
         r"""
-        Given dual variables y >= 0, compute the optimal primal x analytically.
+        Given dual variables :math:`y \geq 0`, compute the optimal primal x analytically.
 
-        The Lagrangian derivative w.r.t. :math: `x_j`:
+        The Lagrangian derivative w.r.t. :math:`x_j` :
 
         .. math::
             dL/dx_j = p^*_j / (U_j - x_j)^2 - q^*_j / (x_j - L_j)^2
 
         where:
+
         .. math::
             p^*_j = p_{0j} + \sum_i y_i * p_{ij} \\
             q^*_j = q_{0j} + \sum_i y_i * q_{ij}
 
         Three cases per variable j:
-        1) dL/dx_j(alpha_j) >= 0 => x_j = alpha_j
-        2) dL/dx_j(beta_j)  <= 0 => x_j = beta_j
-        3) Interior optimum:
 
-        .. math::
-            x_{j} = \frac{L_{j} \sqrt{p^{*}} + U_{j} \sqrt{q^{*}} }{\sqrt{p^{*} }+ \sqrt{q^{*}}}\qquad  p^{*} = p_{0j} + y^{T}p_{j} \qquad  q^{*} = q_{0j} + y^{T }q_{j}
+        1. :math:`dL/dx_j(alpha_j) \geq 0 \implies x_{j} = \alpha_j`
+        2. :math:`dL/dx_j(beta_j) \leq 0 \implies x_{j} = \beta_j`
+        3. Interior optimum:
+            .. math::
+                x_{j} = \frac{L_{j} \sqrt{p^{*}} + U_{j} \sqrt{q^{*}} }{\sqrt{p^{*} }+ \sqrt{q^{*}}}
         """
         p_ast = p0 + (y @ p if y.size else 0.0)
         q_ast = q0 + (y @ q if y.size else 0.0)
@@ -289,32 +311,59 @@ class MMASolver:
         alpha_k: np.ndarray,
         beta_k: np.ndarray,
     ):
-        r"""
-        Solve the subproblem  of the MMA
+        r"""Solve the subproblem of the MMA using Dual method for satisfying the constraints.
+
+        Original Subproblem
+        -----------------
+        .. math::
+            \text{minimize} \qquad f_{0}^{(k)} (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{0j}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{0}^{(k)}
+
+        s.t.
 
         .. math::
-            \text{minimize} \qquad f_{0}^{(k)} =  \sum_{j = 1}^{n} \left(\frac{p_{0j}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{0j}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{0}^{(k)}
+            \sum_{j =1}^{n}  \left(\frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{ij}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{i}^{(k)} \leq  \hat{f}_{i}  \qquad \text{for } i = 1\dots  m
 
+        and
 
         .. math::
-             l= r_{0} - y^{T} b + \sum _{j= 1}^{n} l_{j} (x_{j}, y)
+            \max \left\{ \underline{x}_{j}, \alpha_{j}^{(k)}\right\} \leq  x_{j} \leq  \min \left\{ \overline{x}_{j} , \beta_{j}^{(k)} \right\} \qquad \text{for } j = 1\dots  n
 
-        where:
+        Dual Problem
+        ------------------
+        The Lagrange Form of this problem is :
+
         .. math::
-            l_{j}  =  \frac{p^{*}}{U_{j} - x_{j}} + \frac{q^{*}}{x_{j} - L_{j}} \qquad  p^{*} = p_{0j} + y^{T} p_{j}, \quad  q^{*} = q_{0j} + y^{T} q_{j}
+            l = f_{0}^{(k)} (x) + \sum_{i = 1} y_{i} ( f_{i}^{(k)} (x)    - \hat{f}_{i}^{(k)} (x) )
 
+        Where y is dual variables, which can be expanded as :
 
-        Dual problem :
+        .. math::
+            l  =r_{0} + \sum_{j = 1}^{n} \left( \frac{p_{0j} + y^{T} p_{j}}{U_{j} - x_{j}} + \frac{q_{0j} + y^{T} q_{j}}{x_{j} - L_{j}}\right) + \sum _{i = 1}^{N} y_{i}(r_{i} - \hat{f}_{i}(x))
+
+        To solve this problem, firstly, we define :
+
+        .. math::
+            b_{i} = \hat{f}_{i} - r_{i} \qquad  l_{j}  =  \frac{p^{*}}{U_{j} - x_{j}} + \frac{q^{*}}{x_{j} - L_{j}} \qquad  p^{*} = p_{0j} + y^{T} p_{j}, \quad  q^{*} = q_{0j} + y^{T} q_{j}
+
+        Then the lagrange value simplifies to :
+
+        .. math::
+            l = r_{0} + \sum_{j = 1}^{n} l_{j} - \sum_{i = 1}^{N} y_{i} b_{i}
+
+        How to Solve dual Problem
+        -----------
+        We define the W(y) just as l(y) and minimize it (find where :math:`\frac{ \partial W }{ \partial y_{j} } = 0`) :
 
         .. math::
             \frac{ \partial W }{ \partial y_{j} }  = -b_{i} + \sum_{j = 1}^{n} \left(\frac{p_{ij}}{U_{j} - x_{j}} + \frac{q_{ij}}{x_{j} - L_{j}}\right)
 
-        .. note::
-            For satisfying all the constraints, we need to iterate the
+        .. warning::
+            For satisfying all the constraints, we need to iterate solving the dual problem until
+                it converge, if the problem is not converge, the constraints may not be satisfied.
 
         :param x_0:
         :param f0:
-        :param df_dx:
+        :param df_dx: df0/dx, derivative of objective function at x0, if None, computed by finite difference, less efficient.
         :param alpha_k:
         :param beta_k:
         :return:
@@ -363,20 +412,21 @@ class MMASolver:
     def step(
         self,
         x0: np.ndarray,
-        J: float,
-        dJ_dx: np.ndarray | None,
+        f0: float,
+        df0_dx: np.ndarray | None,
         x_min: np.ndarray | None = None,
         x_max: np.ndarray | None = None,
     ) -> np.ndarray:
         """
 
         :param x0:
-        :param J:
-        :param dJ_dx: derivative of objective function, if None, it will be computed by finite difference,
+        :param f0: objective function at x0, i.e., f0 = f(x0)
+        :param df0_dx: derivative of objective function, if None, it will be computed by finite difference,
                 which is less efficient.
         :param x_min:
         :param x_max:
         :return:
+            updated design variable x_new after one step of MMA optimization.
         """
         x_k = np.asarray(x0, dtype=float)
         self._set_bounds(x_k, x_min, x_max)
@@ -384,8 +434,8 @@ class MMASolver:
         alpha_k, beta_k = self._compute_move_limits(x_k)
         x_new = self._solve_subproblem(
             x_k,
-            J,
-            dJ_dx,
+            f0,
+            df0_dx,
             alpha_k,
             beta_k,
         )

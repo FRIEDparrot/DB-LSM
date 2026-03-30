@@ -127,6 +127,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -201,6 +208,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../modules.html">
     cellgen
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
   </a>
 </li>
 
@@ -285,12 +299,18 @@
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span> 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span> 
 
-<span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">Finite Difference Method (FDM) utilities for solving partial differential equations (PDEs).</span>
-<span class="sd">&quot;&quot;&quot;</span>
+
 <div class="viewcode-block" id="finite_difference">
 <a class="viewcode-back" href="../../../cellgen.utils.html#cellgen.utils.fdm.finite_difference">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">finite_difference</span><span class="p">(</span><span class="n">f</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">eps</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Finite Difference Method (FDM) utilities for solving partial differential equations (PDEs).</span>
+
+<span class="sd">    This function computes the numerical gradient of a scalar function `f` at a given point `x` using central differences.</span>
+
+<span class="sd">    .. math::</span>
+<span class="sd">        \\nabla f(x) \\approx \\frac{f(x + \\epsilon) - f(x - \\epsilon)}{2\\epsilon}</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">grad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)):</span>
         <span class="n">x_fwd</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>

@@ -127,6 +127,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -201,6 +208,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../modules.html">
     cellgen
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
   </a>
 </li>
 
@@ -431,7 +445,7 @@
         
         <span class="n">eps0_group</span> <span class="o">=</span> <span class="n">unit_strain_tensors</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">)</span> <span class="c1"># unit strain tensor function  </span>
         <span class="n">l</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">eps0_group</span><span class="p">)</span>
-        <span class="c1"># solve the homogenization problem for each directional load case </span>
+        <span class="c1"># step_forward the homogenization problem for each directional load case</span>
         <span class="n">progress_bar</span> <span class="o">=</span> <span class="n">tqdm</span><span class="o">.</span><span class="n">tqdm</span><span class="p">(</span><span class="n">total</span><span class="o">=</span><span class="n">l</span><span class="p">,</span> <span class="n">desc</span><span class="o">=</span><span class="s2">&quot;Solving homogenization problems&quot;</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">l</span><span class="p">)</span> <span class="p">:</span>
             <span class="c1"># get the unit strain tensor eps0_ij</span>

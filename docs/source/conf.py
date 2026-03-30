@@ -18,8 +18,12 @@ extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.napoleon',
     'sphinx.ext.viewcode',
-    'myst_parser'
+    'myst_parser',
+    'sphinx.ext.ifconfig'
 ]
+
+def setup(app):
+    app.add_config_value('include_private', False, 'env')  # Default OFF
 
 autodoc_mock_imports = [
     "cadquery",
@@ -56,6 +60,8 @@ suppress_warnings = [
 
 autodoc_default_options = {
     "no-index": False,
+    'members': True,
+    'private-members': True,  # This includes _private methods
 }
 
 toc_object_entries = True
