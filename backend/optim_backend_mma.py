@@ -37,6 +37,6 @@ class MMADensityBackend(DensityTypeBackend):
                objective: ObjectiveResult,
                **kwargs) -> np.ndarray:
         return self.mma_problem.step(
-            design_field, J=objective.objective, dJ_dx=objective.gradient,
+            design_field, f0=objective.objective, df0_dx=objective.gradient,
             x_min=None, x_max=None,
         )
