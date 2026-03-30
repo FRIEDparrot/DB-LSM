@@ -32,10 +32,9 @@ def test_mma_example():
         up_bnd=np.array([10, 10, 10, 10, 10]),
         config=MMAConfig(
             dual_max_iter=100,
-            dual_step=0.2,
         )
     )
-    problem.add_constraint(constraint1, df_dx=dc1_dx,target=0.0)
+    problem.add_constraint(constraint1, df_dx=dc1_dx)
 
     x_optim = np.ones(5) * 5.0
 
@@ -44,7 +43,7 @@ def test_mma_example():
         obj = J(x_optim)
         obj_drv = dJ_dx(x_optim)
         x_optim = problem.step(x0 = x_optim, f0=obj, df0_dx=obj_drv)
-        if last_J is not None and abs(obj - last_J) < 1e-5:
+        if last_J is not None and abs(obj - last_J) < 1e-4:
             print(f"Converged after {i} iterations.")
             break
         last_J = obj

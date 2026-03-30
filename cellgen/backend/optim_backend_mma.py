@@ -9,7 +9,14 @@ Topology Optimization Using MMA backend
 """
 
 def vol_constraint(x, vols, vol_frac):
-    res = np.sum(x * vols) - np.sum(vols) * vol_frac
+    """
+    V/V_total < vol_frac
+    :param x:
+    :param vols:
+    :param vol_frac:
+    :return:
+    """
+    res = np.sum(x * vols)/np.sum(vols) -  vol_frac
     return res
 
 def vol_constraint_derivative(x, vols):
@@ -29,7 +36,6 @@ class MMADensityBackend(DensityTypeBackend):
         self.mma_problem.add_constraint(
             f=lambda x: vol_constraint(x, vols=elem_vols, vol_frac=vf),
             df_dx=lambda x: vol_constraint_derivative(x, vols=elem_vols),
-            target=0.0,
         )
 
     def update(self,
@@ -37,6 +43,6 @@ class MMADensityBackend(DensityTypeBackend):
                objective: ObjectiveResult,
                **kwargs) -> np.ndarray:
         return self.mma_problem.step(
-            design_field, f0=objective.objective, df0_dx=objective.gradient,
+            x0=design_field, f0=objective.objective, df0_dx=objective.gradient,
             x_min=None, x_max=None,
         )

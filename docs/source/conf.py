@@ -50,6 +50,12 @@ html_theme_options = {
     "navigation_with_keys": True,
 }
 html_static_path = ['_static']
+html_css_files = [
+    'private_toggle.css',
+]
+html_js_files = [
+    'private_toggle.js',
+]
 html_show_sourcelink = True
 
 suppress_warnings = [

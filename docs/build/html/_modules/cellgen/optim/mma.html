@@ -30,6 +30,7 @@
 <link href="../../../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/private_toggle.css?v=afdbf182" />
   
   <!-- So that users can add custom icons -->
   <script src="../../../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -41,6 +42,7 @@
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cellgen/optim/mma';</script>
+    <script src="../../../_static/private_toggle.js?v=63b86f56"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -398,7 +400,8 @@
         <span class="n">target</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Add a constraint</span>
+<span class="sd">        Add a constraint function :</span>
+
 <span class="sd">        .. math::</span>
 <span class="sd">            f_i(x) \leq \text{target}.</span>
 
@@ -453,7 +456,7 @@
         <span class="n">x_km1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">x_km2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Update the moving asymptotes L and U.</span>
 
 <span class="sd">        For k &lt;= 1 (not enough history), simply initialize.</span>
@@ -471,7 +474,7 @@
 <span class="sd">            L_{j}^{(k)} =x_{j}^{(k)} - \frac{x_{j}^{(k-1)} - L_{j}^{(k-1)}}{s} \\</span>
 <span class="sd">            U_{j}^{(k)}= x_{j}^{(k)} + \frac{U_{j}^{(k-1)} - x_{j}^{(k-1)}}{s}</span>
 
-<span class="sd">        have opposite signs, the variable is oscillating, so we **shrink the asymptote**</span>
+<span class="sd">        When 2 historical values have opposite signs, the variable is oscillating, so we shrink the asymptote</span>
 <span class="sd">            distance. Otherwise, we enlarge it for a faster convergence.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">L</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">U</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -506,6 +509,7 @@
 <span class="sd">        </span>
 <span class="sd">        .. math::</span>
 <span class="sd">            L_{j}^{(k) } &lt; \alpha_{j}^{(k)} &lt; x_{j}^{(k)} &lt; \beta_{j}^{(k)} &lt; U_{j}^k</span>
+
 <span class="sd">        :param x:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
@@ -643,7 +647,7 @@
 <span class="w">        </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Solve the subproblem of the MMA using Dual method for satisfying the constraints.</span>
 
 <span class="sd">        Original Subproblem</span>
-<span class="sd">        -----------------</span>
+<span class="sd">        --------------------</span>
 <span class="sd">        .. math::</span>
 <span class="sd">            \text{minimize} \qquad f_{0}^{(k)} (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{0j}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{0}^{(k)}</span>
 
@@ -680,7 +684,7 @@
 <span class="sd">            l = r_{0} + \sum_{j = 1}^{n} l_{j} - \sum_{i = 1}^{N} y_{i} b_{i}</span>
 
 <span class="sd">        How to Solve dual Problem</span>
-<span class="sd">        -----------</span>
+<span class="sd">        --------------------------</span>
 <span class="sd">        We define the W(y) just as l(y) and minimize it (find where :math:`\frac{ \partial W }{ \partial y_{j} } = 0`) :</span>
 
 <span class="sd">        .. math::</span>
