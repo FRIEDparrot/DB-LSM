@@ -36,6 +36,7 @@ class BeamProblem(SIMPOptimProblem):
             max_iterations=50,
             filename="results/simp_result.xdmf",
             backend="oc",
+
         )
         super().__init__(
             mat, msh, V0=V_rho, config=config
@@ -64,7 +65,7 @@ class BeamProblem(SIMPOptimProblem):
 
 def beam_problem():
     problem = BeamProblem()
-    result = problem.solve()
+    result = problem.nlspace_solve()
     print(result)
 
 if __name__ == "__main__":

@@ -36,8 +36,8 @@ class DensityLSMSchedulerConfig:
     min_plateau_interval: int = 5  # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
     beta_init: float = 10.0
-    beta_second: float = 80.0   # an evaluated value for beta after stage 2
-    beta_max: float = 500.0
+    beta_second: float = 100.0   # an evaluated value for beta after stage 2
+    beta_max: float = 300.0
     delta_beta_fast: float = 10.0
     beta_rollback_factor: float = 0.85
     force_switch_threshold: float = 0.90
@@ -64,7 +64,7 @@ class DensityLSMSchedulerConfig:
             plateau_eps=getattr(cfg, "plateau_eps", 1.0e-12),
             min_plateau_interval=getattr(cfg, "min_plateau_interval", 5),
             beta_init=getattr(cfg, "beta_init", 10.0),
-            beta_second=getattr(cfg, "beta_second", 80.0),
+            beta_second=getattr(cfg, "beta_second", 100.0),
             beta_max=getattr(cfg, "beta_max", 500.0),
             delta_beta_fast=getattr(cfg, "delta_beta_fast", 10.0),
             beta_rollback_factor=getattr(cfg, "beta_rollback_factor", 0.85),
@@ -122,8 +122,9 @@ class DensityLSMScheduler:
         self._stage2_beta_increase_speed = (
                 (config.beta_second - config.beta_init)/int(config.max_iterations * config.heuristic_prop)
         )
+        # higher beta at first several steps will accelerate the convergence
         self._beta_increase_speed_noHJ = (
-            (config.beta_second - config.beta_init)/config.max_iterations
+            (config.beta_second - config.beta_init)/(config.max_iterations * (1 - config.density_iteration_prop))
         )  # no HJ steps, just linear increase from init to second over all iterations
         self._successive_plateau_count = 0
 
@@ -299,7 +300,9 @@ class DensityLSMScheduler:
             return
 
         if not self.config.use_HJ_steps:
-            self.beta = min(
+            if self.iteration / self.config.max_iterations <= self.config.density_iteration_prop:
+                return
+            self._beta = min(
                 self._beta + self._beta_increase_speed_noHJ,
                 self.config.beta_max,
             )

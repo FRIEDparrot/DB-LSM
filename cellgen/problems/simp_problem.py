@@ -109,16 +109,21 @@ class SIMPOptimProblem(
         dc_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * J_avg
         return J_cell, dc_drho
 
-    def optim_target(self, rho: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
-        rho_filtered = (
-            self.dist_filter.apply(rho)
-            if self.dist_filter is not None
-            else rho
-        )
+    def optim_target(self, rho: np.ndarray, add_filter=True) -> tuple[np.ndarray, float, np.ndarray]:
+        """
+        resolved double-filtering problem in the rho (only apply dist filter on sensitivity)
+
+        Apply the filter both in the rho and sensitivity
+        :param rho:
+        :param add_filter:
+        :return:
+        """
+        rho_filtered = self.dist_filter.apply(rho) if (self.dist_filter is not None and add_filter) else rho
         if self.proj_filter is not None:
             rho_filtered, factor = self.proj_filter.apply(rho_filtered)
         else:
-            factor = np.ones(like=rho_filtered)
+            rho_filtered = rho
+            factor = np.ones(like=rho)
 
         mu, lmbda = self._get_lame_params(rho_filtered)
         u: fem.Function = self.compute_displacement(mu, lmbda)
@@ -129,9 +134,10 @@ class SIMPOptimProblem(
             if self.dist_filter is not None
             else dc_drho
         )
-        dc_drho_filtered = dc_drho_filtered * factor # chain rule for projection
-        obj = np.sum(c_i * self.elem_vols)
-        return rho_filtered, obj, dc_drho_filtered
+        dc_drho_real = dc_drho_filtered * factor # chain rule for projection
+        obj = np.sum(c_i)
+
+        return rho_filtered,float(obj), dc_drho_real
 
     def initialize_density(self) -> tuple[fem.Function, None]:
         """
@@ -154,11 +160,9 @@ class SIMPOptimProblem(
             oc_config = OCBackendConfig.from_problem_config(self.config)
             return OCBackend(cfg=oc_config, elem_vols=self.elem_vols)
         elif backend_name == "mma":
-            warnings.warn("MMA backend in this package can't use adaptive dual search, please adjust `dual_step` carefully")
-            warnings.warn("opt_solve also provided MMA which is more stable, use it instead")
             return MMADensityBackend(elem_vols=self.elem_vols, vf=0.4)
         else:
-            raise ValueError(f"Unknown optimization backend: {backend_name}, use 'oc'.")
+            raise ValueError(f"Unknown optimization backend: {backend_name}, use 'oc' or 'mma'.")
 
     def solve(self) -> fem.Function:
         """
@@ -229,7 +233,7 @@ class SIMPOptimProblem(
             pbar.close()
         return rho
 
-    def nlspace_solve(self, max_iteration=100, filename="simp_result_nlspace.xdmf"):
+    def nlspace_solve(self, filename="simp_result_nlspace.xdmf"):
         r"""
         Solve the SIMP topology optimization problem using the nullspace optimizer.
 
@@ -260,12 +264,12 @@ class SIMPOptimProblem(
         # Open XDMF here so accept() can close over it
         xdmf = io.XDMFFile(MPI.COMM_WORLD, filename, "w")
         xdmf.write_mesh(parent.msh)
-        rho.x.scatter_forward()
 
         class TopoOptimizer(EuclideanOptimizable):
             def __init__(self):
                 self._cached_x = None
-                self._energy_vec = None
+                self._energy = None
+                self._sensitivity_vec = None
 
             def x0(self):
                 return rho_array
@@ -274,18 +278,14 @@ class SIMPOptimProblem(
                 # Only recompute if x changed
                 if not np.array_equal(x, self._cached_x):
                     x_phys = x  # Filter density for physics
-                    mu, lmbda = parent._get_lame_params(x_phys)
-                    u = parent.compute_displacement(mu, lmbda)
-                    epsilon = strain(u)
-                    sigma = stress_e(parent.mu, parent.lmbda, epsilon)
-                    v = ufl.TestFunction(parent.V0)
-                    form = fem.form(ufl.inner(sigma, epsilon) * v * ufl.dx)
-                    self._energy_vec = fem.assemble_vector(form).array.copy()  # (n_elem,)
-                    self._cached_x = x_phys.copy()
-                return self._energy_vec
+                    _, J, dJ_drho = parent.optim_target(x_phys)
+                    self._energy = J
+                    self._sensitivity_vec = dJ_drho
+                return self._energy, self._sensitivity_vec
 
             def J(self, x):
-                return float(self.compute_energy_density(x).sum())
+                obj, _ = self.compute_energy_density(x)
+                return obj
 
             def dJ(self, x):
                 """
@@ -293,13 +293,8 @@ class SIMPOptimProblem(
                 :param x:
                 :return:
                 """
-                cfg = parent.config
-                energy_vec = self.compute_energy_density(x)  # free — already cached
-                dc_all = -cfg.penalty * (1.0 - cfg.rho_min)  * x ** (cfg.penalty - 1.0)  * energy_vec
-                dc_fn = fem.Function(parent.V0)
-                dc_fn.x.array[:] = parent.dist_filter.apply(dc_all, design_mask=design)
-                dc_fn.x.scatter_forward()
-                return dc_fn.x.array[design].copy()
+                _, dJ_drho = self.compute_energy_density(x)
+                return dJ_drho
 
             def G(self, x):
                 cfg = parent.config
@@ -333,7 +328,7 @@ class SIMPOptimProblem(
                 "dt":                      1.0,
                 "alphaJ":                  1.0,
                 "alphaC":                  1.0,
-                "maxit":                   max_iteration,
+                "maxit":                   parent.config.max_iterations,
                 "maxtrials":               3,
                 "itnormalisation":         30,
                 "normalize_tol":           -1,
@@ -353,9 +348,9 @@ class SIMPOptimProblem(
         rho.x.scatter_forward()
         return rho
 
-    def opt_solve(self, max_iteration=100, algorithm=nlopt.LD_MMA, filename="simp_result_nlopt.xdmf"):
+    def opt_solve(self, algorithm=nlopt.LD_MMA, filename="simp_result_nlopt.xdmf"):
         """
-        Solve the SIMP topology optimization problem using the NLopt library with MMA algorithm.
+        Solve the SIMP topology optimization problem using the nlopt library with MMA algorithm.
 
         Returns
         -------
@@ -375,25 +370,41 @@ class SIMPOptimProblem(
         xdmf = io.XDMFFile(MPI.COMM_WORLD, filename, "w")
         xdmf.write_mesh(parent.msh)
         rho.x.scatter_forward()
+        state = {"iter": 0, "prev_x": rho_array.copy()}
 
         def objective(x, grad):
-            x_filtered = parent.dist_filter.apply(x, design_mask=design)
-            mu, lmbda = parent._get_lame_params(x)
-            u = parent.compute_displacement(lmbda=)
-            J_cell, dJ_drho = parent.compute_sensitivity(x,)
+            it = state["iter"]
+            x_filtered, obj, dc_drho = parent.optim_target(x, add_filter=True)
             if grad.size > 0:
-                grad[:] = dJ_drho[design]
-            return float(np.sum(x * parent.elem_vols))  # Placeholder objective (should be compliance)
+                grad[:] = dc_drho
+
+            vol = np.dot(x, parent.elem_vols) / parent.tot_volume
+            print(f"Iter {it:3d} | Obj={obj:.4e} | Vol={vol:.4f}")
+            # ------ update rho --------
+            rho.x.array[design] =  x
+            rho.x.scatter_forward()
+            xdmf.write_function(rho, state["iter"])
+
+            state["prev_x"] = x.copy()
+            state["iter"] += 1
+            return float(obj) # Placeholder objective (should be compliance)
+
+        def volume_constraint(x, grad):
+            if grad.size > 0:
+                grad[:] = parent.elem_vols / parent.tot_volume
+            return np.dot(x, parent.elem_vols) / parent.tot_volume - parent.config.vol_frac
 
         opt = nlopt.opt(algorithm, len(rho_array))
         opt.set_min_objective(objective)
-        opt.add_inequality_constraint(lambda x, grad: np.dot(x, parent.elem_vols) / parent.tot_volume - parent.config.vol_frac, 1e-8)
-        opt.set_lower_bounds(parent.rho_min)
-        opt.set_upper_bounds(parent.rho_max)
-        opt.set_max_objective()
+        # Set tight tolerances for convergence
+        opt.set_lower_bounds(np.full_like(rho_array, parent.rho_min))
+        opt.set_upper_bounds(np.full_like(rho_array, parent.rho_max))
+        opt.add_inequality_constraint(volume_constraint, 1e-3)
+        opt.set_maxeval(parent.config.max_iterations)
+        opt.set_ftol_rel(1e-3)
 
         try:
-            x_opt = opt.optimize(rho_array)
+            x_opt = opt.optimize(rho_array)  # set the initial value
             print(f"Optimal objective value: {opt.last_optimum_value()}")
             print(f"Optimization result code: {opt.last_optimize_result()}")
         finally:
@@ -403,3 +414,5 @@ class SIMPOptimProblem(
         rho.x.array[~design] = parent.rho_max
         rho.x.scatter_forward()
         return rho
+
+

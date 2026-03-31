@@ -34,7 +34,7 @@ class BeamProblem(SIMPOptimProblem):
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             max_iterations=50,
-            filename="results/simp_result_mma.xdmf",
+            filename="results/simp_result_opt_mma.xdmf",
             backend="mma",
         )
         super().__init__(
@@ -64,7 +64,7 @@ class BeamProblem(SIMPOptimProblem):
 
 def beam_problem():
     problem = BeamProblem()
-    result = problem.solve()
+    result = problem.opt_solve()
     print(result)
 
 if __name__ == "__main__":
