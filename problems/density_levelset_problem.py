@@ -99,9 +99,8 @@ class DensityLevelSetOptimProblemConfig:
     min_plateau_interval: int = 5  # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
     beta_init: float = 8.0
-    beta_max: float = 100.0
-    delta_beta_slow: float = 0.35
-    delta_beta_fast: float = 2.5
+    beta_second: float = 80.0
+    beta_max: float = 300.0
     beta_rollback_factor: float = 0.85
     force_switch_threshold: float = 0.90
     cv_shrink_streak: int = 4
@@ -319,7 +318,7 @@ class DensityLSMOptimProblem(
 
         # compute gradient, and also apply gradient filter
         dJ_drho_b = - self.penalty * (1.0 - cfg.rho_min) * \
-                    (rho_p ** (self.penalty - 1.0)) * J_avg / self.mat.E
+                    (rho_p ** (self.penalty - 1.0)) * J_avg
         dJ_drho_pre = dJ_drho_b * drho_p_drho_f
         dJ_drho_filtered = (
             self.density_filter.apply(dJ_drho_pre)
@@ -447,35 +446,27 @@ class DensityLSMOptimProblem(
         rho_fn, _, _ = self.forward_cast(phi_fn)
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
-        interface_area = self._compute_interface_measure(rho_fn, threshold=cfg.vol_frac)
-        tai_val = topology_activity_index(interface_area, self._prev_interface_area)
-        self._prev_interface_area = interface_area
 
         self.optim_history.add_iteration(
             iter_num=iter_idx,
             strain_energy=objective_val,
             mnd=mnd_val,
             gsr=gsr_val,
-            interface_area=interface_area,
-            tai=tai_val,
             plateau=plateau,
             beta=self.scheduler.get_beta(),
             mean_rc=self.scheduler.last_mean_rc,
             cv=self.scheduler.last_obj_cv
         )
-
-        tai_str = f"{tai_val:.3f}" if tai_val is not None else "n/a"
         print(
-            "epoch: {}, method: {}, plateau: {}, J: {:.4f} time: {:.2f}s, area: {:.3f}, tai: {}, mnd: {:.3f}, gsr: {:.3f}".format(
+            "epoch: {}, method: {}, plateau: {}, J: {:.4f} time: {:.2f}s, mnd: {:.3f}, gsr: {:.3f}, beta:{:.3f}".format(
                 iter_idx,
                 method.value,
                 plateau,
                 objective_val if objective_val is not None else 0.0,
                 elapsed,
-                interface_area,
-                tai_str,
                 mnd_val,
                 gsr_val,
+                self.scheduler.get_beta()
             )
         )
 

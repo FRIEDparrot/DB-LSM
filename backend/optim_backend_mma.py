@@ -1,7 +1,7 @@
 import numpy as np
 
 from cellgen.backend import ObjectiveResult
-from cellgen.backend.optim_backends import DensityTypeBackend
+from cellgen.backend.optim_backends import DensityTypeBackend, LevelSetTypeBackend
 from cellgen.optim import MMASolver, MMAConfig
 
 """
@@ -16,7 +16,7 @@ def vol_constraint(x, vols, vol_frac):
     :param vol_frac:
     :return:
     """
-    res = np.sum(x * vols)/np.sum(vols) -  vol_frac
+    res = (np.sum(x * vols)/np.sum(vols) -  vol_frac)   # scale this constraint to make it more effective
     return res
 
 def vol_constraint_derivative(x, vols):
@@ -26,7 +26,8 @@ class MMADensityBackend(DensityTypeBackend):
     def __init__(self, elem_vols: np.ndarray, vf: float =0.4):
         super().__init__()
         cfg = MMAConfig(
-            dual_step=5e4,  # adjust this carefully for different cases
+            # dual_step=1e5,  # adjust this carefully for different cases
+            # dual_tol=5e-2,
         )
         self.mma_problem = MMASolver(
             low_bnd=np.ones_like(elem_vols) * 1e-3,
@@ -46,3 +47,6 @@ class MMADensityBackend(DensityTypeBackend):
             x0=design_field, f0=objective.value, df0_dx=objective.gradient,
             x_min=None, x_max=None,
         )
+
+class MMALevelSetBackend(LevelSetTypeBackend):
+    pass
