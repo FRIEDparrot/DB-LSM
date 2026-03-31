@@ -1,3 +1,4 @@
+import warnings
 from typing import Any
 
 from dolfinx import fem, mesh, io
@@ -9,6 +10,7 @@ import time
 from dataclasses import dataclass
 from tqdm import tqdm
 from nullspace_optimizer import EuclideanOptimizable, nlspace_solve
+import nlopt
 
 from cellgen.backend.optim_backend_mma import MMADensityBackend
 from cellgen.interfaces import DensityDisplacementInterface
@@ -71,6 +73,19 @@ class SIMPOptimProblem(
         """
         raise NotImplementedError("Subclasses must implement compute_displacement method.")
 
+    def _get_lame_params(self, rho: np.ndarray) -> tuple[fem.Function, fem.Function]:
+        cfg = self.config
+        mu, lmbda = effective_lame_params(
+            E=self.mat.E, nu=self.mat.nu, rho=rho, penalty=cfg.penalty, rho_min=cfg.rho_min,
+            rho_max=cfg.rho_max
+        )
+        mu_func, lmbda_func = fem.Function(self.V0), fem.Function(self.V0)
+        mu_func.x.array[:] = mu
+        lmbda_func.x.array[:] = lmbda
+        mu_func.x.scatter_forward()
+        lmbda_func.x.scatter_forward()
+        return mu_func, lmbda_func
+
     def compute_sensitivity(self, rho: np.ndarray, u: fem.Function) -> tuple[np.ndarray, np.ndarray]:
         """
         OPTIMIZED: Compute sensitivity using direct array operations
@@ -94,8 +109,7 @@ class SIMPOptimProblem(
         dc_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * J_avg
         return J_cell, dc_drho
 
-    def update_density(self, rho: np.ndarray) -> np.ndarray:
-        cfg = self.config
+    def optim_target(self, rho: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
         rho_filtered = (
             self.dist_filter.apply(rho)
             if self.dist_filter is not None
@@ -106,15 +120,8 @@ class SIMPOptimProblem(
         else:
             factor = np.ones(like=rho_filtered)
 
-        mu, lmbda = effective_lame_params(
-            E=self.mat.E, nu=self.mat.nu, rho=rho_filtered, penalty=cfg.penalty, rho_min=cfg.rho_min, rho_max=cfg.rho_max
-        )
-        mu_func, lmbda_func = fem.Function(self.V0), fem.Function(self.V0)
-        mu_func.x.array[:] = mu
-        lmbda_func.x.array[:] = lmbda
-        mu_func.x.scatter_forward()
-        lmbda_func.x.scatter_forward()
-        u: fem.Function = self.compute_displacement(mu_func, lmbda_func)
+        mu, lmbda = self._get_lame_params(rho_filtered)
+        u: fem.Function = self.compute_displacement(mu, lmbda)
 
         c_i, dc_drho = self.compute_sensitivity(rho_filtered, u)
         dc_drho_filtered = (
@@ -123,18 +130,8 @@ class SIMPOptimProblem(
             else dc_drho
         )
         dc_drho_filtered = dc_drho_filtered * factor # chain rule for projection
-
         obj = np.sum(c_i * self.elem_vols)
-        print(f"Objective: {obj:.4e}")
-
-        rho_new_arr = self.backend.update(
-            design_field=rho_filtered,
-            objective=ObjectiveResult(
-                objective=obj,
-                gradient=dc_drho_filtered,
-            )
-        )
-        return rho_new_arr
+        return rho_filtered, obj, dc_drho_filtered
 
     def initialize_density(self) -> tuple[fem.Function, None]:
         """
@@ -157,6 +154,8 @@ class SIMPOptimProblem(
             oc_config = OCBackendConfig.from_problem_config(self.config)
             return OCBackend(cfg=oc_config, elem_vols=self.elem_vols)
         elif backend_name == "mma":
+            warnings.warn("MMA backend in this package can't use adaptive dual search, please adjust `dual_step` carefully")
+            warnings.warn("opt_solve also provided MMA which is more stable, use it instead")
             return MMADensityBackend(elem_vols=self.elem_vols, vf=0.4)
         else:
             raise ValueError(f"Unknown optimization backend: {backend_name}, use 'oc'.")
@@ -182,7 +181,14 @@ class SIMPOptimProblem(
             for it in pbar:
                 t0 = time.time()
                 # Compute change only in design region
-                rho_new_arr = self.update_density(rho.x.array)
+                rho_filtered, obj, dc_drho_filtered = self.optim_target(rho.x.array)
+                rho_new_arr = self.backend.update(
+                    design_field=rho_filtered,
+                    objective=ObjectiveResult(
+                        value=obj,
+                        gradient=dc_drho_filtered,
+                    )
+                )
                 change = np.max(np.abs(rho_new_arr[design] - rho.x.array[design]))
                 if change < 1e-3:
                     pbar.close()
@@ -200,6 +206,7 @@ class SIMPOptimProblem(
                     rho_mean = rho_array[design].mean()
                     iter_time = time.time() - t0
                     pbar.set_postfix({
+                        'J': f'{obj:.3e}',
                         'Vol': f'{volume_frac:.3f}',
                         'MND': f'{mnd_val:.3f}',
                         'ρ_mean': f'{rho_mean:.3f}',
@@ -267,15 +274,8 @@ class SIMPOptimProblem(
                 # Only recompute if x changed
                 if not np.array_equal(x, self._cached_x):
                     x_phys = x  # Filter density for physics
-                    mu, lmbda = effective_lame_params(
-                        E=parent.mat.E, nu=parent.mat.nu, rho=x_phys, penalty=parent.config.penalty, rho_min=parent.rho_min, rho_max=parent.rho_max
-                    )
-                    mu_fn, lmbda_fn = fem.Function(parent.V0), fem.Function(parent.V0)
-                    mu_fn.x.array[:] = mu
-                    lmbda_fn.x.array[:] = lmbda
-                    mu_fn.x.scatter_forward()
-                    lmbda_fn.x.scatter_forward()
-                    u = parent.compute_displacement(mu_fn, lmbda_fn)
+                    mu, lmbda = parent._get_lame_params(x_phys)
+                    u = parent.compute_displacement(mu, lmbda)
                     epsilon = strain(u)
                     sigma = stress_e(parent.mu, parent.lmbda, epsilon)
                     v = ufl.TestFunction(parent.V0)
@@ -349,6 +349,57 @@ class SIMPOptimProblem(
 
         rho_arr_sol = result['x'][-1]
         rho.x.array[design]  = rho_arr_sol
+        rho.x.array[~design] = parent.rho_max
+        rho.x.scatter_forward()
+        return rho
+
+    def opt_solve(self, max_iteration=100, algorithm=nlopt.LD_MMA, filename="simp_result_nlopt.xdmf"):
+        """
+        Solve the SIMP topology optimization problem using the NLopt library with MMA algorithm.
+
+        Returns
+        -------
+        rho : fem.Function
+            Optimised density field on the full mesh.
+        """
+        rho, design_mask = self.initialize_density()
+        rho_array = rho.x.array[:]
+        parent = self
+        design: np.ndarray = (
+            design_mask
+            if design_mask is not None
+            else np.ones(len(parent.elem_vols), dtype=bool)
+        )
+
+        # Open XDMF here so accept() can close over it
+        xdmf = io.XDMFFile(MPI.COMM_WORLD, filename, "w")
+        xdmf.write_mesh(parent.msh)
+        rho.x.scatter_forward()
+
+        def objective(x, grad):
+            x_filtered = parent.dist_filter.apply(x, design_mask=design)
+            mu, lmbda = parent._get_lame_params(x)
+            u = parent.compute_displacement(lmbda=)
+            J_cell, dJ_drho = parent.compute_sensitivity(x,)
+            if grad.size > 0:
+                grad[:] = dJ_drho[design]
+            return float(np.sum(x * parent.elem_vols))  # Placeholder objective (should be compliance)
+
+        opt = nlopt.opt(algorithm, len(rho_array))
+        opt.set_min_objective(objective)
+        opt.add_inequality_constraint(lambda x, grad: np.dot(x, parent.elem_vols) / parent.tot_volume - parent.config.vol_frac, 1e-8)
+        opt.set_lower_bounds(parent.rho_min)
+        opt.set_upper_bounds(parent.rho_max)
+        opt.set_max_objective()
+
+        try:
+            x_opt = opt.optimize(rho_array)
+            print(f"Optimal objective value: {opt.last_optimum_value()}")
+            print(f"Optimization result code: {opt.last_optimize_result()}")
+        finally:
+            xdmf.close()
+
+        rho.x.array[design]  = x_opt
         rho.x.array[~design] = parent.rho_max
         rho.x.scatter_forward()
         return rho

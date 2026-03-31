@@ -313,7 +313,7 @@ class DensityLSMDriver:
         # compute density target and sensitivity
         backend_type: OptimBackendType = self.problem.density_backend.backend_type
         if backend_type == "density":
-            objective = ObjectiveResult(objective=J, gradient=dJ_drho)
+            objective = ObjectiveResult(value=J, gradient=dJ_drho)
             rho_new = self.problem.density_backend.update(
                 design_field=rho_filtered,
                 objective=objective,
@@ -359,7 +359,7 @@ class DensityLSMDriver:
         elif backend_type == "level_set":
             # gradient type levelset backend, use beta as gradient
             dJ_dphi = solve_l2_projection(self._to_function(dJ_drho * drho_dphi), V1=self.problem.V1)
-            objective = ObjectiveResult(objective=J, gradient=dJ_dphi)
+            objective = ObjectiveResult(value=J, gradient=dJ_dphi)
             phi_new = self.problem.density_backend.update(
                 design_field=phi,
                 objective=objective,

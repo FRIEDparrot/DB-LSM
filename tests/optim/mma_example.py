@@ -31,7 +31,7 @@ def test_mma_example():
         low_bnd=np.array([0, 0, 0, 0, 0]) + 1e-5,
         up_bnd=np.array([10, 10, 10, 10, 10]),
         config=MMAConfig(
-            dual_max_iter=100,
+            dual_max_iter=100
         )
     )
     problem.add_constraint(constraint1, df_dx=dc1_dx)
