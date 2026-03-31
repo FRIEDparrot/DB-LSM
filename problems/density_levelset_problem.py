@@ -352,7 +352,7 @@ class DensityLSMOptimProblem(
         :return:
         """
         objective = ObjectiveResult(
-            objective=J,
+            value=J,
             gradient=dJ_drho,
         )
         rho_new = self.density_backend.update(
@@ -383,7 +383,7 @@ class DensityLSMOptimProblem(
         phi_new = self.levelset_backend.update(
             design_field=phi,
             objective=ObjectiveResult(
-                objective=J,
+                value=J,
                 gradient=beta
             )
         )

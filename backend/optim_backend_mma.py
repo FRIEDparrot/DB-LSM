@@ -26,7 +26,7 @@ class MMADensityBackend(DensityTypeBackend):
     def __init__(self, elem_vols: np.ndarray, vf: float =0.4):
         super().__init__()
         cfg = MMAConfig(
-            dual_step=2e4,
+            dual_step=5e4,  # adjust this carefully for different cases
         )
         self.mma_problem = MMASolver(
             low_bnd=np.ones_like(elem_vols) * 1e-3,
@@ -43,6 +43,6 @@ class MMADensityBackend(DensityTypeBackend):
                objective: ObjectiveResult,
                **kwargs) -> np.ndarray:
         return self.mma_problem.step(
-            x0=design_field, f0=objective.objective, df0_dx=objective.gradient,
+            x0=design_field, f0=objective.value, df0_dx=objective.gradient,
             x_min=None, x_max=None,
         )
