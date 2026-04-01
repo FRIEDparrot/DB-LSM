@@ -23,7 +23,6 @@ This script solves the "beam problem" from the MMA paper of Krister Svanberg.
 # Loading modules
 from __future__ import division
 from mmapy import mmasub, kktcheck
-from util import setup_logger
 from typing import Tuple
 import numpy as np
 import os
@@ -60,13 +59,13 @@ def main() -> None:
     kkttol = 0
 
     # Calculate function values and gradients of the objective and constraints functions
-    if outeriter == 0:
-        f0val, df0dx, fval, dfdx = beam2(xval)
-        outvector1 = np.array([outeriter, innerit, f0val, fval])
-        outvector2 = xval.flatten()
-        # Log
-        logger.info("outvector1 = {}".format(outvector1))
-        logger.info("outvector2 = {}\n".format(outvector2))
+
+    f0val, df0dx, fval, dfdx = beam2(xval)
+    outvector1 = np.array([outeriter, innerit, f0val, fval])
+    outvector2 = xval.flatten()
+    # Log
+    print("outvector1 = {}".format(outvector1))
+    print("outvector2 = {}\n".format(outvector2))
 
     # The iterations start
     kktnorm = kkttol + 10
@@ -78,7 +77,8 @@ def main() -> None:
 
         # The MMA subproblem is solved at the point xval:
         xmma, ymma, zmma, lam, xsi, eta, mu, zet, s, low, upp = mmasub(
-            m, n, outeriter, xval, xmin, xmax, xold1, xold2, f0val, df0dx, fval, dfdx, low, upp, a0, a, c, d, move)
+            m, n, outeriter, xval, xmin, xmax, xold1, xold2, f0val, df0dx, fval, dfdx, low, upp, a0, a, c, d, move
+        )
 
         # Some vectors are updated:
         xold2 = xold1.copy()
@@ -96,12 +96,12 @@ def main() -> None:
         outvector2 = xval.flatten()
 
         # Log
-        logger.info("outvector1 = {}".format(outvector1))
-        logger.info("outvector2 = {}".format(outvector2))
-        logger.info("kktnorm    = {}\n".format(kktnorm))
+        print("outvector1 = {}".format(outvector1))
+        print("outvector2 = {}".format(outvector2))
+        print("kktnorm    = {}\n".format(kktnorm))
 
     # Final log
-    logger.info("Finished")
+    print("Finished")
 
 
 def beam2(xval: np.ndarray) -> Tuple[float, np.ndarray, float, np.ndarray]:

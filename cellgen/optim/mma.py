@@ -1,11 +1,14 @@
 import warnings
 
 import numpy as np
-from typing import Callable
+from typing import Callable, Literal
 from dataclasses import dataclass, field
-from mmapy import subsolv
 
 from cellgen.utils import finite_difference
+
+type MMA_Plugin = Literal[
+    "Built_in", "GCMMA_MMA",
+]
 
 @dataclass
 class MMAConfig:
@@ -33,6 +36,21 @@ class MMAConfig:
         default=0.1,
         metadata={"help": "Move limit factor for per-iteration bound updates."},
     )
+    auxiliary_penalty: float = field(
+        default=1e6,
+        metadata={"help": "Penalty factor for auxiliary variables in the subproblem."},
+    )
+    auxiliary_penalty_sq: float = field(
+        default=1.0,
+        metadata={"help": "Quadratic penalty factor for auxiliary variables in the subproblem."},
+    )
+    plugin_type: MMA_Plugin = field(
+        default="Built_in",
+        metadata={"help": "Which MMA plugin to use for solving the subproblem."},
+        # GCMMA_MMA : Use MMA (Method of Moving Asymptotes) implemented by GCMMA-python (mmapy)
+        # for original source code of GCMMA, see https://github.com/arjendeetman/GCMMA-MMA-Python
+    )
+
 
 class MMASolver:
     r"""
@@ -185,7 +203,7 @@ class MMASolver:
         .. math::
             L_{j}^{(k) } < \alpha_{j}^{(k)} < x_{j}^{(k)} < \beta_{j}^{(k)} < U_{j}^k
 
-        :param x:
+        :param x: the current design variable, used to compute the move limits alpha and beta based on the asymptotes L and U.
         :return:
         """
         if self.L is None or self.U is None:
@@ -198,8 +216,6 @@ class MMASolver:
         beta_ = np.clip(beta_, x + 1e-9, self.x_max)
 
         return alpha_, beta_
-
-
 
     def _precompute_pqr(self,
                         x_0: np.ndarray,
@@ -225,7 +241,7 @@ class MMASolver:
         .. math::
             r_{i}^{(k)} = f_{i} (x^{(k)}) -  \sum_{j =1}^{n} \left( \frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}^{(k)}} +  \frac{q_{ij}^{(k)}}{x_{j}^{(k)} - L_{j}^{(k)}}\right)
 
-        :return: p0, q0, r0, p, q, b for the subproblem, where p0, q0, r0 are for objective function, and p, q, b are for constraints.
+        :return: p0, q0, r0, p, q, b for the subproblem, where p0, q0, (r0) are for objective function, and p, q, b are for constraints.
         """
         grad_constraint = np.zeros((self.m, self.n))
         for i in range(self.m):
@@ -246,6 +262,7 @@ class MMASolver:
             q_k = np.maximum(-(denom_l ** 2) * grad, 0.0)
             r = f_val - np.sum(p_k / denom_u + q_k / denom_l)
             return p_k, q_k, r
+
         p0, q0, r0 = _compute_pqr(0)
         p = np.zeros((self.m, self.n))
         q = np.zeros((self.m, self.n))
@@ -331,64 +348,54 @@ class MMASolver:
         r"""Solve the subproblem of the MMA using Dual method for satisfying the constraints.
 
         Original Subproblem
-        --------------------
-        .. math::
-            \text{minimize} \qquad f_{0}^{(k)} (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{0j}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{0}^{(k)}
-
-        s.t.
+        -------------------
+        After adding the slack variable `s` and the Auxiliary variables `y` and `z`, the lagrangian can be written as :
 
         .. math::
-            \sum_{j =1}^{n}  \left(\frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{ij}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{i}^{(k)} \leq  \hat{f}_{i}  \qquad \text{for } i = 1\dots  m
+            \begin{aligned}
+            & \text{minimize}  &&  \psi (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}}{U_{j} - x_{j}} + \frac{q_{0j}}{x_{j} - L_{j}}\right) + a_{0} z + \sum_{i = 1}^{m} (c_{i} y_{i} +\frac{1}{2} d_{i} y_{i}^{2})  \\
+            & \text{subject to}  &&   \sum_{j = 1}^{n} \left( \frac{p_{ij}}{ U_{j} - x_{j} } + \frac{q_{ij}}{x_{j} - L_{j}} \right) - a_{i} z_{i} - y_{i} \leq  b_{i} + s \qquad  \text{for } i = 1\dots  m   \\
+            &  && \alpha_{j} \leq  x_{j} \leq  \beta_{j} \qquad   y_{i} \geq  0  \qquad z \geq  0 \qquad  s \geq  0
+            \end{aligned}
 
-        and
-
-        .. math::
-            \max \left\{ \underline{x}_{j}, \alpha_{j}^{(k)}\right\} \leq  x_{j} \leq  \min \left\{ \overline{x}_{j} , \beta_{j}^{(k)} \right\} \qquad \text{for } j = 1\dots  n
-
-        Dual Problem
-        ------------------
-        The Lagrange Form of this problem is :
+        The Lagrangian of this problem is defined as :
 
         .. math::
-            l = f_{0}^{(k)} (x) + \sum_{i = 1} y_{i} ( f_{i}^{(k)} (x)    - \hat{f}_{i}^{(k)} (x) )
+            \begin{aligned}
+            \mathcal{L}(x, y, z, \lambda, \xi, \eta, \mu, \zeta) &= \underbrace{\sum_{j=1}^n \left( \frac{p_{0j}}{U_j - x_j} +
+            \frac{q_{0j}}{x_j - L_j} \right) + a_0 z + \sum_{i=1}^m \left( c_i y_i + \frac{1}{2} d_i y_i^2 \right)}_{\text{Objective } \psi} \\
+            &+ \sum_{i=1}^m \lambda_i \left[ \sum_{j=1}^n \left( \frac{p_{ij}}{U_j - x_j} + \frac{q_{ij}}{x_j - L_j} \right) - a_i z - y_i - b_i +s\right] \\
+            &+ \sum_{j=1}^n \xi_j (\alpha_j - x_j) + \sum_{j=1}^n \eta_j (x_j - \beta_j) \\
+            &- \sum_{i=1}^m \mu_i y_i - \underbrace{ \zeta z }_{ L_{\zeta} }-s
+            \end{aligned}
 
-        Where y is dual variables, which can be expanded as :
+        We use PDIP (Primal-Dual Interior Point) method to solve this problem,
+            and the dual variable is :math:`\lambda` for the first constraint,
+            and :math:`\xi, \eta, \mu, \zeta` for the bound constraints and non-negativity constraints.
 
-        .. math::
-            l  =r_{0} + \sum_{j = 1}^{n} \left( \frac{p_{0j} + y^{T} p_{j}}{U_{j} - x_{j}} + \frac{q_{0j} + y^{T} q_{j}}{x_{j} - L_{j}}\right) + \sum _{i = 1}^{N} y_{i}(r_{i} - \hat{f}_{i}(x))
-
-        To solve this problem, firstly, we define :
-
-        .. math::
-            b_{i} = \hat{f}_{i} - r_{i} \qquad  l_{j}  =  \frac{p^{*}}{U_{j} - x_{j}} + \frac{q^{*}}{x_{j} - L_{j}} \qquad  p^{*} = p_{0j} + y^{T} p_{j}, \quad  q^{*} = q_{0j} + y^{T} q_{j}
-
-        Then the lagrange value simplifies to :
-
-        .. math::
-            l = r_{0} + \sum_{j = 1}^{n} l_{j} - \sum_{i = 1}^{N} y_{i} b_{i}
-
-        How to Solve dual Problem
-        --------------------------
-        We define the W(y) just as l(y) and minimize it (find where :math:`\frac{ \partial W }{ \partial y_{j} } = 0`) :
-
-        .. math::
-            \frac{ \partial W }{ \partial y_{j} }  = -b_{i} + \sum_{j = 1}^{n} \left(\frac{p_{ij}}{U_{j} - x_{j}} + \frac{q_{ij}}{x_{j} - L_{j}}\right)
-
-        .. warning::
-            For satisfying all the constraints, we need to iterate solving the dual problem until
-                it converge, if the problem is not converge, the constraints may not be satisfied.
-
-        :param x_0:
         :param alpha:
         :param beta:
         :return:
         """
         cfg = self.config
         # pre-compute p, q, r for all constraints to speed up the dual optimization.
+        if cfg.plugin_type == "GCMMA_MMA":
+            from mmapy import subsolv
+            result = subsolv(
+                m=self.m, n=self.n, epsimin=cfg.dual_tol, low=self.L.reshape(-1, 1), upp=self.U.reshape(-1, 1),
+                alfa=alpha.reshape(-1, 1), beta=beta.reshape(-1, 1), p0=p0.reshape(-1, 1), q0=q0.reshape(-1, 1),
+                P=p, Q=q, a0=1.0, a=np.zeros((self.m, 1)), b=b.reshape(-1, 1),
+                c=np.full((self.m, 1), cfg.auxiliary_penalty),
+                d=np.ones((self.m, cfg.auxiliary_penalty_sq)),
+            )
+            x_new = result[0].ravel()  # flatten back to 1-D vector
+            return x_new
+        elif cfg.plugin_type != "Built_in":
+            raise ValueError(f"Unsupported MMA plugin type: {cfg.plugin_type}")
 
         # initialize dual variable as 0 and optimize using projected gradient descent.
-        y = np.zeros(self.m, dtype=float)
-        x_current = self._compute_next_xk(y, alpha, beta, p0, q0, p, q)
+        Lmbda = np.zeros(self.m, dtype=float)
+        x_current = self._compute_next_xk(Lmbda, alpha, beta, p0, q0, p, q)
         if self.m == 0:
             # just take 1 step instead
             return x_current
@@ -405,11 +412,11 @@ class MMASolver:
                 break
 
             step = cfg.dual_step # adaptive step size to ensure stable convergence
-            y = np.maximum(y + step * grad, 0.0)  # projected gradient descent to ensure y >= 0
-            x_current = self._compute_next_xk(y, alpha, beta, p0, q0, p, q)
+            Lmbda = np.maximum(Lmbda + step * grad, 0.0)  # projected gradient descent to ensure y >= 0
+            x_current = self._compute_next_xk(Lmbda, alpha, beta, p0, q0, p, q)
 
             if iteration == cfg.dual_max_iter - 1:
-                warnings.warn(f"Dual optimization failed to converge, gradient norm is {np.linalg.norm(grad, ord=np.inf):.4e}.")
+                warnings.warn(f"Dual optimization failed to converge, gradient norm is {np.linalg.norm(grad):.4e}.")
         return x_current
 
     def step(
@@ -438,15 +445,9 @@ class MMASolver:
         alpha_k, beta_k = self._compute_move_limits(x_k)
 
         p0, q0, r0, p, q, b = self._precompute_pqr(x_k, f0, df0_dx)
-        # x_new = self._solve_subproblem(
-        #     alpha_k, beta_k, p0, q0, p, q, b
-        # )
-        result = subsolv(
-            m=self.m, n=self.n, epsimin=cfg.dual_tol, low=self.L.reshape(-1, 1), upp=self.U.reshape(-1, 1),
-            alfa=alpha_k.reshape(-1, 1), beta=beta_k.reshape(-1, 1), p0=p0.reshape(-1, 1), q0=q0.reshape(-1, 1),
-            P=p, Q=q, a0=1.0, a=np.zeros((self.m, 1)), b=b.reshape(-1, 1), c=np.full((self.m, 1), 1e6), d=np.ones((self.m, 1)),
+        x_new = self._solve_subproblem(
+            alpha_k, beta_k, p0, q0, p, q, b
         )
-        x_new = result[0].ravel() # flatten back to 1-D vector
         self.x_km2 = self.x_km1
         self.x_km1 = x_k
         return x_new
