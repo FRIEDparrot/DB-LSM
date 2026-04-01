@@ -25,10 +25,7 @@ def vol_constraint_derivative(x, vols):
 class MMADensityBackend(DensityTypeBackend):
     def __init__(self, elem_vols: np.ndarray, vf: float =0.4):
         super().__init__()
-        cfg = MMAConfig(
-            # dual_step=1e5,  # adjust this carefully for different cases
-            # dual_tol=5e-2,
-        )
+        cfg = MMAConfig()
         self.mma_problem = MMASolver(
             low_bnd=np.ones_like(elem_vols) * 1e-3,
             up_bnd=np.ones_like(elem_vols),
