@@ -28,7 +28,7 @@ def test_mma_example():
     MMA example in the essay 
     """
     problem = MMASolver(
-        low_bnd=np.array([0, 0, 0, 0, 0]) + 1e-5,
+        low_bnd=np.array([1, 1, 1, 1, 1]) + 1e-5,
         up_bnd=np.array([10, 10, 10, 10, 10]),
         config=MMAConfig(
             dual_max_iter=100

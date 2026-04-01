@@ -64,7 +64,7 @@ class BeamProblem(SIMPOptimProblem):
 
 def beam_problem():
     problem = BeamProblem()
-    result = problem.opt_solve()
+    result = problem.solve()
     print(result)
 
 if __name__ == "__main__":
