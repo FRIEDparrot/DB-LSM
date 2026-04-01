@@ -3,10 +3,9 @@ import warnings
 import numpy as np
 from typing import Callable
 from dataclasses import dataclass, field
-import nlopt
+from mmapy import subsolv
 
 from cellgen.utils import finite_difference
-
 
 @dataclass
 class MMAConfig:
@@ -200,19 +199,22 @@ class MMASolver:
 
         return alpha_, beta_
 
-    def _compute_pqr(self,
-                     k: int,
-                     x_k: np.ndarray,
-                     f: float| None=None,
-                     df_dx: np.ndarray| None=None):
-        r"""
-        compute p_k, q_k, r_k for the k-th function (objective or constraint) at the current point x_k.
 
+
+    def _precompute_pqr(self,
+                        x_0: np.ndarray,
+                        f0: float,
+                        df_dx: np.ndarray) :
+        r"""
+        pre-compute p0, q0, r0 and p, q for all constraints to speed up the dual optimization.
+
+        For subfunction :
+        compute p_k, q_k, r_k for the k-th function (objective or constraint) at the current point x_k.
         .. math::
             p_{ij}^{(k)} = \begin{cases}
             (U_{j}^{(k)} - x_{j}^{(k)})^{2} \frac{ \partial f_{i} }{ \partial x_{j} }  &   \frac{ \partial f_{i}}{ \partial x_{j} } \geq  0  \\
             0  &  \text{others}
-            \end{cases} 
+            \end{cases}
 
         .. math::
             q_{ij}^{(k)} = \begin{cases}
@@ -222,24 +224,41 @@ class MMASolver:
 
         .. math::
             r_{i}^{(k)} = f_{i} (x^{(k)}) -  \sum_{j =1}^{n} \left( \frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}^{(k)}} +  \frac{q_{ij}^{(k)}}{x_{j}^{(k)} - L_{j}^{(k)}}\right)
-        """
-        if k == 0:
-            assert f is not None and df_dx is not None, "Objective function value and gradient must be provided for k=0."
-            x_k = np.asarray(x_k, dtype=float)
-            f_val = f
-            grad = df_dx if df_dx is not None else finite_difference(lambda x: f, x_k)
-        else:
-            x_k = np.asarray(x_k, dtype=float)
-            f_val = self.constraints[k-1](x_k)
-            grad = self.constraint_derivatives[k-1](x_k) if self.constraint_derivatives[k-1] is not None else finite_difference(self.constraints[k - 1], x_k)
 
-        denom_u = np.maximum(self.U - x_k, 1e-12)
-        denom_l = np.maximum(x_k - self.L, 1e-12)
-        p = np.maximum(denom_u ** 2 * grad, 0.0)
-        q = np.maximum(-(denom_l ** 2) * grad, 0.0)
-        r = f_val - np.sum(p / denom_u + q / denom_l)
-        return p, q, r
-    
+        :return: p0, q0, r0, p, q, b for the subproblem, where p0, q0, r0 are for objective function, and p, q, b are for constraints.
+        """
+        grad_constraint = np.zeros((self.m, self.n))
+        for i in range(self.m):
+            grad_constraint[i, :] = self.constraint_derivatives[i](x_0) if \
+                self.constraint_derivatives[i] is not None else finite_difference(self.constraints[i], x_0)
+
+        def _compute_pqr(k: int):
+            if k == 0:
+                f_val = f0
+                grad = df_dx
+            else:
+                f_val = self.constraints[k - 1](x_0)
+                grad = grad_constraint[k - 1]
+
+            denom_u = np.maximum(self.U - x_0, 1e-12)
+            denom_l = np.maximum(x_0 - self.L, 1e-12)
+            p_k = np.maximum(denom_u ** 2 * grad, 0.0)
+            q_k = np.maximum(-(denom_l ** 2) * grad, 0.0)
+            r = f_val - np.sum(p_k / denom_u + q_k / denom_l)
+            return p_k, q_k, r
+        p0, q0, r0 = _compute_pqr(0)
+        p = np.zeros((self.m, self.n))
+        q = np.zeros((self.m, self.n))
+        b = np.zeros(self.m)
+
+        # hint : for m = 0, we have p, q, r = 0
+        for i in range(self.m):
+            p[i, :], q[i, :], r_i = _compute_pqr(i + 1)
+            target = 0.0 if self.cons_targets[i] is None else self.cons_targets[i]
+            b[i] = target - r_i
+
+        return p0, q0, r0, p, q, b
+
     def _compute_next_xk(
         self,
         y: np.ndarray,
@@ -305,11 +324,9 @@ class MMASolver:
     
     def _solve_subproblem(
         self,
-        x_0: np.ndarray,
-        f0: float,
-        df_dx: np.ndarray,
-        alpha_k: np.ndarray,
-        beta_k: np.ndarray,
+        alpha: np.ndarray,
+        beta: np.ndarray,
+        p0, q0, p, q, b,
     ):
         r"""Solve the subproblem of the MMA using Dual method for satisfying the constraints.
 
@@ -362,29 +379,16 @@ class MMASolver:
                 it converge, if the problem is not converge, the constraints may not be satisfied.
 
         :param x_0:
-        :param f0:
-        :param df_dx: df0/dx, derivative of objective function at x0, if None, computed by finite difference, less efficient.
-        :param alpha_k:
-        :param beta_k:
+        :param alpha:
+        :param beta:
         :return:
         """
         cfg = self.config
         # pre-compute p, q, r for all constraints to speed up the dual optimization.
-        x_k = np.asarray(x_0, dtype=float)
-        p0, q0, r0 = self._compute_pqr(0, x_k, f0, df_dx)
-        
-        p = np.zeros((self.m, self.n))
-        q = np.zeros((self.m, self.n))
-        b = np.zeros(self.m)
 
-        # hint : for m = 0, we have p, q, r = 0 
-        for i in range(self.m):
-            p[i, :], q[i, :], r_i = self._compute_pqr(i+1, x_k)
-            target = 0.0 if self.cons_targets[i] is None else self.cons_targets[i]
-            b[i] = target - r_i
         # initialize dual variable as 0 and optimize using projected gradient descent.
         y = np.zeros(self.m, dtype=float)
-        x_current = self._compute_next_xk(y, alpha_k, beta_k, p0, q0, p, q)
+        x_current = self._compute_next_xk(y, alpha, beta, p0, q0, p, q)
         if self.m == 0:
             # just take 1 step instead
             return x_current
@@ -402,7 +406,7 @@ class MMASolver:
 
             step = cfg.dual_step # adaptive step size to ensure stable convergence
             y = np.maximum(y + step * grad, 0.0)  # projected gradient descent to ensure y >= 0
-            x_current = self._compute_next_xk(y, alpha_k, beta_k, p0, q0, p, q)
+            x_current = self._compute_next_xk(y, alpha, beta, p0, q0, p, q)
 
             if iteration == cfg.dual_max_iter - 1:
                 warnings.warn(f"Dual optimization failed to converge, gradient norm is {np.linalg.norm(grad, ord=np.inf):.4e}.")
@@ -412,7 +416,7 @@ class MMASolver:
         self,
         x0: np.ndarray,
         f0: float,
-        df0_dx: np.ndarray | None,
+        df0_dx: np.ndarray,
         x_min: np.ndarray | None = None,
         x_max: np.ndarray | None = None,
     ) -> np.ndarray:
@@ -427,17 +431,22 @@ class MMASolver:
         :return:
             updated design variable x_new after one step of MMA optimization.
         """
+        cfg = self.config
         x_k = np.asarray(x0, dtype=float)
         self._set_bounds(x_k, x_min, x_max)
         self._update_asymptotes(x_k, self.x_km1, self.x_km2)
         alpha_k, beta_k = self._compute_move_limits(x_k)
-        x_new = self._solve_subproblem(
-            x_k,
-            f0,
-            df0_dx,
-            alpha_k,
-            beta_k,
+
+        p0, q0, r0, p, q, b = self._precompute_pqr(x_k, f0, df0_dx)
+        # x_new = self._solve_subproblem(
+        #     alpha_k, beta_k, p0, q0, p, q, b
+        # )
+        result = subsolv(
+            m=self.m, n=self.n, epsimin=cfg.dual_tol, low=self.L.reshape(-1, 1), upp=self.U.reshape(-1, 1),
+            alfa=alpha_k.reshape(-1, 1), beta=beta_k.reshape(-1, 1), p0=p0.reshape(-1, 1), q0=q0.reshape(-1, 1),
+            P=p, Q=q, a0=1.0, a=np.zeros((self.m, 1)), b=b.reshape(-1, 1), c=np.full((self.m, 1), 1e6), d=np.ones((self.m, 1)),
         )
+        x_new = result[0].ravel() # flatten back to 1-D vector
         self.x_km2 = self.x_km1
         self.x_km1 = x_k
         return x_new
