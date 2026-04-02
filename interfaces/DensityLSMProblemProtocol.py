@@ -2,7 +2,11 @@ from typing import Protocol, NamedTuple
 import numpy as np
 from dolfinx import fem, mesh
 
-from cellgen.backend import OptimBackend, LevelSetTypeBackend
+from cellgen.backend import (
+    DensityTypeBackend,
+    DensityBridgedTypeBackend,
+    LevelSetTypeBackend
+)
 from cellgen.schedulers import DensityLSMScheduler, UpdateStepType
 
 """
@@ -31,7 +35,8 @@ class DensityLSMProblemProtocol(Protocol):
     V1: fem.FunctionSpace
     msh: mesh.Mesh
     phi: fem.Function
-    density_backend: OptimBackend           # Any backend
+    density_backend: DensityTypeBackend     # Density type backend
+    density_bridged_backend: DensityBridgedTypeBackend   # Density-bridged level-set backend
     levelset_backend: LevelSetTypeBackend   # Level-set type backend
     scheduler: DensityLSMScheduler
 

@@ -4,7 +4,6 @@ import numpy as np
 import ufl
 from dolfinx import fem
 from dolfinx.fem.petsc import LinearProblem
-from scipy.optimize import minimize_scalar
 from cellgen.utils import element_volumes
 from cellgen.interfaces import ForwardCastResult
 
@@ -14,7 +13,7 @@ interface of LSM to the Density-based method
 Including convert a level-set function to a density function.
 """
 
-def _rho_from_phi(
+def rho_from_phi(
     values: np.ndarray,
     alpha: float,
     V_f: float,
@@ -31,18 +30,44 @@ def _rho_from_phi(
 
         \gamma  =  \frac{\alpha}{V_{f}} - 1   \qquad V_{f} < \alpha \leq 1
 
-    :param values:
+    :param values: level-set value
     :param alpha: scale parameter, maximum 1 to map level-set field to density
+    :param V_f: Volume fraction for the design, should be less than alpha
     :param beta: sharpness parameter, use 25 as default value (can increase beta during optimization)
     :param rho_min:
     :param rho_max:
     :return:
     """
-    assert alpha > V_f, "Alpha must be greater than the target volume fraction."
+    # assert alpha > V_f, "Alpha must be greater than the target volume fraction."
     gamma =  alpha / V_f - 1.0
     exp_arg = np.clip(-beta * values, -50.0, 50.0)
     rho = alpha / (1.0 + gamma * np.exp(exp_arg))
     return np.clip(rho, rho_min, rho_max)
+
+def rho_from_phi_drv(
+    values: np.ndarray,
+    alpha: float,
+    V_f: float,
+    beta: float=10,
+    rho_min: float=1e-3,
+    rho_max: float=1.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    return  rho with drho/dphi
+    :param values:
+    :param alpha:
+    :param V_f:
+    :param beta:
+    :param rho_min:
+    :param rho_max:
+    :return:
+    """
+    gamma = alpha / V_f - 1.0
+    exp_arg = np.clip(-beta * values, -50.0, 50.0)
+    rho = alpha / (1.0 + gamma * np.exp(exp_arg))
+    drho_dphi = alpha * beta * gamma * np.exp(exp_arg) / (1.0 + gamma * np.exp(exp_arg)) ** 2
+    rho_res = np.clip(rho, rho_min, rho_max)
+    return rho_res, drho_dphi
 
 def _phi_from_rho(
     rho: np.ndarray,
@@ -144,25 +169,26 @@ def level_set_to_density(
     lob = min(upb - 1e-8, vol_frac + 5e-2)   # +0.05  for 
 
     def rho_from_alpha(x: float) -> np.ndarray:
-        return _rho_from_phi(
+        return rho_from_phi(
             phi_cells, V_f=vol_frac, alpha=x, beta=beta, rho_min=rho_min, rho_max=rho_max
         )
 
     def vfrac_from_alpha(x: float) -> float:
         return np.dot(rho_from_alpha(x), vols) / total_volume
 
-    # Eq (1.2.3): if V(alpha=1) <= V_f, use alpha=1 directly
     V_phi = vfrac_from_alpha(upb)
     if V_phi <= vol_frac:
         alpha = upb
-        rho_cells = rho_from_alpha(alpha)
-        method = "alpha=1-branch"
+        method = "alpha=upb-branch"
     else:
-        # Try bisection if bracket exists
+        # directly apply bisection to find alpha,
+        # since the function is monotone in the range of interest (alpha > V_f + \delta)
         f_lo = vfrac_from_alpha(lob) - vol_frac
         f_hi = V_phi - vol_frac
-
-        if f_lo * f_hi <= 0:
+        if f_lo * f_hi >= 0:
+            alpha = lob
+            method = "alpha=lob-branch"
+        else:
             a, b = lob, upb
             alpha = 0.5 * (a + b)
             for _ in range(80):
@@ -170,25 +196,8 @@ def level_set_to_density(
                 f_mid = vfrac_from_alpha(alpha) - vol_frac
                 if abs(f_mid) <= tol or (b - a) <= tol:
                     break
-                if f_lo * f_mid <= 0:
-                    b = alpha
-                    f_hi = f_mid
-                else:
-                    a = alpha
-                    f_lo = f_mid
-            rho_cells = rho_from_alpha(alpha)
             method = "bisection"
-        else:
-            # Non-monotone / no bracket: find closest alpha quickly
-            res = minimize_scalar(
-                lambda x: abs(vfrac_from_alpha(x) - vol_frac),
-                bounds=(lob, upb),
-                method="bounded",
-            )
-            alpha = float(res.x)
-            rho_cells = rho_from_alpha(alpha)
-            method = "bounded-minimize"
-
+    rho_cells = rho_from_alpha(alpha)
     rho.x.array[:] = rho_cells
     rho.x.scatter_forward()
 
@@ -209,6 +218,9 @@ def level_set_to_density(
     }
     return rho, drho_dphi, meta
 
+# ============== Deprecated =======================
+# This function is never in use since we never need to convert density back to level-set
+# =================================================
 def density_to_level_set(
     rho: fem.Function,
     V_phi: fem.FunctionSpace,

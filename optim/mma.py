@@ -7,7 +7,7 @@ from mmapy import subsolv
 from cellgen.utils import finite_difference
 
 @dataclass
-class MMAConfig:
+class MMABackendConfig:
     asyinit: float  = field(
         default=0.5,
         metadata={"help": "Initial asymptote scaling factor (s0 in essay)."},
@@ -66,12 +66,12 @@ class MMASolver:
         self,
         low_bnd: np.ndarray,
         up_bnd: np.ndarray,
-        config: MMAConfig|None = None,
+        config: MMABackendConfig | None = None,
     ):
         self.m = 0
-        self.config = config if config is not None else MMAConfig()
+        self.config = config if config is not None else MMABackendConfig()
         self.constraints: list[Callable] = []
-        self.constraint_derivatives: list[Callable] = []
+        self.constraint_derivatives: list[Callable|bool] = []
         self.cons_targets: list[float | None] = []
         self.low_bnd = np.asarray(low_bnd, dtype=float).copy()
         self.up_bnd = np.asarray(up_bnd, dtype=float).copy()
@@ -90,7 +90,7 @@ class MMASolver:
     def add_constraint(
         self,
         f: Callable,
-        df_dx: Callable| None = None,
+        df_dx: Callable| bool |None = None,
     ):
         r"""
         Add a constraint function (define target in function) :
@@ -99,9 +99,16 @@ class MMASolver:
             f_i(x) \leq 0.
 
         This should be a linear function that can easily compute the gradient by finite difference.
+
+        :param f: the constraint function, should be a callable that takes x as input and return a scalar value.
+        :param df_dx: the derivative of the constraint function,
+            If True, we suppose (f, df_dx) is returned by f
+
+        .. note::
+            set `df_dx` = True if `f` returns `(f, df_dx)`, to save the cost of computing
         """
         self.constraints.append(f)
-        if df_dx is None:
+        if df_dx is not True and not callable(df_dx):
             warnings.warn("The derivative of the constraint is not provided, this will make solver less efficient.")
         self.constraint_derivatives.append(df_dx)
         self.cons_targets.append(0.0)
@@ -229,17 +236,26 @@ class MMASolver:
 
         :return: p0, q0, r0, p, q, b for the subproblem, where p0, q0, (r0) are for objective function, and p, q, b are for constraints.
         """
+        constraints = np.zeros(self.m)
         grad_constraint = np.zeros((self.m, self.n))
+
         for i in range(self.m):
-            grad_constraint[i, :] = self.constraint_derivatives[i](x_0) if \
-                self.constraint_derivatives[i] is not None else finite_difference(self.constraints[i], x_0)
+            cons_drv = self.constraint_derivatives[i]
+            if cons_drv is True:
+                constraints[i], grad_constraint[i, :] = self.constraints[i](x_0)
+            elif isinstance(cons_drv, Callable):
+                constraints[i] = self.constraints[i](x_0)
+                grad_constraint[i, :] = cons_drv(x_0)
+            else:
+                constraints[i] = self.constraints[i](x_0)
+                grad_constraint[i, :] = finite_difference(self.constraints[i], x_0)
 
         def _compute_pqr(k: int):
             if k == 0:
                 f_val = f0
                 grad = df_dx
             else:
-                f_val = self.constraints[k - 1](x_0)
+                f_val = constraints[k - 1]
                 grad = grad_constraint[k - 1]
 
             denom_u = np.maximum(self.U - x_0, 1e-12)

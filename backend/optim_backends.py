@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Protocol, Literal, Union, Optional
+from typing import Any, Protocol, Literal, Union, Optional, override
 
 import numpy as np
 from dolfinx import fem
@@ -76,8 +76,45 @@ class DensityTypeBackend(OptimBackend):
     backend_type: Literal["density"] = "density"
     solver_type: Literal["ndarray", "Function"]
 
+class DensityBridgedTypeBackend(OptimBackend):
+    r"""Density-bridged levelset backend
+        updating ``phi`` via gradient transfer.
+
+    .. math::
+        \frac{ \partial \mathcal{H}  }{ \partial \phi } =  \frac{\alpha \beta \gamma  e^{-\beta \phi}}{(1 + \gamma e^{- \beta \phi})^{2}}
+
+    For updating level-set :
+
+    .. math::
+        \frac{ \partial C }{ \partial \phi } =   - p \rho(\tilde{\phi})_{i}^{p-1} \frac{\alpha \beta \gamma  e^{-\beta \phi}}{(1 + \gamma e^{- \beta \phi})^{2}}
+
+    params in update function:
+    - design_field: the level-set field :math:`\phi`.
+    - objective
+        - value: the total objective value `J`
+        - gradient : the transferred gradient (dJ/dphi)
+    """
+    backend_type: Literal["density"] = "density"
+    solver_type: Literal["ndarray", "Function"]
+
+    def update(
+        self,
+        design_field: Union[np.ndarray|fem.Function],
+        objective: ObjectiveResult,
+        *,
+        alpha: float,
+        beta: float,
+        **kwargs: Any,
+    ) -> Union[np.ndarray|fem.Function]:
+        ...
+
 class LevelSetTypeBackend(OptimBackend):
-    """Classic level-set backend updating ``phi`` via velocity advection."""
+    r"""Classic level-set backend updating ``phi`` via velocity advection.
+
+     params in "update" function :
+    - design_field: the level-set field :math:`\phi`.
+    - gradient : the shape sensitivity :math:`\beta`
+    """
 
     backend_type: Literal["level_set"] = "level_set"
     solver_type: Literal["ndarray", "Function"]
