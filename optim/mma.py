@@ -1,14 +1,10 @@
 import warnings
-
 import numpy as np
-from typing import Callable, Literal
+from typing import Callable
 from dataclasses import dataclass, field
+from mmapy import subsolv
 
 from cellgen.utils import finite_difference
-
-type MMA_Plugin = Literal[
-    "Built_in", "GCMMA_MMA",
-]
 
 @dataclass
 class MMAConfig:
@@ -20,15 +16,11 @@ class MMAConfig:
         default=0.7,
         metadata={"help": "Asymptote update scaling factor. (s in essay)"},
     )
-    dual_max_iter: int = field(
-        default=100,
-        metadata={"help": "Maximum iterations for dual optimization."},
+    max_subproblem_iter: int = field(
+        default=50,
+        metadata={"help": "Maximum iterations for solving the MMA subproblem."},
     )
-    dual_step: float = field(
-        default=1.0,
-        metadata={"help": "Step size for dual variable updates."},
-    )
-    dual_tol: float = field(
+    pdip_tol: float = field(
         default=1e-3,
         metadata={"help": "Tolerance for dual optimization convergence."},
     )
@@ -43,12 +35,6 @@ class MMAConfig:
     auxiliary_penalty_sq: float = field(
         default=1.0,
         metadata={"help": "Quadratic penalty factor for auxiliary variables in the subproblem."},
-    )
-    plugin_type: MMA_Plugin = field(
-        default="Built_in",
-        metadata={"help": "Which MMA plugin to use for solving the subproblem."},
-        # GCMMA_MMA : Use MMA (Method of Moving Asymptotes) implemented by GCMMA-python (mmapy)
-        # for original source code of GCMMA, see https://github.com/arjendeetman/GCMMA-MMA-Python
     )
 
 
@@ -344,6 +330,9 @@ class MMASolver:
         alpha: np.ndarray,
         beta: np.ndarray,
         p0, q0, p, q, b,
+        c:np.ndarray,
+        d:np.ndarray,
+        a0: float=1.0, a=0.0,
     ):
         r"""Solve the subproblem of the MMA using Dual method for satisfying the constraints.
 
@@ -361,63 +350,35 @@ class MMASolver:
         The Lagrangian of this problem is defined as :
 
         .. math::
-            \begin{aligned}
-            \mathcal{L}(x, y, z, \lambda, \xi, \eta, \mu, \zeta) &= \underbrace{\sum_{j=1}^n \left( \frac{p_{0j}}{U_j - x_j} +
-            \frac{q_{0j}}{x_j - L_j} \right) + a_0 z + \sum_{i=1}^m \left( c_i y_i + \frac{1}{2} d_i y_i^2 \right)}_{\text{Objective } \psi} \\
-            &+ \sum_{i=1}^m \lambda_i \left[ \sum_{j=1}^n \left( \frac{p_{ij}}{U_j - x_j} + \frac{q_{ij}}{x_j - L_j} \right) - a_i z - y_i - b_i +s\right] \\
-            &+ \sum_{j=1}^n \xi_j (\alpha_j - x_j) + \sum_{j=1}^n \eta_j (x_j - \beta_j) \\
-            &- \sum_{i=1}^m \mu_i y_i - \underbrace{ \zeta z }_{ L_{\zeta} }-s
-            \end{aligned}
+            \begin{aligned} \mathcal{L}(x, y, z, \lambda, \xi, \eta, \mu, \zeta)
+            &= \underbrace{\sum_{j=1}^n \left( \frac{p_{0j}}{U_j - x_j} + \frac{q_{0j}}{x_j - L_j} \right) + a_0 z +
+            \sum_{i=1}^m \left( c_i y_i + \frac{1}{2} d_i y_i^2 \right)}_{\text{Objective } \psi}  \\
+             &+ \sum_{i=1}^m \lambda_i \left[ \sum_{j=1}^n \left( \frac{p_{ij}}{U_j - x_j} + \frac{q_{ij}}{x_j - L_j} \right) - a_i z - y_i - b_{i} +s_{i}\right] \\
+             &+ \sum_{j=1}^n \xi_j ( \alpha_{j}-x_{j}) + \sum_{j=1}^n \eta_j (x_{j} - \beta_{j})  \\
+              &- \sum_{i=1}^m \mu_i y_i - \underbrace{ \zeta z }_{ L_{\zeta} } \end{aligned}
 
-        We use PDIP (Primal-Dual Interior Point) method to solve this problem,
-            and the dual variable is :math:`\lambda` for the first constraint,
-            and :math:`\xi, \eta, \mu, \zeta` for the bound constraints and non-negativity constraints.
+        Since original dual solution of the problem in essay is unstable,
+            we use PDIP (Primal-Dual Interior Point) method to solve this problem, directly
+            call MMA subproblem (Method of Moving Asymptotes) implemented by GCMMA-python (mmapy)
+
+        .. seealso::
+            for original source code of GCMMA, see https://github.com/arjendeetman/GCMMA-MMA-Python
 
         :param alpha:
         :param beta:
+        :param c: m size array for linear penalty of auxiliary variable y in the objective
+        :param d: m size array for quadratic penalty of auxiliary variable y in the objective
         :return:
         """
         cfg = self.config
-        # pre-compute p, q, r for all constraints to speed up the dual optimization.
-        if cfg.plugin_type == "GCMMA_MMA":
-            from mmapy import subsolv
-            result = subsolv(
-                m=self.m, n=self.n, epsimin=cfg.dual_tol, low=self.L.reshape(-1, 1), upp=self.U.reshape(-1, 1),
-                alfa=alpha.reshape(-1, 1), beta=beta.reshape(-1, 1), p0=p0.reshape(-1, 1), q0=q0.reshape(-1, 1),
-                P=p, Q=q, a0=1.0, a=np.zeros((self.m, 1)), b=b.reshape(-1, 1),
-                c=np.full((self.m, 1), cfg.auxiliary_penalty),
-                d=np.ones((self.m, cfg.auxiliary_penalty_sq)),
-            )
-            x_new = result[0].ravel()  # flatten back to 1-D vector
-            return x_new
-        elif cfg.plugin_type != "Built_in":
-            raise ValueError(f"Unsupported MMA plugin type: {cfg.plugin_type}")
-
-        # initialize dual variable as 0 and optimize using projected gradient descent.
-        Lmbda = np.zeros(self.m, dtype=float)
-        x_current = self._compute_next_xk(Lmbda, alpha, beta, p0, q0, p, q)
-        if self.m == 0:
-            # just take 1 step instead
-            return x_current
-
-        # ================ solve dual problem ==========================
-        for iteration in range(cfg.dual_max_iter):
-            denom_u = np.maximum(self.U - x_current, 1e-12)
-            denom_l = np.maximum(x_current - self.L, 1e-12)
-
-            # 2. Compute Objective Value  and derivative w.r.t. y
-            grad = - b + (p / denom_u + q / denom_l).sum(axis=1)
-            grad_norm = np.linalg.norm(grad)
-            if grad_norm < cfg.dual_tol:
-                break
-
-            step = cfg.dual_step # adaptive step size to ensure stable convergence
-            Lmbda = np.maximum(Lmbda + step * grad, 0.0)  # projected gradient descent to ensure y >= 0
-            x_current = self._compute_next_xk(Lmbda, alpha, beta, p0, q0, p, q)
-
-            if iteration == cfg.dual_max_iter - 1:
-                warnings.warn(f"Dual optimization failed to converge, gradient norm is {np.linalg.norm(grad):.4e}.")
-        return x_current
+        x_mma, y_mma, z_mma, lmbda_mma, xi_mma, eta_mma, mu_mma, zeta_mma, s_mma = subsolv(
+            m=self.m, n=self.n, epsimin=cfg.pdip_tol, low=self.L.reshape(-1, 1), upp=self.U.reshape(-1, 1),
+            alfa=alpha.reshape(-1, 1), beta=beta.reshape(-1, 1), p0=p0.reshape(-1, 1), q0=q0.reshape(-1, 1),
+            P=p, Q=q, a0=a0, a=np.full((self.m, 1), a), b=b.reshape(-1, 1),
+            c=c.reshape(-1, 1), d=d.reshape(-1, 1),
+        )
+        x_new = x_mma.ravel()  # flatten back to 1-D vector
+        return x_new
 
     def step(
         self,
@@ -427,8 +388,7 @@ class MMASolver:
         x_min: np.ndarray | None = None,
         x_max: np.ndarray | None = None,
     ) -> np.ndarray:
-        """
-
+        """Perform one step of MMA optimization, return the updated design variable x_new.
         :param x0:
         :param f0: objective function at x0, i.e., f0 = f(x0)
         :param df0_dx: derivative of objective function, if None, it will be computed by finite difference,
@@ -443,10 +403,12 @@ class MMASolver:
         self._set_bounds(x_k, x_min, x_max)
         self._update_asymptotes(x_k, self.x_km1, self.x_km2)
         alpha_k, beta_k = self._compute_move_limits(x_k)
-
+        # pre-compute p, q, r for all constraints to speed up the dual optimization.
         p0, q0, r0, p, q, b = self._precompute_pqr(x_k, f0, df0_dx)
         x_new = self._solve_subproblem(
-            alpha_k, beta_k, p0, q0, p, q, b
+            alpha_k, beta_k, p0, q0, p, q, b,
+            c=np.full(self.m, cfg.auxiliary_penalty),
+            d=np.full(self.m, cfg.auxiliary_penalty_sq),
         )
         self.x_km2 = self.x_km1
         self.x_km1 = x_k

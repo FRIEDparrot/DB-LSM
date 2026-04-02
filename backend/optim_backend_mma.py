@@ -46,4 +46,15 @@ class MMADensityBackend(DensityTypeBackend):
         )
 
 class MMALevelSetBackend(LevelSetTypeBackend):
-    pass
+    def __init__(self, elem_vols: np.ndarray, vf: float =0.4):
+        super().__init__()
+        cfg = MMAConfig()
+        self.mma_problem = MMASolver(
+            low_bnd=np.ones_like(elem_vols) * 1e-3,
+            up_bnd=np.ones_like(elem_vols),
+            config=cfg
+        )
+        self.mma_problem.add_constraint(
+            f=lambda x: vol_constraint(x, vols=elem_vols, vol_frac=vf),
+            df_dx=lambda x: vol_constraint_derivative(x, vols=elem_vols),
+        )
