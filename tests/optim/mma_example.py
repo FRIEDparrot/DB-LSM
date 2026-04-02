@@ -1,6 +1,6 @@
 import numpy as np 
 
-from cellgen.optim import MMASolver, MMAConfig
+from cellgen.optim import MMASolver, MMABackendConfig
 
 
 def J(x):
@@ -11,17 +11,17 @@ def dJ_dx(x):
     C1 = 0.0624
     return np.array([C1, C1, C1, C1, C1])
 
-def constraint1(x: np.ndarray) -> float:
-    return 61 / (x[0] ** 3) + 37 / (x[1] ** 3) + 19 / (x[2] ** 3) + 7 / (x[3] ** 3) + 1 / (x[4] ** 3)  - 1.0
-
-def dc1_dx(x: np.ndarray) -> np.ndarray:
-    return np.array([
+def constraint1(x: np.ndarray) -> tuple[float, np.ndarray]:
+    c = 61 / (x[0] ** 3) + 37 / (x[1] ** 3) + 19 / (x[2] ** 3) + 7 / (x[3] ** 3) + 1 / (x[4] ** 3)  - 1.0
+    dc_dx = np.array([
         -3 * 61 / (x[0] ** 4),
         -3 * 37 / (x[1] ** 4),
         -3 * 19 / (x[2] ** 4),
         -3 * 7  / (x[3] ** 4),
         -3 * 1  / (x[4] ** 4),
     ])
+    return c, dc_dx
+
 
 def test_mma_example():
     """
@@ -30,11 +30,9 @@ def test_mma_example():
     problem = MMASolver(
         low_bnd=np.array([1, 1, 1, 1, 1]) + 1e-5,
         up_bnd=np.array([10, 10, 10, 10, 10]),
-        config=MMAConfig(
-            dual_max_iter=100
-        )
+        config=MMABackendConfig()
     )
-    problem.add_constraint(constraint1, df_dx=dc1_dx)
+    problem.add_constraint(constraint1, df_dx=True)
 
     x_optim = np.ones(5) * 5.0
 

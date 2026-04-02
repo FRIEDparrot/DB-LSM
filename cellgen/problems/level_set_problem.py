@@ -147,13 +147,20 @@ class LevelSetConfig:
     )
 
 class LevelSetOptimProblem(ABC):
-    """
-    Abstract base class for level set topology optimization problems.
-    
-    This class provides the framework for solving topology optimization problems
-    using the level set method.  Subclasses must implement problem-specific
-    methods for computing structural displacement and shape sensitivity.
-    
+    r"""Define a Level-set Optimization problem
+
+    Optimization problem definition
+
+    .. math ::
+       \text{Minimize}_{\partial D} \quad J (u) = \int_{\overline{D}} F(u) d\Omega
+
+    Subject to:
+
+    .. math ::
+        \int_{D} E_{ijkl}  \varepsilon_{ij}(u) \varepsilon_{kl}(v) d \Omega = \int_{D} p v d\Omega + \int_{\partial D_{t}} \tau v dS  \\
+        u|_{\partial D_{u}} = u_{0}  \qquad  \forall  v \in  U  \\
+        \int_{D}d\Omega \leq V_{\max}
+
     Global Attributes
     -----------------
     config : LevelSetConfig

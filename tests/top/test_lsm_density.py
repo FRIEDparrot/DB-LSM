@@ -6,7 +6,7 @@ import numpy as np
 
 from cellgen.sdf import normalize_levelset
 from cellgen.top.lsm_density import (
-    _rho_from_phi, _phi_from_rho,
+    rho_from_phi, _phi_from_rho,
     level_set_to_density, density_to_level_set,
 )
 from cellgen.utils import min_mesh_size
@@ -52,7 +52,7 @@ def _plot_scalar_field(
 
 def test_mapping_sign_preservation():
     """
-    The only guarantee of _phi_from_rho( _rho_from_phi(phi) ) is that the
+    The only guarantee of _phi_from_rho( rho_from_phi(phi) ) is that the
     *sign* of phi is preserved — i.e. material (phi < 0) stays material and
     void (phi > 0) stays void.  Magnitude recovery is NOT expected because:
 
@@ -75,8 +75,8 @@ def test_mapping_sign_preservation():
     near_zero = np.abs(phi_all) < 0.05
     phi_test  = phi_all[~near_zero]
 
-    rho_rt        = _rho_from_phi(phi_test, alpha=alpha, V_f=vol_frac,
-                                   beta=beta, rho_min=rho_min, rho_max=1.0)
+    rho_rt        = rho_from_phi(phi_test, alpha=alpha, V_f=vol_frac,
+                                 beta=beta, rho_min=rho_min, rho_max=1.0)
     phi_recovered = _phi_from_rho(rho_rt, alpha=alpha, V_f=vol_frac, beta=beta)
 
     sign_flips = np.sum(np.sign(phi_recovered) != np.sign(phi_test))
@@ -88,8 +88,8 @@ def test_mapping_sign_preservation():
     )
 
     # Monotonicity: rho must be non-decreasing in phi
-    rho_mono = _rho_from_phi(phi_all, alpha=alpha, V_f=vol_frac,
-                              beta=beta, rho_min=rho_min, rho_max=1.0)
+    rho_mono = rho_from_phi(phi_all, alpha=alpha, V_f=vol_frac,
+                            beta=beta, rho_min=rho_min, rho_max=1.0)
     assert np.all(np.diff(rho_mono) >= 0), "rho_from_phi is not monotone in phi"
 
     print("test_mapping_sign_preservation  PASSED")

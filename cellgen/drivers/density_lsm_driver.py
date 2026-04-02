@@ -40,6 +40,7 @@ class _ObjectiveCallingParams(NamedTuple):
     J: float
     dJ_drho: np.ndarray
     shape_sens: np.ndarray
+    meta: dict
 
 
 @dataclass(frozen=True)
@@ -198,15 +199,15 @@ class DensityLSMDriver:
             factor=self.config.normalize_factor) if need_normalize else self.phi
 
         if self._have_cached_fem:
-            rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens = self._cached_fem_result
+            rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens, meta = self._cached_fem_result
             self._have_cached_fem = False
         else:
-            rho, drho_dphi, _ = self.problem.forward_cast(phi)
+            rho, drho_dphi, meta = self.problem.forward_cast(phi)
             drho_dphi_arr = drho_dphi.x.array
             rho_filtered, J, dJ_drho, shape_sens = self.problem.optim_target(rho.x.array)
 
         obj = _ObjectiveCallingParams(
-            rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens
+            rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens, meta
         )
         phi_act = self._update_with_select(
            self.active_update_type, phi, obj,
@@ -226,10 +227,14 @@ class DensityLSMDriver:
 
         :param update_type:
         :param obj: the parameters needed for calling the update function
+        :param meta: the meta info from forward cast, which may be used for some backend update
         :return:    phi_new
         """
         if  update_type == UpdateStepType.DENSITY:
-            return self._update_density(phi, obj.rho_filtered, obj.drho_dphi, obj.J, obj.dJ_drho)
+            return self._update_density(
+                phi, rho_filtered=obj.rho_filtered, drho_dphi=obj.drho_dphi, J=obj.J,
+                dJ_drho=obj.dJ_drho, meta=obj.meta
+            )
         elif update_type == UpdateStepType.LEVEL_SET:
             return self._update_levelset(phi, obj.J, obj.shape_sens)
         else:
@@ -255,7 +260,7 @@ class DensityLSMDriver:
     		rho_new if new type of step is accepted
         """
         # 1. take a ghost step of current active method
-        rho_a, drho_dphi_a, _ = self.problem.forward_cast(phi_act)
+        rho_a, drho_dphi_a, meta_a = self.problem.forward_cast(phi_act)
         res_a = self.problem.optim_target(rho_a.x.array)
         deltaJ_a = res_a.J - obj.J   # increase of J after taking a step of active method
 
@@ -264,9 +269,11 @@ class DensityLSMDriver:
         inactive_update_type = UpdateStepType.DENSITY if (
                 self.active_update_type is UpdateStepType.LEVEL_SET
         ) else UpdateStepType.LEVEL_SET
-        phi_ina = self._update_with_select(update_type=inactive_update_type, phi=phi, obj=obj)
+        phi_ina = self._update_with_select(
+            update_type=inactive_update_type, phi=phi, obj=obj,
+        )
         # 2. Evaluate FEM for trial step
-        rho_i, dJ_drho_i, _ = self.problem.forward_cast(phi_ina)
+        rho_i, dJ_drho_i, meta_i = self.problem.forward_cast(phi_ina)
         res_i = self.problem.optim_target(
             rho=rho_i.x.array
         )
@@ -283,6 +290,7 @@ class DensityLSMDriver:
                 J=res_i.J,
                 dJ_drho=res_i.dJ_drho,
                 shape_sens=res_i.beta,
+                meta=meta_i,
             )
             self.active_update_type = inactive_update_type  # switch the method for next step
             return phi_ina, obj.J
@@ -293,13 +301,17 @@ class DensityLSMDriver:
                 J=res_a.J,
                 dJ_drho=res_a.dJ_drho,
                 shape_sens=res_a.beta,
+                meta=meta_a,
             )
             return phi_act, obj.J
 
     def _update_density(self,
                         phi: fem.Function,
                         rho_filtered: np.ndarray,
-                        drho_dphi: np.ndarray, J: float, dJ_drho: np.ndarray) \
+                        drho_dphi: np.ndarray, J: float,
+                        dJ_drho: np.ndarray,
+                        meta: dict,
+        ) \
             -> fem.Function:
         r"""
         Update phi by density-based update, including OC or gradient-based optim backend
@@ -331,6 +343,7 @@ class DensityLSMDriver:
             # basic delta_phi computed from delta_rho0
             delta_phi = delta_rho / np.maximum(drho_dphi, 1e-5) * boundary_coef
 
+            #region nucleation control
             if False:
                 do_nucleate = (
                         not self.config.nucleation_on_reinit_only
@@ -350,6 +363,8 @@ class DensityLSMDriver:
                             f"ref={nuc_result.ref_sensitivity:.4e}, "
                             f"thresh={nuc_result.threshold:.4e}"
                         )
+            #endregion
+
             # project Delta phi to the function space and update phi
             delta_phi_fn = solve_l2_projection(phi=self._to_function(delta_phi), V1=self.problem.V1)
 
@@ -357,12 +372,19 @@ class DensityLSMDriver:
             phi_new = fem.Function(self.problem.V1)
             phi_new.x.array[:] = phi.x.array + delta_phi_fn.x.array
         elif backend_type == "level_set":
+            """
+            In this part it will use alpha and beta in meta to compute gradient
+            """
             # gradient type levelset backend, use beta as gradient
+            alpha = meta["alpha"]
+            beta = meta["beta"]
             dJ_dphi = solve_l2_projection(self._to_function(dJ_drho * drho_dphi), V1=self.problem.V1)
             objective = ObjectiveResult(value=J, gradient=dJ_dphi)
-            phi_new = self.problem.density_backend.update(
+            phi_new = self.problem.density_bridged_backend.update(
                 design_field=phi,
                 objective=objective,
+                alpha=alpha,
+                beta=beta,
             )
         else:
             raise ValueError(f"Unsupported density backend type: {backend_type}")

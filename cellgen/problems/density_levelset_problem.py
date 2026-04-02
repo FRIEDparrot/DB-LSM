@@ -13,6 +13,7 @@ from cellgen.sdf import normalize_levelset
 
 from cellgen.backend import (
     OCBackendConfig, OCBackend,
+    MMABackendConfig, MMADensityBackend, MMABridgedBackend,
     LevelSetTypeBackend, LSMBackendConfig, LSMBackend,
     ObjectiveResult, OptimBackend
 )
@@ -219,7 +220,16 @@ class DensityLSMOptimProblem(
                 cfg=oc_cfg,
                 elem_vols=self.elem_vols,
             )
-
+        elif cfg.backend_type == "mma":
+            mma_cfg = MMABackendConfig()
+            if mma_cfg is None:
+                raise ValueError("MMA backend config not initialized.")
+            return MMADensityBackend(
+                elem_vols=self.elem_vols,
+                vf=cfg.vol_frac,
+            )
+        elif cfg.backend_type == "mma-bridged":
+            raise NotImplementedError("MMA-bridged backend not implemented yet")
         raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
 
     def _build_levelset_backend(self) -> LevelSetTypeBackend:
