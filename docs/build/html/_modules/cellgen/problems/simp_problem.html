@@ -30,6 +30,7 @@
 <link href="../../../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/private_toggle.css?v=afdbf182" />
   
   <!-- So that users can add custom icons -->
   <script src="../../../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -41,6 +42,7 @@
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cellgen/problems/simp_problem';</script>
+    <script src="../../../_static/private_toggle.js?v=63b86f56"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -134,6 +136,20 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -218,6 +234,20 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
           
@@ -296,7 +326,8 @@
                 <article class="bd-article">
                   
   <h1>Source code for cellgen.problems.simp_problem</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dolfinx</span><span class="w"> </span><span class="kn">import</span> <span class="n">fem</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">io</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -307,6 +338,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nullspace_optimizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">EuclideanOptimizable</span><span class="p">,</span> <span class="n">nlspace_solve</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nlopt</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.backend.optim_backend_mma</span><span class="w"> </span><span class="kn">import</span> <span class="n">MMADensityBackend</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.interfaces</span><span class="w"> </span><span class="kn">import</span> <span class="n">DensityDisplacementInterface</span>
@@ -377,6 +409,22 @@
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">&quot;Subclasses must implement compute_displacement method.&quot;</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="SIMPOptimProblem._get_lame_params">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.simp_problem.SIMPOptimProblem._get_lame_params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_lame_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rho</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">,</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">]:</span>
+        <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span>
+        <span class="n">mu</span><span class="p">,</span> <span class="n">lmbda</span> <span class="o">=</span> <span class="n">effective_lame_params</span><span class="p">(</span>
+            <span class="n">E</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mat</span><span class="o">.</span><span class="n">E</span><span class="p">,</span> <span class="n">nu</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mat</span><span class="o">.</span><span class="n">nu</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="n">rho</span><span class="p">,</span> <span class="n">penalty</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">penalty</span><span class="p">,</span> <span class="n">rho_min</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">rho_min</span><span class="p">,</span>
+            <span class="n">rho_max</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">rho_max</span>
+        <span class="p">)</span>
+        <span class="n">mu_func</span><span class="p">,</span> <span class="n">lmbda_func</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V0</span><span class="p">),</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V0</span><span class="p">)</span>
+        <span class="n">mu_func</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">mu</span>
+        <span class="n">lmbda_func</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">lmbda</span>
+        <span class="n">mu_func</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
+        <span class="n">lmbda_func</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">mu_func</span><span class="p">,</span> <span class="n">lmbda_func</span></div>
+
+
 <div class="viewcode-block" id="SIMPOptimProblem.compute_sensitivity">
 <a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.simp_problem.SIMPOptimProblem.compute_sensitivity">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">compute_sensitivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rho</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
@@ -403,29 +451,26 @@
         <span class="k">return</span> <span class="n">J_cell</span><span class="p">,</span> <span class="n">dc_drho</span></div>
 
 
-<div class="viewcode-block" id="SIMPOptimProblem.update_density">
-<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.simp_problem.SIMPOptimProblem.update_density">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">update_density</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rho</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span>
-        <span class="n">rho_filtered</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dist_filter</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">rho</span><span class="p">)</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dist_filter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="k">else</span> <span class="n">rho</span>
-        <span class="p">)</span>
+<div class="viewcode-block" id="SIMPOptimProblem.optim_target">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.simp_problem.SIMPOptimProblem.optim_target">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">optim_target</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rho</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">add_filter</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        resolved double-filtering problem in the rho (only apply dist filter on sensitivity)</span>
+
+<span class="sd">        Apply the filter both in the rho and sensitivity</span>
+<span class="sd">        :param rho:</span>
+<span class="sd">        :param add_filter:</span>
+<span class="sd">        :return:</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">rho_filtered</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dist_filter</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">rho</span><span class="p">)</span> <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dist_filter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">add_filter</span><span class="p">)</span> <span class="k">else</span> <span class="n">rho</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">proj_filter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">rho_filtered</span><span class="p">,</span> <span class="n">factor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">proj_filter</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">rho_filtered</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">factor</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">like</span><span class="o">=</span><span class="n">rho_filtered</span><span class="p">)</span>
+            <span class="n">rho_filtered</span> <span class="o">=</span> <span class="n">rho</span>
+            <span class="n">factor</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">like</span><span class="o">=</span><span class="n">rho</span><span class="p">)</span>
 
-        <span class="n">mu</span><span class="p">,</span> <span class="n">lmbda</span> <span class="o">=</span> <span class="n">effective_lame_params</span><span class="p">(</span>
-            <span class="n">E</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mat</span><span class="o">.</span><span class="n">E</span><span class="p">,</span> <span class="n">nu</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mat</span><span class="o">.</span><span class="n">nu</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="n">rho_filtered</span><span class="p">,</span> <span class="n">penalty</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">penalty</span><span class="p">,</span> <span class="n">rho_min</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">rho_min</span><span class="p">,</span> <span class="n">rho_max</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">rho_max</span>
-        <span class="p">)</span>
-        <span class="n">mu_func</span><span class="p">,</span> <span class="n">lmbda_func</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V0</span><span class="p">),</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V0</span><span class="p">)</span>
-        <span class="n">mu_func</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">mu</span>
-        <span class="n">lmbda_func</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">lmbda</span>
-        <span class="n">mu_func</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
-        <span class="n">lmbda_func</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
-        <span class="n">u</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_displacement</span><span class="p">(</span><span class="n">mu_func</span><span class="p">,</span> <span class="n">lmbda_func</span><span class="p">)</span>
+        <span class="n">mu</span><span class="p">,</span> <span class="n">lmbda</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_lame_params</span><span class="p">(</span><span class="n">rho_filtered</span><span class="p">)</span>
+        <span class="n">u</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_displacement</span><span class="p">(</span><span class="n">mu</span><span class="p">,</span> <span class="n">lmbda</span><span class="p">)</span>
 
         <span class="n">c_i</span><span class="p">,</span> <span class="n">dc_drho</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_sensitivity</span><span class="p">(</span><span class="n">rho_filtered</span><span class="p">,</span> <span class="n">u</span><span class="p">)</span>
         <span class="n">dc_drho_filtered</span> <span class="o">=</span> <span class="p">(</span>
@@ -433,19 +478,10 @@
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dist_filter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
             <span class="k">else</span> <span class="n">dc_drho</span>
         <span class="p">)</span>
-        <span class="n">dc_drho_filtered</span> <span class="o">=</span> <span class="n">dc_drho_filtered</span> <span class="o">*</span> <span class="n">factor</span> <span class="c1"># chain rule for projection</span>
+        <span class="n">dc_drho_real</span> <span class="o">=</span> <span class="n">dc_drho_filtered</span> <span class="o">*</span> <span class="n">factor</span> <span class="c1"># chain rule for projection</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">c_i</span><span class="p">)</span>
 
-        <span class="n">obj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">c_i</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Objective: </span><span class="si">{</span><span class="n">obj</span><span class="si">:</span><span class="s2">.4e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-
-        <span class="n">rho_new_arr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-            <span class="n">design_field</span><span class="o">=</span><span class="n">rho_filtered</span><span class="p">,</span>
-            <span class="n">objective</span><span class="o">=</span><span class="n">ObjectiveResult</span><span class="p">(</span>
-                <span class="n">objective</span><span class="o">=</span><span class="n">obj</span><span class="p">,</span>
-                <span class="n">gradient</span><span class="o">=</span><span class="n">dc_drho_filtered</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="p">)</span>
-        <span class="k">return</span> <span class="n">rho_new_arr</span></div>
+        <span class="k">return</span> <span class="n">rho_filtered</span><span class="p">,</span><span class="nb">float</span><span class="p">(</span><span class="n">obj</span><span class="p">),</span> <span class="n">dc_drho_real</span></div>
 
 
 <div class="viewcode-block" id="SIMPOptimProblem.initialize_density">
@@ -467,6 +503,8 @@
         <span class="k">return</span> <span class="n">rho</span><span class="p">,</span> <span class="kc">None</span></div>
 
 
+<div class="viewcode-block" id="SIMPOptimProblem._initialize_backend">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.simp_problem.SIMPOptimProblem._initialize_backend">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_initialize_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">backend_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DensityTypeBackend</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">backend_name</span> <span class="o">==</span> <span class="s2">&quot;oc&quot;</span><span class="p">:</span>
             <span class="n">oc_config</span> <span class="o">=</span> <span class="n">OCBackendConfig</span><span class="o">.</span><span class="n">from_problem_config</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
@@ -474,7 +512,8 @@
         <span class="k">elif</span> <span class="n">backend_name</span> <span class="o">==</span> <span class="s2">&quot;mma&quot;</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">MMADensityBackend</span><span class="p">(</span><span class="n">elem_vols</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">,</span> <span class="n">vf</span><span class="o">=</span><span class="mf">0.4</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown optimization backend: </span><span class="si">{</span><span class="n">backend_name</span><span class="si">}</span><span class="s2">, use &#39;oc&#39;.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown optimization backend: </span><span class="si">{</span><span class="n">backend_name</span><span class="si">}</span><span class="s2">, use &#39;oc&#39; or &#39;mma&#39;.&quot;</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="SIMPOptimProblem.solve">
 <a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.simp_problem.SIMPOptimProblem.solve">[docs]</a>
@@ -499,7 +538,14 @@
             <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">pbar</span><span class="p">:</span>
                 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
                 <span class="c1"># Compute change only in design region</span>
-                <span class="n">rho_new_arr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">update_density</span><span class="p">(</span><span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">)</span>
+                <span class="n">rho_filtered</span><span class="p">,</span> <span class="n">obj</span><span class="p">,</span> <span class="n">dc_drho_filtered</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">optim_target</span><span class="p">(</span><span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">)</span>
+                <span class="n">rho_new_arr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+                    <span class="n">design_field</span><span class="o">=</span><span class="n">rho_filtered</span><span class="p">,</span>
+                    <span class="n">objective</span><span class="o">=</span><span class="n">ObjectiveResult</span><span class="p">(</span>
+                        <span class="n">value</span><span class="o">=</span><span class="n">obj</span><span class="p">,</span>
+                        <span class="n">gradient</span><span class="o">=</span><span class="n">dc_drho_filtered</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
                 <span class="n">change</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">rho_new_arr</span><span class="p">[</span><span class="n">design</span><span class="p">]</span> <span class="o">-</span> <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[</span><span class="n">design</span><span class="p">]))</span>
                 <span class="k">if</span> <span class="n">change</span> <span class="o">&lt;</span> <span class="mf">1e-3</span><span class="p">:</span>
                     <span class="n">pbar</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
@@ -517,6 +563,7 @@
                     <span class="n">rho_mean</span> <span class="o">=</span> <span class="n">rho_array</span><span class="p">[</span><span class="n">design</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
                     <span class="n">iter_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
                     <span class="n">pbar</span><span class="o">.</span><span class="n">set_postfix</span><span class="p">({</span>
+                        <span class="s1">&#39;J&#39;</span><span class="p">:</span> <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">obj</span><span class="si">:</span><span class="s1">.3e</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span>
                         <span class="s1">&#39;Vol&#39;</span><span class="p">:</span> <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">volume_frac</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span>
                         <span class="s1">&#39;MND&#39;</span><span class="p">:</span> <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">mnd_val</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span>
                         <span class="s1">&#39;ρ_mean&#39;</span><span class="p">:</span> <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">rho_mean</span><span class="si">:</span><span class="s1">.3f</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span>
@@ -542,7 +589,7 @@
 
 <div class="viewcode-block" id="SIMPOptimProblem.nlspace_solve">
 <a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.simp_problem.SIMPOptimProblem.nlspace_solve">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">nlspace_solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_iteration</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s2">&quot;simp_result_nlspace.xdmf&quot;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">nlspace_solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s2">&quot;simp_result_nlspace.xdmf&quot;</span><span class="p">):</span>
 <span class="w">        </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Solve the SIMP topology optimization problem using the nullspace optimizer.</span>
 
@@ -573,12 +620,12 @@
         <span class="c1"># Open XDMF here so accept() can close over it</span>
         <span class="n">xdmf</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">XDMFFile</span><span class="p">(</span><span class="n">MPI</span><span class="o">.</span><span class="n">COMM_WORLD</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span>
         <span class="n">xdmf</span><span class="o">.</span><span class="n">write_mesh</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">msh</span><span class="p">)</span>
-        <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
 
         <span class="k">class</span><span class="w"> </span><span class="nc">TopoOptimizer</span><span class="p">(</span><span class="n">EuclideanOptimizable</span><span class="p">):</span>
             <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_cached_x</span> <span class="o">=</span> <span class="kc">None</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_energy_vec</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_energy</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_sensitivity_vec</span> <span class="o">=</span> <span class="kc">None</span>
 
             <span class="k">def</span><span class="w"> </span><span class="nf">x0</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
                 <span class="k">return</span> <span class="n">rho_array</span>
@@ -587,25 +634,14 @@
                 <span class="c1"># Only recompute if x changed</span>
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cached_x</span><span class="p">):</span>
                     <span class="n">x_phys</span> <span class="o">=</span> <span class="n">x</span>  <span class="c1"># Filter density for physics</span>
-                    <span class="n">mu</span><span class="p">,</span> <span class="n">lmbda</span> <span class="o">=</span> <span class="n">effective_lame_params</span><span class="p">(</span>
-                        <span class="n">E</span><span class="o">=</span><span class="n">parent</span><span class="o">.</span><span class="n">mat</span><span class="o">.</span><span class="n">E</span><span class="p">,</span> <span class="n">nu</span><span class="o">=</span><span class="n">parent</span><span class="o">.</span><span class="n">mat</span><span class="o">.</span><span class="n">nu</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="n">x_phys</span><span class="p">,</span> <span class="n">penalty</span><span class="o">=</span><span class="n">parent</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">penalty</span><span class="p">,</span> <span class="n">rho_min</span><span class="o">=</span><span class="n">parent</span><span class="o">.</span><span class="n">rho_min</span><span class="p">,</span> <span class="n">rho_max</span><span class="o">=</span><span class="n">parent</span><span class="o">.</span><span class="n">rho_max</span>
-                    <span class="p">)</span>
-                    <span class="n">mu_fn</span><span class="p">,</span> <span class="n">lmbda_fn</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">V0</span><span class="p">),</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">V0</span><span class="p">)</span>
-                    <span class="n">mu_fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">mu</span>
-                    <span class="n">lmbda_fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">lmbda</span>
-                    <span class="n">mu_fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
-                    <span class="n">lmbda_fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
-                    <span class="n">u</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">compute_displacement</span><span class="p">(</span><span class="n">mu_fn</span><span class="p">,</span> <span class="n">lmbda_fn</span><span class="p">)</span>
-                    <span class="n">epsilon</span> <span class="o">=</span> <span class="n">strain</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
-                    <span class="n">sigma</span> <span class="o">=</span> <span class="n">stress_e</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">mu</span><span class="p">,</span> <span class="n">parent</span><span class="o">.</span><span class="n">lmbda</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">)</span>
-                    <span class="n">v</span> <span class="o">=</span> <span class="n">ufl</span><span class="o">.</span><span class="n">TestFunction</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">V0</span><span class="p">)</span>
-                    <span class="n">form</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">form</span><span class="p">(</span><span class="n">ufl</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">sigma</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">)</span> <span class="o">*</span> <span class="n">v</span> <span class="o">*</span> <span class="n">ufl</span><span class="o">.</span><span class="n">dx</span><span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_energy_vec</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">assemble_vector</span><span class="p">(</span><span class="n">form</span><span class="p">)</span><span class="o">.</span><span class="n">array</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>  <span class="c1"># (n_elem,)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_cached_x</span> <span class="o">=</span> <span class="n">x_phys</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_energy_vec</span>
+                    <span class="n">_</span><span class="p">,</span> <span class="n">J</span><span class="p">,</span> <span class="n">dJ_drho</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">optim_target</span><span class="p">(</span><span class="n">x_phys</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_energy</span> <span class="o">=</span> <span class="n">J</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_sensitivity_vec</span> <span class="o">=</span> <span class="n">dJ_drho</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_energy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sensitivity_vec</span>
 
             <span class="k">def</span><span class="w"> </span><span class="nf">J</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
-                <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">compute_energy_density</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+                <span class="n">obj</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_energy_density</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">obj</span>
 
             <span class="k">def</span><span class="w"> </span><span class="nf">dJ</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
 <span class="w">                </span><span class="sd">&quot;&quot;&quot;</span>
@@ -613,13 +649,8 @@
 <span class="sd">                :param x:</span>
 <span class="sd">                :return:</span>
 <span class="sd">                &quot;&quot;&quot;</span>
-                <span class="n">cfg</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">config</span>
-                <span class="n">energy_vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_energy_density</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># free — already cached</span>
-                <span class="n">dc_all</span> <span class="o">=</span> <span class="o">-</span><span class="n">cfg</span><span class="o">.</span><span class="n">penalty</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">cfg</span><span class="o">.</span><span class="n">rho_min</span><span class="p">)</span>  <span class="o">*</span> <span class="n">x</span> <span class="o">**</span> <span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">penalty</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span>  <span class="o">*</span> <span class="n">energy_vec</span>
-                <span class="n">dc_fn</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">V0</span><span class="p">)</span>
-                <span class="n">dc_fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">dist_filter</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">dc_all</span><span class="p">,</span> <span class="n">design_mask</span><span class="o">=</span><span class="n">design</span><span class="p">)</span>
-                <span class="n">dc_fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
-                <span class="k">return</span> <span class="n">dc_fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[</span><span class="n">design</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+                <span class="n">_</span><span class="p">,</span> <span class="n">dJ_drho</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_energy_density</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">dJ_drho</span>
 
             <span class="k">def</span><span class="w"> </span><span class="nf">G</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
                 <span class="n">cfg</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">config</span>
@@ -653,7 +684,7 @@
                 <span class="s2">&quot;dt&quot;</span><span class="p">:</span>                      <span class="mf">1.0</span><span class="p">,</span>
                 <span class="s2">&quot;alphaJ&quot;</span><span class="p">:</span>                  <span class="mf">1.0</span><span class="p">,</span>
                 <span class="s2">&quot;alphaC&quot;</span><span class="p">:</span>                  <span class="mf">1.0</span><span class="p">,</span>
-                <span class="s2">&quot;maxit&quot;</span><span class="p">:</span>                   <span class="n">max_iteration</span><span class="p">,</span>
+                <span class="s2">&quot;maxit&quot;</span><span class="p">:</span>                   <span class="n">parent</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">max_iterations</span><span class="p">,</span>
                 <span class="s2">&quot;maxtrials&quot;</span><span class="p">:</span>               <span class="mi">3</span><span class="p">,</span>
                 <span class="s2">&quot;itnormalisation&quot;</span><span class="p">:</span>         <span class="mi">30</span><span class="p">,</span>
                 <span class="s2">&quot;normalize_tol&quot;</span><span class="p">:</span>           <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
@@ -672,7 +703,79 @@
         <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[</span><span class="o">~</span><span class="n">design</span><span class="p">]</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">rho_max</span>
         <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">rho</span></div>
+
+
+<div class="viewcode-block" id="SIMPOptimProblem.opt_solve">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.simp_problem.SIMPOptimProblem.opt_solve">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">opt_solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="n">nlopt</span><span class="o">.</span><span class="n">LD_MMA</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s2">&quot;simp_result_nlopt.xdmf&quot;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Solve the SIMP topology optimization problem using the nlopt library with MMA algorithm.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        rho : fem.Function</span>
+<span class="sd">            Optimised density field on the full mesh.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">rho</span><span class="p">,</span> <span class="n">design_mask</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">initialize_density</span><span class="p">()</span>
+        <span class="n">rho_array</span> <span class="o">=</span> <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span>
+        <span class="n">parent</span> <span class="o">=</span> <span class="bp">self</span>
+        <span class="n">design</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">design_mask</span>
+            <span class="k">if</span> <span class="n">design_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Open XDMF here so accept() can close over it</span>
+        <span class="n">xdmf</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">XDMFFile</span><span class="p">(</span><span class="n">MPI</span><span class="o">.</span><span class="n">COMM_WORLD</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span>
+        <span class="n">xdmf</span><span class="o">.</span><span class="n">write_mesh</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">msh</span><span class="p">)</span>
+        <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;iter&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;prev_x&quot;</span><span class="p">:</span> <span class="n">rho_array</span><span class="o">.</span><span class="n">copy</span><span class="p">()}</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">objective</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">grad</span><span class="p">):</span>
+            <span class="n">it</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;iter&quot;</span><span class="p">]</span>
+            <span class="n">x_filtered</span><span class="p">,</span> <span class="n">obj</span><span class="p">,</span> <span class="n">dc_drho</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">optim_target</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">add_filter</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">grad</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">grad</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">dc_drho</span>
+
+            <span class="n">vol</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">parent</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">)</span> <span class="o">/</span> <span class="n">parent</span><span class="o">.</span><span class="n">tot_volume</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Iter </span><span class="si">{</span><span class="n">it</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2"> | Obj=</span><span class="si">{</span><span class="n">obj</span><span class="si">:</span><span class="s2">.4e</span><span class="si">}</span><span class="s2"> | Vol=</span><span class="si">{</span><span class="n">vol</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="c1"># ------ update rho --------</span>
+            <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[</span><span class="n">design</span><span class="p">]</span> <span class="o">=</span>  <span class="n">x</span>
+            <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
+            <span class="n">xdmf</span><span class="o">.</span><span class="n">write_function</span><span class="p">(</span><span class="n">rho</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;iter&quot;</span><span class="p">])</span>
+
+            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;prev_x&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;iter&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span> <span class="c1"># Placeholder objective (should be compliance)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">volume_constraint</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">grad</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">grad</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">grad</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">elem_vols</span> <span class="o">/</span> <span class="n">parent</span><span class="o">.</span><span class="n">tot_volume</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">parent</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">)</span> <span class="o">/</span> <span class="n">parent</span><span class="o">.</span><span class="n">tot_volume</span> <span class="o">-</span> <span class="n">parent</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">vol_frac</span>
+
+        <span class="n">opt</span> <span class="o">=</span> <span class="n">nlopt</span><span class="o">.</span><span class="n">opt</span><span class="p">(</span><span class="n">algorithm</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">rho_array</span><span class="p">))</span>
+        <span class="n">opt</span><span class="o">.</span><span class="n">set_min_objective</span><span class="p">(</span><span class="n">objective</span><span class="p">)</span>
+        <span class="c1"># Set tight tolerances for convergence</span>
+        <span class="n">opt</span><span class="o">.</span><span class="n">set_lower_bounds</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">rho_array</span><span class="p">,</span> <span class="n">parent</span><span class="o">.</span><span class="n">rho_min</span><span class="p">))</span>
+        <span class="n">opt</span><span class="o">.</span><span class="n">set_upper_bounds</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">rho_array</span><span class="p">,</span> <span class="n">parent</span><span class="o">.</span><span class="n">rho_max</span><span class="p">))</span>
+        <span class="n">opt</span><span class="o">.</span><span class="n">add_inequality_constraint</span><span class="p">(</span><span class="n">volume_constraint</span><span class="p">,</span> <span class="mf">1e-3</span><span class="p">)</span>
+        <span class="n">opt</span><span class="o">.</span><span class="n">set_maxeval</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">max_iterations</span><span class="p">)</span>
+        <span class="n">opt</span><span class="o">.</span><span class="n">set_ftol_rel</span><span class="p">(</span><span class="mf">1e-3</span><span class="p">)</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">x_opt</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">rho_array</span><span class="p">)</span>  <span class="c1"># set the initial value</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Optimal objective value: </span><span class="si">{</span><span class="n">opt</span><span class="o">.</span><span class="n">last_optimum_value</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Optimization result code: </span><span class="si">{</span><span class="n">opt</span><span class="o">.</span><span class="n">last_optimize_result</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">xdmf</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+        <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[</span><span class="n">design</span><span class="p">]</span>  <span class="o">=</span> <span class="n">x_opt</span>
+        <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[</span><span class="o">~</span><span class="n">design</span><span class="p">]</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">rho_max</span>
+        <span class="n">rho</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">rho</span></div>
 </div>
+
+
 
 </pre></div>
 

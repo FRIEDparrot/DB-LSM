@@ -140,6 +140,20 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -223,6 +237,20 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="cellgen.html">
     cellgen package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="cellgen.protocols.html">
+    cellgen.protocols package
   </a>
 </li>
 
@@ -466,7 +494,7 @@ This function solves the Hamilton-Jacobi equation for level set update.</p>
 <h2>cellgen.optim.mma module<a class="headerlink" href="#cellgen-optim-mma-module" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.optim.mma.</span></span><span class="sig-name descname"><span class="pre">MMAConfig</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">asyinit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">asydecr</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_max_iter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dual_tol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">move</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAConfig"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.optim.mma.</span></span><span class="sig-name descname"><span class="pre">MMAConfig</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">asyinit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">asydecr</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_subproblem_iter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pdip_tol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">move</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">auxiliary_penalty</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1000000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">auxiliary_penalty_sq</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMAConfig"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <dl class="py attribute">
 <dt class="sig sig-object py">
@@ -480,22 +508,27 @@ This function solves the Hamilton-Jacobi equation for level set update.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">dual_max_iter</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">50</span></span></dt>
+<span class="sig-name descname"><span class="pre">auxiliary_penalty</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1000000.0</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">dual_step</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span></dt>
+<span class="sig-name descname"><span class="pre">auxiliary_penalty_sq</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">dual_tol</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.001</span></span></dt>
+<span class="sig-name descname"><span class="pre">max_subproblem_iter</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">50</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">move</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.2</span></span></dt>
+<span class="sig-name descname"><span class="pre">move</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.1</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">pdip_tol</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.001</span></span></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -552,7 +585,7 @@ This function solves the Hamilton-Jacobi equation for level set update.</p>
 \[L_{j}^{(k) } &lt; \alpha_{j}^{(k)} &lt; x_{j}^{(k)} &lt; \beta_{j}^{(k)} &lt; U_{j}^k\]</div>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>x</strong></p>
+<dd class="field-odd"><p><strong>x</strong> – the current design variable, used to compute the move limits alpha and beta based on the asymptotes L and U.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p></p>
@@ -586,13 +619,22 @@ q^*_j = q_{0j} + \sum_i y_i * q_{ij}\end{split}\]</div>
 
 <dl class="py method">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">_compute_pqr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._compute_pqr"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>compute p_k, q_k, r_k for the k-th function (objective or constraint) at the current point x_k.</p>
-<div class="math notranslate nohighlight">
-\[\begin{split}p_{ij}^{(k)} = \begin{cases}
-(U_{j}^{(k)} - x_{j}^{(k)})^{2} \frac{ \partial f_{i} }{ \partial x_{j} }  &amp;   \frac{ \partial f_{i}}{ \partial x_{j} } \geq  0  \\
-0  &amp;  \text{others}
-\end{cases}\end{split}\]</div>
+<span class="sig-name descname"><span class="pre">_initialize_asymptotes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._initialize_asymptotes"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_precompute_pqr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._precompute_pqr"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>pre-compute p0, q0, r0 and p, q for all constraints to speed up the dual optimization.</p>
+<p>For subfunction :
+compute p_k, q_k, r_k for the k-th function (objective or constraint) at the current point x_k.
+.. math:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">p_</span><span class="p">{</span><span class="n">ij</span><span class="p">}</span><span class="o">^</span><span class="p">{(</span><span class="n">k</span><span class="p">)}</span> <span class="o">=</span> \<span class="n">begin</span><span class="p">{</span><span class="n">cases</span><span class="p">}</span>
+<span class="p">(</span><span class="n">U_</span><span class="p">{</span><span class="n">j</span><span class="p">}</span><span class="o">^</span><span class="p">{(</span><span class="n">k</span><span class="p">)}</span> <span class="o">-</span> <span class="n">x_</span><span class="p">{</span><span class="n">j</span><span class="p">}</span><span class="o">^</span><span class="p">{(</span><span class="n">k</span><span class="p">)})</span><span class="o">^</span><span class="p">{</span><span class="mi">2</span><span class="p">}</span> \<span class="n">frac</span><span class="p">{</span> \<span class="n">partial</span> <span class="n">f_</span><span class="p">{</span><span class="n">i</span><span class="p">}</span> <span class="p">}{</span> \<span class="n">partial</span> <span class="n">x_</span><span class="p">{</span><span class="n">j</span><span class="p">}</span> <span class="p">}</span>  <span class="o">&amp;</span>   \<span class="n">frac</span><span class="p">{</span> \<span class="n">partial</span> <span class="n">f_</span><span class="p">{</span><span class="n">i</span><span class="p">}}{</span> \<span class="n">partial</span> <span class="n">x_</span><span class="p">{</span><span class="n">j</span><span class="p">}</span> <span class="p">}</span> \<span class="n">geq</span>  <span class="mi">0</span>  \\
+<span class="mi">0</span>  <span class="o">&amp;</span>  \<span class="n">text</span><span class="p">{</span><span class="n">others</span><span class="p">}</span>
+\<span class="n">end</span><span class="p">{</span><span class="n">cases</span><span class="p">}</span>
+</pre></div>
+</div>
 <div class="math notranslate nohighlight">
 \[\begin{split}q_{ij}^{(k)} = \begin{cases}
 - (x_{j}^{(k)} - L_{j}^{(k)})^{2} \frac{ \partial f_{i}}{ \partial x_{j} }  \qquad  \frac{ \partial f_{i} }{ \partial x_{j} }  &lt; 0 \\
@@ -600,12 +642,12 @@ q^*_j = q_{0j} + \sum_i y_i * q_{ij}\end{split}\]</div>
 \end{cases}\end{split}\]</div>
 <div class="math notranslate nohighlight">
 \[r_{i}^{(k)} = f_{i} (x^{(k)}) -  \sum_{j =1}^{n} \left( \frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}^{(k)}} +  \frac{q_{ij}^{(k)}}{x_{j}^{(k)} - L_{j}^{(k)}}\right)\]</div>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>p0, q0, r0, p, q, b for the subproblem, where p0, q0, (r0) are for objective function, and p, q, b are for constraints.</p>
+</dd>
+</dl>
 </dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">_initialize_asymptotes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._initialize_asymptotes"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py">
@@ -627,60 +669,47 @@ q^*_j = q_{0j} + \sum_i y_i * q_{ij}\end{split}\]</div>
 
 <dl class="py method">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">_solve_subproblem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta_k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._solve_subproblem"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<span class="sig-name descname"><span class="pre">_solve_subproblem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">q0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">q</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">d</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver._solve_subproblem"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Solve the subproblem of the MMA using Dual method for satisfying the constraints.</p>
 <section id="original-subproblem">
 <h3>Original Subproblem<a class="headerlink" href="#original-subproblem" title="Link to this heading">#</a></h3>
+<p>After adding the slack variable <cite>s</cite> and the Auxiliary variables <cite>y</cite> and <cite>z</cite>, the lagrangian can be written as :</p>
 <div class="math notranslate nohighlight">
-\[\text{minimize} \qquad f_{0}^{(k)} (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{0j}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{0}^{(k)}\]</div>
-<p>s.t.</p>
+\[\begin{split}\begin{aligned}
+&amp; \text{minimize}  &amp;&amp;  \psi (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}}{U_{j} - x_{j}} + \frac{q_{0j}}{x_{j} - L_{j}}\right) + a_{0} z + \sum_{i = 1}^{m} (c_{i} y_{i} +\frac{1}{2} d_{i} y_{i}^{2})  \\
+&amp; \text{subject to}  &amp;&amp;   \sum_{j = 1}^{n} \left( \frac{p_{ij}}{ U_{j} - x_{j} } + \frac{q_{ij}}{x_{j} - L_{j}} \right) - a_{i} z_{i} - y_{i} \leq  b_{i} + s \qquad  \text{for } i = 1\dots  m   \\
+&amp;  &amp;&amp; \alpha_{j} \leq  x_{j} \leq  \beta_{j} \qquad   y_{i} \geq  0  \qquad z \geq  0 \qquad  s \geq  0
+\end{aligned}\end{split}\]</div>
+<p>The Lagrangian of this problem is defined as :</p>
 <div class="math notranslate nohighlight">
-\[\sum_{j =1}^{n}  \left(\frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{ij}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{i}^{(k)} \leq  \hat{f}_{i}  \qquad \text{for } i = 1\dots  m\]</div>
-<p>and</p>
-<div class="math notranslate nohighlight">
-\[\max \left\{ \underline{x}_{j}, \alpha_{j}^{(k)}\right\} \leq  x_{j} \leq  \min \left\{ \overline{x}_{j} , \beta_{j}^{(k)} \right\} \qquad \text{for } j = 1\dots  n\]</div>
-</section>
-<section id="dual-problem">
-<h3>Dual Problem<a class="headerlink" href="#dual-problem" title="Link to this heading">#</a></h3>
-<p>The Lagrange Form of this problem is :</p>
-<div class="math notranslate nohighlight">
-\[l = f_{0}^{(k)} (x) + \sum_{i = 1} y_{i} ( f_{i}^{(k)} (x)    - \hat{f}_{i}^{(k)} (x) )\]</div>
-<p>Where y is dual variables, which can be expanded as :</p>
-<div class="math notranslate nohighlight">
-\[l  =r_{0} + \sum_{j = 1}^{n} \left( \frac{p_{0j} + y^{T} p_{j}}{U_{j} - x_{j}} + \frac{q_{0j} + y^{T} q_{j}}{x_{j} - L_{j}}\right) + \sum _{i = 1}^{N} y_{i}(r_{i} - \hat{f}_{i}(x))\]</div>
-<p>To solve this problem, firstly, we define :</p>
-<div class="math notranslate nohighlight">
-\[b_{i} = \hat{f}_{i} - r_{i} \qquad  l_{j}  =  \frac{p^{*}}{U_{j} - x_{j}} + \frac{q^{*}}{x_{j} - L_{j}} \qquad  p^{*} = p_{0j} + y^{T} p_{j}, \quad  q^{*} = q_{0j} + y^{T} q_{j}\]</div>
-<p>Then the lagrange value simplifies to :</p>
-<div class="math notranslate nohighlight">
-\[l = r_{0} + \sum_{j = 1}^{n} l_{j} - \sum_{i = 1}^{N} y_{i} b_{i}\]</div>
-</section>
-<section id="how-to-solve-dual-problem">
-<h3>How to Solve dual Problem<a class="headerlink" href="#how-to-solve-dual-problem" title="Link to this heading">#</a></h3>
-<p>We define the W(y) just as l(y) and minimize it (find where <span class="math notranslate nohighlight">\(\frac{ \partial W }{ \partial y_{j} } = 0\)</span>) :</p>
-<div class="math notranslate nohighlight">
-\[\frac{ \partial W }{ \partial y_{j} }  = -b_{i} + \sum_{j = 1}^{n} \left(\frac{p_{ij}}{U_{j} - x_{j}} + \frac{q_{ij}}{x_{j} - L_{j}}\right)\]</div>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
+\[\begin{split}\begin{aligned} \mathcal{L}(x, y, z, \lambda, \xi, \eta, \mu, \zeta)
+&amp;= \underbrace{\sum_{j=1}^n \left( \frac{p_{0j}}{U_j - x_j} + \frac{q_{0j}}{x_j - L_j} \right) + a_0 z +
+\sum_{i=1}^m \left( c_i y_i + \frac{1}{2} d_i y_i^2 \right)}_{\text{Objective } \psi}  \\
+ &amp;+ \sum_{i=1}^m \lambda_i \left[ \sum_{j=1}^n \left( \frac{p_{ij}}{U_j - x_j} + \frac{q_{ij}}{x_j - L_j} \right) - a_i z - y_i - b_{i} +s_{i}\right] \\
+ &amp;+ \sum_{j=1}^n \xi_j ( \alpha_{j}-x_{j}) + \sum_{j=1}^n \eta_j (x_{j} - \beta_{j})  \\
+  &amp;- \sum_{i=1}^m \mu_i y_i - \underbrace{ \zeta z }_{ L_{\zeta} } \end{aligned}\end{split}\]</div>
 <dl class="simple">
-<dt>For satisfying all the constraints, we need to iterate solving the dual problem until</dt><dd><p>it converge, if the problem is not converge, the constraints may not be satisfied.</p>
+<dt>Since original dual solution of the problem in essay is unstable,</dt><dd><p>we use PDIP (Primal-Dual Interior Point) method to solve this problem, directly
+call MMA subproblem (Method of Moving Asymptotes) implemented by GCMMA-python (mmapy)</p>
 </dd>
 </dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p>for original source code of GCMMA, see <a class="github reference external" href="https://github.com/arjendeetman/GCMMA-MMA-Python">arjendeetman/GCMMA-MMA-Python</a></p>
 </div>
 <dl class="field-list simple">
-<dt class="field-odd">param x_0<span class="colon">:</span></dt>
+<dt class="field-odd">param alpha<span class="colon">:</span></dt>
 <dd class="field-odd"><p></p></dd>
-<dt class="field-even">param f0<span class="colon">:</span></dt>
+<dt class="field-even">param beta<span class="colon">:</span></dt>
 <dd class="field-even"><p></p></dd>
-<dt class="field-odd">param df_dx<span class="colon">:</span></dt>
-<dd class="field-odd"><p>df0/dx, derivative of objective function at x0, if None, computed by finite difference, less efficient.</p>
+<dt class="field-odd">param c<span class="colon">:</span></dt>
+<dd class="field-odd"><p>m size array for linear penalty of auxiliary variable y in the objective</p>
 </dd>
-<dt class="field-even">param alpha_k<span class="colon">:</span></dt>
-<dd class="field-even"><p></p></dd>
-<dt class="field-odd">param beta_k<span class="colon">:</span></dt>
+<dt class="field-even">param d<span class="colon">:</span></dt>
+<dd class="field-even"><p>m size array for quadratic penalty of auxiliary variable y in the objective</p>
+</dd>
+<dt class="field-odd">return<span class="colon">:</span></dt>
 <dd class="field-odd"><p></p></dd>
-<dt class="field-even">return<span class="colon">:</span></dt>
-<dd class="field-even"><p></p></dd>
 </dl>
 </section>
 </dd></dl>
@@ -707,11 +736,10 @@ U_{j}^{(k)}= x_{j}^{(k)} + \frac{U_{j}^{(k-1)} - x_{j}^{(k-1)}}{s}\end{split}\]<
 
 <dl class="py method">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">add_constraint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver.add_constraint"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Add a constraint function :</p>
+<span class="sig-name descname"><span class="pre">add_constraint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver.add_constraint"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Add a constraint function (define target in function) :</p>
 <div class="math notranslate nohighlight">
-\[f_i(x) \leq \text{target}.\]</div>
-<p>When target is not provided, it is default 0</p>
+\[f_i(x) \leq 0.\]</div>
 <p>This should be a linear function that can easily compute the gradient by finite difference.</p>
 </dd></dl>
 
@@ -737,14 +765,17 @@ U_{j}^{(k)}= x_{j}^{(k)} + \frac{U_{j}^{(k-1)} - x_{j}^{(k-1)}}{s}\end{split}\]<
 
 <dl class="py method">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df0_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_min</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver.step"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><dl class="field-list simple">
+<span class="sig-name descname"><span class="pre">step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df0_dx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_min</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="_modules/cellgen/optim/mma.html#MMASolver.step"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Perform one step of MMA optimization, return the updated design variable x_new.
+:param x0:
+:param f0: objective function at x0, i.e., f0 = f(x0)
+:param df0_dx: derivative of objective function, if None, it will be computed by finite difference,</p>
+<blockquote>
+<div><p>which is less efficient.</p>
+</div></blockquote>
+<dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>x0</strong></p></li>
-<li><p><strong>f0</strong> – objective function at x0, i.e., f0 = f(x0)</p></li>
-<li><p><strong>df0_dx</strong> – derivative of objective function, if None, it will be computed by finite difference,
-which is less efficient.</p></li>
 <li><p><strong>x_min</strong></p></li>
 <li><p><strong>x_max</strong></p></li>
 </ul>

@@ -30,6 +30,7 @@
 <link href="../../../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/private_toggle.css?v=afdbf182" />
   
   <!-- So that users can add custom icons -->
   <script src="../../../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -41,6 +42,7 @@
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cellgen/problems/density_levelset_problem';</script>
+    <script src="../../../_static/private_toggle.js?v=63b86f56"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -134,6 +136,20 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -215,6 +231,20 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../cellgen.html">
     cellgen package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
   </a>
 </li>
 
@@ -399,9 +429,8 @@
     <span class="n">min_plateau_interval</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span>  <span class="c1"># min epochs between plateau-driven actions</span>
     <span class="c1"># beta scheduling (driver reads these knobs)</span>
     <span class="n">beta_init</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">8.0</span>
-    <span class="n">beta_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span>
-    <span class="n">delta_beta_slow</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.35</span>
-    <span class="n">delta_beta_fast</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.5</span>
+    <span class="n">beta_second</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">80.0</span>
+    <span class="n">beta_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span>
     <span class="n">beta_rollback_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.85</span>
     <span class="n">force_switch_threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.90</span>
     <span class="n">cv_shrink_streak</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span>
@@ -490,6 +519,8 @@
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">&quot;compute_displacement method must be implemented by subclass&quot;</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="DensityLSMOptimProblem._initialize_filters">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem._initialize_filters">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_initialize_filters</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">proj_filter</span> <span class="o">=</span> <span class="n">ThresholdProjectionFilter</span><span class="p">(</span>
@@ -514,8 +545,11 @@
             <span class="n">mobility</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">allen_chain_filter_mobility</span><span class="p">,</span>
             <span class="n">dt</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">allen_chain_filter_dt</span><span class="p">,</span>
             <span class="n">steps</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">allen_chain_filter_steps</span><span class="p">,</span>
-        <span class="p">)</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">apply_allen_chain_filter</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="p">)</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">apply_allen_chain_filter</span> <span class="k">else</span> <span class="kc">None</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMOptimProblem._build_density_backend">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem._build_density_backend">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_density_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OptimBackend</span><span class="p">:</span>
         <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span>
         <span class="k">if</span> <span class="n">cfg</span><span class="o">.</span><span class="n">backend_type</span> <span class="o">==</span> <span class="s2">&quot;oc&quot;</span><span class="p">:</span>
@@ -527,8 +561,11 @@
                 <span class="n">elem_vols</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">,</span>
             <span class="p">)</span>
 
-        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Backend </span><span class="si">{</span><span class="n">cfg</span><span class="o">.</span><span class="n">backend_type</span><span class="si">}</span><span class="s2"> not implemented yet&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Backend </span><span class="si">{</span><span class="n">cfg</span><span class="o">.</span><span class="n">backend_type</span><span class="si">}</span><span class="s2"> not implemented yet&quot;</span><span class="p">)</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMOptimProblem._build_levelset_backend">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem._build_levelset_backend">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_levelset_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LevelSetTypeBackend</span><span class="p">:</span>
         <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span>
         <span class="n">lsm_backend_config</span><span class="p">:</span> <span class="n">LSMBackendConfig</span> <span class="o">=</span> <span class="n">LSMBackendConfig</span><span class="o">.</span><span class="n">from_problem_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span>
@@ -540,11 +577,15 @@
             <span class="n">h_min</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">h_min</span><span class="p">,</span>
             <span class="n">Delta</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">Delta</span><span class="p">,</span>
             <span class="n">bcs</span><span class="o">=</span><span class="p">[],</span>
-        <span class="p">)</span>
+        <span class="p">)</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMOptimProblem._build_scheduler">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem._build_scheduler">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_scheduler</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DensityLSMScheduler</span><span class="p">:</span>
         <span class="n">scheduler_config</span> <span class="o">=</span> <span class="n">DensityLSMSchedulerConfig</span><span class="o">.</span><span class="n">from_problem_config</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">DensityLSMScheduler</span><span class="p">(</span><span class="n">scheduler_config</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">DensityLSMScheduler</span><span class="p">(</span><span class="n">scheduler_config</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="DensityLSMOptimProblem.forward_cast">
 <a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem.forward_cast">[docs]</a>
@@ -630,7 +671,7 @@
 
         <span class="c1"># compute gradient, and also apply gradient filter</span>
         <span class="n">dJ_drho_b</span> <span class="o">=</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">penalty</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">cfg</span><span class="o">.</span><span class="n">rho_min</span><span class="p">)</span> <span class="o">*</span> \
-                    <span class="p">(</span><span class="n">rho_p</span> <span class="o">**</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">penalty</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">))</span> <span class="o">*</span> <span class="n">J_avg</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">mat</span><span class="o">.</span><span class="n">E</span>
+                    <span class="p">(</span><span class="n">rho_p</span> <span class="o">**</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">penalty</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">))</span> <span class="o">*</span> <span class="n">J_avg</span>
         <span class="n">dJ_drho_pre</span> <span class="o">=</span> <span class="n">dJ_drho_b</span> <span class="o">*</span> <span class="n">drho_p_drho_f</span>
         <span class="n">dJ_drho_filtered</span> <span class="o">=</span> <span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">density_filter</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">dJ_drho_pre</span><span class="p">)</span>
@@ -666,7 +707,7 @@
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">objective</span> <span class="o">=</span> <span class="n">ObjectiveResult</span><span class="p">(</span>
-            <span class="n">objective</span><span class="o">=</span><span class="n">J</span><span class="p">,</span>
+            <span class="n">value</span><span class="o">=</span><span class="n">J</span><span class="p">,</span>
             <span class="n">gradient</span><span class="o">=</span><span class="n">dJ_drho</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">rho_new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">density_backend</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
@@ -700,7 +741,7 @@
         <span class="n">phi_new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">levelset_backend</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
             <span class="n">design_field</span><span class="o">=</span><span class="n">phi</span><span class="p">,</span>
             <span class="n">objective</span><span class="o">=</span><span class="n">ObjectiveResult</span><span class="p">(</span>
-                <span class="n">objective</span><span class="o">=</span><span class="n">J</span><span class="p">,</span>
+                <span class="n">value</span><span class="o">=</span><span class="n">J</span><span class="p">,</span>
                 <span class="n">gradient</span><span class="o">=</span><span class="n">beta</span>
             <span class="p">)</span>
         <span class="p">)</span>
@@ -770,35 +811,27 @@
         <span class="n">rho_fn</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">forward_cast</span><span class="p">(</span><span class="n">phi_fn</span><span class="p">)</span>
         <span class="n">mnd_val</span> <span class="o">=</span> <span class="n">mnd</span><span class="p">(</span><span class="n">rho_fn</span><span class="p">,</span> <span class="n">rho_min</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">rho_min</span><span class="p">,</span> <span class="n">rho_max</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">rho_max</span><span class="p">)</span>
         <span class="n">gsr_val</span> <span class="o">=</span> <span class="n">gsr</span><span class="p">(</span><span class="n">rho_fn</span><span class="p">,</span> <span class="n">rho_min</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">rho_min</span><span class="p">,</span> <span class="n">rho_max</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">rho_max</span><span class="p">)</span>
-        <span class="n">interface_area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_interface_measure</span><span class="p">(</span><span class="n">rho_fn</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">vol_frac</span><span class="p">)</span>
-        <span class="n">tai_val</span> <span class="o">=</span> <span class="n">topology_activity_index</span><span class="p">(</span><span class="n">interface_area</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prev_interface_area</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_prev_interface_area</span> <span class="o">=</span> <span class="n">interface_area</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">optim_history</span><span class="o">.</span><span class="n">add_iteration</span><span class="p">(</span>
             <span class="n">iter_num</span><span class="o">=</span><span class="n">iter_idx</span><span class="p">,</span>
             <span class="n">strain_energy</span><span class="o">=</span><span class="n">objective_val</span><span class="p">,</span>
             <span class="n">mnd</span><span class="o">=</span><span class="n">mnd_val</span><span class="p">,</span>
             <span class="n">gsr</span><span class="o">=</span><span class="n">gsr_val</span><span class="p">,</span>
-            <span class="n">interface_area</span><span class="o">=</span><span class="n">interface_area</span><span class="p">,</span>
-            <span class="n">tai</span><span class="o">=</span><span class="n">tai_val</span><span class="p">,</span>
             <span class="n">plateau</span><span class="o">=</span><span class="n">plateau</span><span class="p">,</span>
             <span class="n">beta</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scheduler</span><span class="o">.</span><span class="n">get_beta</span><span class="p">(),</span>
             <span class="n">mean_rc</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scheduler</span><span class="o">.</span><span class="n">last_mean_rc</span><span class="p">,</span>
             <span class="n">cv</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scheduler</span><span class="o">.</span><span class="n">last_obj_cv</span>
         <span class="p">)</span>
-
-        <span class="n">tai_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">tai_val</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">tai_val</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;n/a&quot;</span>
         <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">&quot;epoch: </span><span class="si">{}</span><span class="s2">, method: </span><span class="si">{}</span><span class="s2">, plateau: </span><span class="si">{}</span><span class="s2">, J: </span><span class="si">{:.4f}</span><span class="s2"> time: </span><span class="si">{:.2f}</span><span class="s2">s, area: </span><span class="si">{:.3f}</span><span class="s2">, tai: </span><span class="si">{}</span><span class="s2">, mnd: </span><span class="si">{:.3f}</span><span class="s2">, gsr: </span><span class="si">{:.3f}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+            <span class="s2">&quot;epoch: </span><span class="si">{}</span><span class="s2">, method: </span><span class="si">{}</span><span class="s2">, plateau: </span><span class="si">{}</span><span class="s2">, J: </span><span class="si">{:.4f}</span><span class="s2"> time: </span><span class="si">{:.2f}</span><span class="s2">s, mnd: </span><span class="si">{:.3f}</span><span class="s2">, gsr: </span><span class="si">{:.3f}</span><span class="s2">, beta:</span><span class="si">{:.3f}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
                 <span class="n">iter_idx</span><span class="p">,</span>
                 <span class="n">method</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
                 <span class="n">plateau</span><span class="p">,</span>
                 <span class="n">objective_val</span> <span class="k">if</span> <span class="n">objective_val</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span>
                 <span class="n">elapsed</span><span class="p">,</span>
-                <span class="n">interface_area</span><span class="p">,</span>
-                <span class="n">tai_str</span><span class="p">,</span>
                 <span class="n">mnd_val</span><span class="p">,</span>
                 <span class="n">gsr_val</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">scheduler</span><span class="o">.</span><span class="n">get_beta</span><span class="p">()</span>
             <span class="p">)</span>
         <span class="p">)</span>
 
@@ -812,6 +845,8 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_on_epoch</span><span class="p">(</span><span class="n">iter_idx</span><span class="p">,</span> <span class="n">phi_fn</span><span class="p">,</span> <span class="n">rho_fn</span><span class="p">,</span> <span class="n">objective_val</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="DensityLSMOptimProblem._compute_interface_measure">
+<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem._compute_interface_measure">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_compute_interface_measure</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">rho</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">,</span>
@@ -833,6 +868,7 @@
         <span class="n">dim</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">msh</span><span class="o">.</span><span class="n">topology</span><span class="o">.</span><span class="n">dim</span>
         <span class="n">area_equiv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">vols</span><span class="p">,</span> <span class="p">(</span><span class="n">dim</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">dim</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">area_equiv</span><span class="p">))</span></div>
+</div>
 
 </pre></div>
 

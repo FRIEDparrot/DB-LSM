@@ -136,6 +136,20 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -220,6 +234,20 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
           
@@ -299,13 +327,12 @@
                   
   <h1>Source code for cellgen.optim.mma</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
-
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mmapy</span><span class="w"> </span><span class="kn">import</span> <span class="n">subsolv</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">finite_difference</span>
-
 
 <div class="viewcode-block" id="MMAConfig">
 <a class="viewcode-back" href="../../../cellgen.optim.html#cellgen.optim.mma.MMAConfig">[docs]</a>
@@ -319,22 +346,27 @@
         <span class="n">default</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
         <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;help&quot;</span><span class="p">:</span> <span class="s2">&quot;Asymptote update scaling factor. (s in essay)&quot;</span><span class="p">},</span>
     <span class="p">)</span>
-    <span class="n">dual_max_iter</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+    <span class="n">max_subproblem_iter</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
         <span class="n">default</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
-        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;help&quot;</span><span class="p">:</span> <span class="s2">&quot;Maximum iterations for dual optimization.&quot;</span><span class="p">},</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;help&quot;</span><span class="p">:</span> <span class="s2">&quot;Maximum iterations for solving the MMA subproblem.&quot;</span><span class="p">},</span>
     <span class="p">)</span>
-    <span class="n">dual_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
-        <span class="n">default</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
-        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;help&quot;</span><span class="p">:</span> <span class="s2">&quot;Step size for dual variable updates.&quot;</span><span class="p">},</span>
-    <span class="p">)</span>
-    <span class="n">dual_tol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+    <span class="n">pdip_tol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
         <span class="n">default</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
         <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;help&quot;</span><span class="p">:</span> <span class="s2">&quot;Tolerance for dual optimization convergence.&quot;</span><span class="p">},</span>
     <span class="p">)</span>
     <span class="n">move</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
-        <span class="n">default</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span>
+        <span class="n">default</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
         <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;help&quot;</span><span class="p">:</span> <span class="s2">&quot;Move limit factor for per-iteration bound updates.&quot;</span><span class="p">},</span>
+    <span class="p">)</span>
+    <span class="n">auxiliary_penalty</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="mf">1e6</span><span class="p">,</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;help&quot;</span><span class="p">:</span> <span class="s2">&quot;Penalty factor for auxiliary variables in the subproblem.&quot;</span><span class="p">},</span>
+    <span class="p">)</span>
+    <span class="n">auxiliary_penalty_sq</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;help&quot;</span><span class="p">:</span> <span class="s2">&quot;Quadratic penalty factor for auxiliary variables in the subproblem.&quot;</span><span class="p">},</span>
     <span class="p">)</span></div>
+
 
 
 <div class="viewcode-block" id="MMASolver">
@@ -397,15 +429,12 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">f</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span>
         <span class="n">df_dx</span><span class="p">:</span> <span class="n">Callable</span><span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">target</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Add a constraint function :</span>
+<span class="sd">        Add a constraint function (define target in function) :</span>
 
 <span class="sd">        .. math::</span>
-<span class="sd">            f_i(x) \leq \text{target}.</span>
-
-<span class="sd">        When target is not provided, it is default 0</span>
+<span class="sd">            f_i(x) \leq 0.</span>
 
 <span class="sd">        This should be a linear function that can easily compute the gradient by finite difference.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
@@ -413,7 +442,7 @@
         <span class="k">if</span> <span class="n">df_dx</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="s2">&quot;The derivative of the constraint is not provided, this will make solver less efficient.&quot;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">constraint_derivatives</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">df_dx</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">cons_targets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cons_targets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">m</span> <span class="o">+</span> <span class="mi">1</span></div>
 
 
@@ -510,7 +539,7 @@
 <span class="sd">        .. math::</span>
 <span class="sd">            L_{j}^{(k) } &lt; \alpha_{j}^{(k)} &lt; x_{j}^{(k)} &lt; \beta_{j}^{(k)} &lt; U_{j}^k</span>
 
-<span class="sd">        :param x:</span>
+<span class="sd">        :param x: the current design variable, used to compute the move limits alpha and beta based on the asymptotes L and U.</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">L</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">U</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -525,21 +554,22 @@
         <span class="k">return</span> <span class="n">alpha_</span><span class="p">,</span> <span class="n">beta_</span></div>
 
 
-<div class="viewcode-block" id="MMASolver._compute_pqr">
-<a class="viewcode-back" href="../../../cellgen.optim.html#cellgen.optim.mma.MMASolver._compute_pqr">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_pqr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
-                     <span class="n">k</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-                     <span class="n">x_k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                     <span class="n">f</span><span class="p">:</span> <span class="nb">float</span><span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                     <span class="n">df_dx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<div class="viewcode-block" id="MMASolver._precompute_pqr">
+<a class="viewcode-back" href="../../../cellgen.optim.html#cellgen.optim.mma.MMASolver._precompute_pqr">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_precompute_pqr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                        <span class="n">x_0</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                        <span class="n">f0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                        <span class="n">df_dx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="p">:</span>
 <span class="w">        </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        compute p_k, q_k, r_k for the k-th function (objective or constraint) at the current point x_k.</span>
+<span class="sd">        pre-compute p0, q0, r0 and p, q for all constraints to speed up the dual optimization.</span>
 
+<span class="sd">        For subfunction :</span>
+<span class="sd">        compute p_k, q_k, r_k for the k-th function (objective or constraint) at the current point x_k.</span>
 <span class="sd">        .. math::</span>
 <span class="sd">            p_{ij}^{(k)} = \begin{cases}</span>
 <span class="sd">            (U_{j}^{(k)} - x_{j}^{(k)})^{2} \frac{ \partial f_{i} }{ \partial x_{j} }  &amp;   \frac{ \partial f_{i}}{ \partial x_{j} } \geq  0  \\</span>
 <span class="sd">            0  &amp;  \text{others}</span>
-<span class="sd">            \end{cases} </span>
+<span class="sd">            \end{cases}</span>
 
 <span class="sd">        .. math::</span>
 <span class="sd">            q_{ij}^{(k)} = \begin{cases}</span>
@@ -549,25 +579,43 @@
 
 <span class="sd">        .. math::</span>
 <span class="sd">            r_{i}^{(k)} = f_{i} (x^{(k)}) -  \sum_{j =1}^{n} \left( \frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}^{(k)}} +  \frac{q_{ij}^{(k)}}{x_{j}^{(k)} - L_{j}^{(k)}}\right)</span>
+
+<span class="sd">        :return: p0, q0, r0, p, q, b for the subproblem, where p0, q0, (r0) are for objective function, and p, q, b are for constraints.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="n">k</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">assert</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">df_dx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;Objective function value and gradient must be provided for k=0.&quot;</span>
-            <span class="n">x_k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x_k</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-            <span class="n">f_val</span> <span class="o">=</span> <span class="n">f</span>
-            <span class="n">grad</span> <span class="o">=</span> <span class="n">df_dx</span> <span class="k">if</span> <span class="n">df_dx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">finite_difference</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">f</span><span class="p">,</span> <span class="n">x_k</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">x_k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x_k</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-            <span class="n">f_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">constraints</span><span class="p">[</span><span class="n">k</span><span class="o">-</span><span class="mi">1</span><span class="p">](</span><span class="n">x_k</span><span class="p">)</span>
-            <span class="n">grad</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">constraint_derivatives</span><span class="p">[</span><span class="n">k</span><span class="o">-</span><span class="mi">1</span><span class="p">](</span><span class="n">x_k</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">constraint_derivatives</span><span class="p">[</span><span class="n">k</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">finite_difference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">constraints</span><span class="p">[</span><span class="n">k</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">x_k</span><span class="p">)</span>
+        <span class="n">grad_constraint</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">):</span>
+            <span class="n">grad_constraint</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">constraint_derivatives</span><span class="p">[</span><span class="n">i</span><span class="p">](</span><span class="n">x_0</span><span class="p">)</span> <span class="k">if</span> \
+                <span class="bp">self</span><span class="o">.</span><span class="n">constraint_derivatives</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">finite_difference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">constraints</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">x_0</span><span class="p">)</span>
 
-        <span class="n">denom_u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">U</span> <span class="o">-</span> <span class="n">x_k</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span>
-        <span class="n">denom_l</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">x_k</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">L</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span>
-        <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">denom_u</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">grad</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">denom_l</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">grad</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-        <span class="n">r</span> <span class="o">=</span> <span class="n">f_val</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p</span> <span class="o">/</span> <span class="n">denom_u</span> <span class="o">+</span> <span class="n">q</span> <span class="o">/</span> <span class="n">denom_l</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">r</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="nf">_compute_pqr</span><span class="p">(</span><span class="n">k</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">k</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">f_val</span> <span class="o">=</span> <span class="n">f0</span>
+                <span class="n">grad</span> <span class="o">=</span> <span class="n">df_dx</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">f_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">constraints</span><span class="p">[</span><span class="n">k</span> <span class="o">-</span> <span class="mi">1</span><span class="p">](</span><span class="n">x_0</span><span class="p">)</span>
+                <span class="n">grad</span> <span class="o">=</span> <span class="n">grad_constraint</span><span class="p">[</span><span class="n">k</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
 
-    
+            <span class="n">denom_u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">U</span> <span class="o">-</span> <span class="n">x_0</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span>
+            <span class="n">denom_l</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">x_0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">L</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span>
+            <span class="n">p_k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">denom_u</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">grad</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+            <span class="n">q_k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">denom_l</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">grad</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+            <span class="n">r</span> <span class="o">=</span> <span class="n">f_val</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p_k</span> <span class="o">/</span> <span class="n">denom_u</span> <span class="o">+</span> <span class="n">q_k</span> <span class="o">/</span> <span class="n">denom_l</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">p_k</span><span class="p">,</span> <span class="n">q_k</span><span class="p">,</span> <span class="n">r</span>
+
+        <span class="n">p0</span><span class="p">,</span> <span class="n">q0</span><span class="p">,</span> <span class="n">r0</span> <span class="o">=</span> <span class="n">_compute_pqr</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">))</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">))</span>
+        <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
+
+        <span class="c1"># hint : for m = 0, we have p, q, r = 0</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">):</span>
+            <span class="n">p</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:],</span> <span class="n">q</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:],</span> <span class="n">r_i</span> <span class="o">=</span> <span class="n">_compute_pqr</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cons_targets</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">cons_targets</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">target</span> <span class="o">-</span> <span class="n">r_i</span>
+
+        <span class="k">return</span> <span class="n">p0</span><span class="p">,</span> <span class="n">q0</span><span class="p">,</span> <span class="n">r0</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">b</span></div>
+
+
 <div class="viewcode-block" id="MMASolver._compute_next_xk">
 <a class="viewcode-back" href="../../../cellgen.optim.html#cellgen.optim.mma.MMASolver._compute_next_xk">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_compute_next_xk</span><span class="p">(</span>
@@ -638,109 +686,58 @@
 <a class="viewcode-back" href="../../../cellgen.optim.html#cellgen.optim.mma.MMASolver._solve_subproblem">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_solve_subproblem</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">x_0</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-        <span class="n">f0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-        <span class="n">df_dx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-        <span class="n">alpha_k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-        <span class="n">beta_k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">alpha</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">beta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">p0</span><span class="p">,</span> <span class="n">q0</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span>
+        <span class="n">c</span><span class="p">:</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">d</span><span class="p">:</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">a0</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Solve the subproblem of the MMA using Dual method for satisfying the constraints.</span>
 
 <span class="sd">        Original Subproblem</span>
-<span class="sd">        --------------------</span>
-<span class="sd">        .. math::</span>
-<span class="sd">            \text{minimize} \qquad f_{0}^{(k)} (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{0j}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{0}^{(k)}</span>
-
-<span class="sd">        s.t.</span>
+<span class="sd">        -------------------</span>
+<span class="sd">        After adding the slack variable `s` and the Auxiliary variables `y` and `z`, the lagrangian can be written as :</span>
 
 <span class="sd">        .. math::</span>
-<span class="sd">            \sum_{j =1}^{n}  \left(\frac{p_{ij}^{(k)}}{U_{j}^{(k)} - x_{j}} + \frac{q_{ij}^{(k)}}{x_{j} - L_{j}^{(k)}}\right) +  r_{i}^{(k)} \leq  \hat{f}_{i}  \qquad \text{for } i = 1\dots  m</span>
+<span class="sd">            \begin{aligned}</span>
+<span class="sd">            &amp; \text{minimize}  &amp;&amp;  \psi (\boldsymbol{x}) =  \sum_{j = 1}^{n} \left(\frac{p_{0j}}{U_{j} - x_{j}} + \frac{q_{0j}}{x_{j} - L_{j}}\right) + a_{0} z + \sum_{i = 1}^{m} (c_{i} y_{i} +\frac{1}{2} d_{i} y_{i}^{2})  \\</span>
+<span class="sd">            &amp; \text{subject to}  &amp;&amp;   \sum_{j = 1}^{n} \left( \frac{p_{ij}}{ U_{j} - x_{j} } + \frac{q_{ij}}{x_{j} - L_{j}} \right) - a_{i} z_{i} - y_{i} \leq  b_{i} + s \qquad  \text{for } i = 1\dots  m   \\</span>
+<span class="sd">            &amp;  &amp;&amp; \alpha_{j} \leq  x_{j} \leq  \beta_{j} \qquad   y_{i} \geq  0  \qquad z \geq  0 \qquad  s \geq  0</span>
+<span class="sd">            \end{aligned}</span>
 
-<span class="sd">        and</span>
-
-<span class="sd">        .. math::</span>
-<span class="sd">            \max \left\{ \underline{x}_{j}, \alpha_{j}^{(k)}\right\} \leq  x_{j} \leq  \min \left\{ \overline{x}_{j} , \beta_{j}^{(k)} \right\} \qquad \text{for } j = 1\dots  n</span>
-
-<span class="sd">        Dual Problem</span>
-<span class="sd">        ------------------</span>
-<span class="sd">        The Lagrange Form of this problem is :</span>
+<span class="sd">        The Lagrangian of this problem is defined as :</span>
 
 <span class="sd">        .. math::</span>
-<span class="sd">            l = f_{0}^{(k)} (x) + \sum_{i = 1} y_{i} ( f_{i}^{(k)} (x)    - \hat{f}_{i}^{(k)} (x) )</span>
+<span class="sd">            \begin{aligned} \mathcal{L}(x, y, z, \lambda, \xi, \eta, \mu, \zeta)</span>
+<span class="sd">            &amp;= \underbrace{\sum_{j=1}^n \left( \frac{p_{0j}}{U_j - x_j} + \frac{q_{0j}}{x_j - L_j} \right) + a_0 z +</span>
+<span class="sd">            \sum_{i=1}^m \left( c_i y_i + \frac{1}{2} d_i y_i^2 \right)}_{\text{Objective } \psi}  \\</span>
+<span class="sd">             &amp;+ \sum_{i=1}^m \lambda_i \left[ \sum_{j=1}^n \left( \frac{p_{ij}}{U_j - x_j} + \frac{q_{ij}}{x_j - L_j} \right) - a_i z - y_i - b_{i} +s_{i}\right] \\</span>
+<span class="sd">             &amp;+ \sum_{j=1}^n \xi_j ( \alpha_{j}-x_{j}) + \sum_{j=1}^n \eta_j (x_{j} - \beta_{j})  \\</span>
+<span class="sd">              &amp;- \sum_{i=1}^m \mu_i y_i - \underbrace{ \zeta z }_{ L_{\zeta} } \end{aligned}</span>
 
-<span class="sd">        Where y is dual variables, which can be expanded as :</span>
+<span class="sd">        Since original dual solution of the problem in essay is unstable,</span>
+<span class="sd">            we use PDIP (Primal-Dual Interior Point) method to solve this problem, directly</span>
+<span class="sd">            call MMA subproblem (Method of Moving Asymptotes) implemented by GCMMA-python (mmapy)</span>
 
-<span class="sd">        .. math::</span>
-<span class="sd">            l  =r_{0} + \sum_{j = 1}^{n} \left( \frac{p_{0j} + y^{T} p_{j}}{U_{j} - x_{j}} + \frac{q_{0j} + y^{T} q_{j}}{x_{j} - L_{j}}\right) + \sum _{i = 1}^{N} y_{i}(r_{i} - \hat{f}_{i}(x))</span>
+<span class="sd">        .. seealso::</span>
+<span class="sd">            for original source code of GCMMA, see https://github.com/arjendeetman/GCMMA-MMA-Python</span>
 
-<span class="sd">        To solve this problem, firstly, we define :</span>
-
-<span class="sd">        .. math::</span>
-<span class="sd">            b_{i} = \hat{f}_{i} - r_{i} \qquad  l_{j}  =  \frac{p^{*}}{U_{j} - x_{j}} + \frac{q^{*}}{x_{j} - L_{j}} \qquad  p^{*} = p_{0j} + y^{T} p_{j}, \quad  q^{*} = q_{0j} + y^{T} q_{j}</span>
-
-<span class="sd">        Then the lagrange value simplifies to :</span>
-
-<span class="sd">        .. math::</span>
-<span class="sd">            l = r_{0} + \sum_{j = 1}^{n} l_{j} - \sum_{i = 1}^{N} y_{i} b_{i}</span>
-
-<span class="sd">        How to Solve dual Problem</span>
-<span class="sd">        --------------------------</span>
-<span class="sd">        We define the W(y) just as l(y) and minimize it (find where :math:`\frac{ \partial W }{ \partial y_{j} } = 0`) :</span>
-
-<span class="sd">        .. math::</span>
-<span class="sd">            \frac{ \partial W }{ \partial y_{j} }  = -b_{i} + \sum_{j = 1}^{n} \left(\frac{p_{ij}}{U_{j} - x_{j}} + \frac{q_{ij}}{x_{j} - L_{j}}\right)</span>
-
-<span class="sd">        .. warning::</span>
-<span class="sd">            For satisfying all the constraints, we need to iterate solving the dual problem until</span>
-<span class="sd">                it converge, if the problem is not converge, the constraints may not be satisfied.</span>
-
-<span class="sd">        :param x_0:</span>
-<span class="sd">        :param f0:</span>
-<span class="sd">        :param df_dx: df0/dx, derivative of objective function at x0, if None, computed by finite difference, less efficient.</span>
-<span class="sd">        :param alpha_k:</span>
-<span class="sd">        :param beta_k:</span>
+<span class="sd">        :param alpha:</span>
+<span class="sd">        :param beta:</span>
+<span class="sd">        :param c: m size array for linear penalty of auxiliary variable y in the objective</span>
+<span class="sd">        :param d: m size array for quadratic penalty of auxiliary variable y in the objective</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span>
-        <span class="c1"># pre-compute p, q, r for all constraints to speed up the dual optimization.</span>
-        <span class="n">x_k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x_0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-        <span class="n">p0</span><span class="p">,</span> <span class="n">q0</span><span class="p">,</span> <span class="n">r0</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_pqr</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">x_k</span><span class="p">,</span> <span class="n">f0</span><span class="p">,</span> <span class="n">df_dx</span><span class="p">)</span>
-        
-        <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">))</span>
-        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">))</span>
-        <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
-
-        <span class="c1"># hint : for m = 0, we have p, q, r = 0 </span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">):</span>
-            <span class="n">p</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:],</span> <span class="n">q</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:],</span> <span class="n">r_i</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_pqr</span><span class="p">(</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="n">x_k</span><span class="p">)</span>
-            <span class="n">target</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cons_targets</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">cons_targets</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-            <span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">target</span> <span class="o">-</span> <span class="n">r_i</span>
-        
-        <span class="c1"># initialize dual variable as 0 and optimize using projected gradient descent.</span>
-        <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-        <span class="n">x_current</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_next_xk</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">alpha_k</span><span class="p">,</span> <span class="n">beta_k</span><span class="p">,</span> <span class="n">p0</span><span class="p">,</span> <span class="n">q0</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">m</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">x_current</span>
-
-        <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">dual_max_iter</span><span class="p">):</span>
-            <span class="n">denom_u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">U</span> <span class="o">-</span> <span class="n">x_current</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span>
-            <span class="n">denom_l</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">x_current</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">L</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span>
-            
-            <span class="n">grad</span> <span class="o">=</span> <span class="o">-</span><span class="n">b</span> <span class="o">+</span> <span class="p">(</span><span class="n">p</span> <span class="o">/</span> <span class="n">denom_u</span> <span class="o">+</span> <span class="n">q</span> <span class="o">/</span> <span class="n">denom_l</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-            <span class="c1"># for grad &lt; 0, the constraint is satisfied, so we do not need to increase the dual variable.</span>
-
-            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">grad</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">cfg</span><span class="o">.</span><span class="n">dual_tol</span><span class="p">:</span>
-                <span class="k">break</span>
-            <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">y</span> <span class="o">+</span> <span class="n">grad</span> <span class="o">*</span> <span class="n">cfg</span><span class="o">.</span><span class="n">dual_step</span><span class="p">)</span>
-            <span class="c1"># only compute from linearization point, so here should be x_k</span>
-            <span class="n">x_current</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_next_xk</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">alpha_k</span><span class="p">,</span> <span class="n">beta_k</span><span class="p">,</span> <span class="n">p0</span><span class="p">,</span> <span class="n">q0</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
-            
-            <span class="k">if</span> <span class="n">it</span> <span class="o">==</span> <span class="n">cfg</span><span class="o">.</span><span class="n">dual_max_iter</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Warning: Dual problem did not converge, The constraints&quot;</span><span class="p">)</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;grad : &quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">grad</span><span class="p">),</span> <span class="s2">&quot;tolerance: &quot;</span><span class="p">,</span> <span class="n">cfg</span><span class="o">.</span><span class="n">dual_tol</span><span class="p">)</span>
-            
-            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;grad:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">grad</span><span class="p">),</span> <span class="s2">&quot;y:&quot;</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">x_current</span></div>
+        <span class="n">x_mma</span><span class="p">,</span> <span class="n">y_mma</span><span class="p">,</span> <span class="n">z_mma</span><span class="p">,</span> <span class="n">lmbda_mma</span><span class="p">,</span> <span class="n">xi_mma</span><span class="p">,</span> <span class="n">eta_mma</span><span class="p">,</span> <span class="n">mu_mma</span><span class="p">,</span> <span class="n">zeta_mma</span><span class="p">,</span> <span class="n">s_mma</span> <span class="o">=</span> <span class="n">subsolv</span><span class="p">(</span>
+            <span class="n">m</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">,</span> <span class="n">epsimin</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">pdip_tol</span><span class="p">,</span> <span class="n">low</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">L</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">upp</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">U</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+            <span class="n">alfa</span><span class="o">=</span><span class="n">alpha</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">beta</span><span class="o">=</span><span class="n">beta</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">p0</span><span class="o">=</span><span class="n">p0</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">q0</span><span class="o">=</span><span class="n">q0</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+            <span class="n">P</span><span class="o">=</span><span class="n">p</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="n">q</span><span class="p">,</span> <span class="n">a0</span><span class="o">=</span><span class="n">a0</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">a</span><span class="p">),</span> <span class="n">b</span><span class="o">=</span><span class="n">b</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+            <span class="n">c</span><span class="o">=</span><span class="n">c</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">d</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">x_new</span> <span class="o">=</span> <span class="n">x_mma</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>  <span class="c1"># flatten back to 1-D vector</span>
+        <span class="k">return</span> <span class="n">x_new</span></div>
 
 
 <div class="viewcode-block" id="MMASolver.step">
@@ -749,12 +746,11 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">x0</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">f0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-        <span class="n">df0_dx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">df0_dx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">x_min</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">x_max</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Perform one step of MMA optimization, return the updated design variable x_new.</span>
 <span class="sd">        :param x0:</span>
 <span class="sd">        :param f0: objective function at x0, i.e., f0 = f(x0)</span>
 <span class="sd">        :param df0_dx: derivative of objective function, if None, it will be computed by finite difference,</span>
@@ -764,16 +760,17 @@
 <span class="sd">        :return:</span>
 <span class="sd">            updated design variable x_new after one step of MMA optimization.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span>
         <span class="n">x_k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_set_bounds</span><span class="p">(</span><span class="n">x_k</span><span class="p">,</span> <span class="n">x_min</span><span class="p">,</span> <span class="n">x_max</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_asymptotes</span><span class="p">(</span><span class="n">x_k</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">x_km1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">x_km2</span><span class="p">)</span>
         <span class="n">alpha_k</span><span class="p">,</span> <span class="n">beta_k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_move_limits</span><span class="p">(</span><span class="n">x_k</span><span class="p">)</span>
+        <span class="c1"># pre-compute p, q, r for all constraints to speed up the dual optimization.</span>
+        <span class="n">p0</span><span class="p">,</span> <span class="n">q0</span><span class="p">,</span> <span class="n">r0</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_precompute_pqr</span><span class="p">(</span><span class="n">x_k</span><span class="p">,</span> <span class="n">f0</span><span class="p">,</span> <span class="n">df0_dx</span><span class="p">)</span>
         <span class="n">x_new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_subproblem</span><span class="p">(</span>
-            <span class="n">x_k</span><span class="p">,</span>
-            <span class="n">f0</span><span class="p">,</span>
-            <span class="n">df0_dx</span><span class="p">,</span>
-            <span class="n">alpha_k</span><span class="p">,</span>
-            <span class="n">beta_k</span><span class="p">,</span>
+            <span class="n">alpha_k</span><span class="p">,</span> <span class="n">beta_k</span><span class="p">,</span> <span class="n">p0</span><span class="p">,</span> <span class="n">q0</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span>
+            <span class="n">c</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="n">cfg</span><span class="o">.</span><span class="n">auxiliary_penalty</span><span class="p">),</span>
+            <span class="n">d</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="n">cfg</span><span class="o">.</span><span class="n">auxiliary_penalty_sq</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">x_km2</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">x_km1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">x_km1</span> <span class="o">=</span> <span class="n">x_k</span>

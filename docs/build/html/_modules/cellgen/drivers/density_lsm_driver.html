@@ -30,6 +30,7 @@
 <link href="../../../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/private_toggle.css?v=afdbf182" />
   
   <!-- So that users can add custom icons -->
   <script src="../../../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -41,6 +42,7 @@
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cellgen/drivers/density_lsm_driver';</script>
+    <script src="../../../_static/private_toggle.js?v=63b86f56"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -134,6 +136,20 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -215,6 +231,20 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../cellgen.html">
     cellgen package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
   </a>
 </li>
 
@@ -335,12 +365,15 @@
     <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span>        <span class="c1"># actual threshold applied</span></div>
 
 
+<div class="viewcode-block" id="_ObjectiveCallingParams">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver._ObjectiveCallingParams">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">_ObjectiveCallingParams</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
     <span class="n">rho_filtered</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">drho_dphi</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">J</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">dJ_drho</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-    <span class="n">shape_sens</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">shape_sens</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></div>
+
 
 
 <div class="viewcode-block" id="DensityLSMDriverConfig">
@@ -411,6 +444,8 @@
         <span class="p">)</span>
 
     <span class="c1"># ------------------- scheduler decision handlers ------------------------------</span>
+<div class="viewcode-block" id="DensityLSMDriver._handle_scheduler_decision">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver._handle_scheduler_decision">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_handle_scheduler_decision</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">decision</span><span class="p">:</span> <span class="n">SchedulerDecision</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Function to handle the scheduler decision</span>
@@ -460,11 +495,15 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">compare_current_step</span> <span class="o">=</span> <span class="n">decision</span><span class="o">.</span><span class="n">should_compare</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">reinitialize_current_step</span> <span class="o">=</span> <span class="p">(</span>
                 <span class="n">decision</span><span class="o">.</span><span class="n">should_reinitialize</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">compare_current_step</span>
-        <span class="p">)</span>
+        <span class="p">)</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMDriver._can_take_plateau_action">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver._can_take_plateau_action">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_can_take_plateau_action</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step_type</span><span class="p">:</span> <span class="n">UpdateStepType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="n">last_iter</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_last_plateau_iteration</span><span class="p">[</span><span class="n">step_type</span><span class="p">]</span>
-        <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scheduler</span><span class="o">.</span><span class="n">iteration</span> <span class="o">-</span> <span class="n">last_iter</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scheduler_cfg</span><span class="o">.</span><span class="n">min_plateau_interval</span>
+        <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scheduler</span><span class="o">.</span><span class="n">iteration</span> <span class="o">-</span> <span class="n">last_iter</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scheduler_cfg</span><span class="o">.</span><span class="n">min_plateau_interval</span></div>
+
 
 <div class="viewcode-block" id="DensityLSMDriver.run">
 <a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver.run">[docs]</a>
@@ -528,6 +567,8 @@
         <span class="k">return</span> <span class="n">phi_act</span><span class="p">,</span> <span class="n">J</span></div>
 
 
+<div class="viewcode-block" id="DensityLSMDriver._update_with_select">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver._update_with_select">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_with_select</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">update_type</span><span class="p">:</span> <span class="n">UpdateStepType</span><span class="p">,</span>
@@ -545,9 +586,12 @@
         <span class="k">elif</span> <span class="n">update_type</span> <span class="o">==</span> <span class="n">UpdateStepType</span><span class="o">.</span><span class="n">LEVEL_SET</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_update_levelset</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">J</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">shape_sens</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Update method </span><span class="si">{</span><span class="n">update_type</span><span class="si">}</span><span class="s2"> is not supported&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Update method </span><span class="si">{</span><span class="n">update_type</span><span class="si">}</span><span class="s2"> is not supported&quot;</span><span class="p">)</span></div>
+
 
     <span class="c1"># --------------------------- comparisons and switching ---------------------------</span>
+<div class="viewcode-block" id="DensityLSMDriver._update_compare">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver._update_compare">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_compare</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">phi</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">,</span>
@@ -606,8 +650,11 @@
                 <span class="n">dJ_drho</span><span class="o">=</span><span class="n">res_a</span><span class="o">.</span><span class="n">dJ_drho</span><span class="p">,</span>
                 <span class="n">shape_sens</span><span class="o">=</span><span class="n">res_a</span><span class="o">.</span><span class="n">beta</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="k">return</span> <span class="n">phi_act</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">J</span>
+            <span class="k">return</span> <span class="n">phi_act</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">J</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMDriver._update_density">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver._update_density">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_density</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                         <span class="n">phi</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">,</span>
                         <span class="n">rho_filtered</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
@@ -625,7 +672,7 @@
         <span class="c1"># compute density target and sensitivity</span>
         <span class="n">backend_type</span><span class="p">:</span> <span class="n">OptimBackendType</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">density_backend</span><span class="o">.</span><span class="n">backend_type</span>
         <span class="k">if</span> <span class="n">backend_type</span> <span class="o">==</span> <span class="s2">&quot;density&quot;</span><span class="p">:</span>
-            <span class="n">objective</span> <span class="o">=</span> <span class="n">ObjectiveResult</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">J</span><span class="p">,</span> <span class="n">gradient</span><span class="o">=</span><span class="n">dJ_drho</span><span class="p">)</span>
+            <span class="n">objective</span> <span class="o">=</span> <span class="n">ObjectiveResult</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">J</span><span class="p">,</span> <span class="n">gradient</span><span class="o">=</span><span class="n">dJ_drho</span><span class="p">)</span>
             <span class="n">rho_new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">density_backend</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
                 <span class="n">design_field</span><span class="o">=</span><span class="n">rho_filtered</span><span class="p">,</span>
                 <span class="n">objective</span><span class="o">=</span><span class="n">objective</span><span class="p">,</span>
@@ -671,7 +718,7 @@
         <span class="k">elif</span> <span class="n">backend_type</span> <span class="o">==</span> <span class="s2">&quot;level_set&quot;</span><span class="p">:</span>
             <span class="c1"># gradient type levelset backend, use beta as gradient</span>
             <span class="n">dJ_dphi</span> <span class="o">=</span> <span class="n">solve_l2_projection</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_to_function</span><span class="p">(</span><span class="n">dJ_drho</span> <span class="o">*</span> <span class="n">drho_dphi</span><span class="p">),</span> <span class="n">V1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">V1</span><span class="p">)</span>
-            <span class="n">objective</span> <span class="o">=</span> <span class="n">ObjectiveResult</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">J</span><span class="p">,</span> <span class="n">gradient</span><span class="o">=</span><span class="n">dJ_dphi</span><span class="p">)</span>
+            <span class="n">objective</span> <span class="o">=</span> <span class="n">ObjectiveResult</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">J</span><span class="p">,</span> <span class="n">gradient</span><span class="o">=</span><span class="n">dJ_dphi</span><span class="p">)</span>
             <span class="n">phi_new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">density_backend</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
                 <span class="n">design_field</span><span class="o">=</span><span class="n">phi</span><span class="p">,</span>
                 <span class="n">objective</span><span class="o">=</span><span class="n">objective</span><span class="p">,</span>
@@ -681,8 +728,11 @@
         <span class="c1"># ensure the phi_new in range</span>
         <span class="n">phi_new</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">phi_new</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1e-5</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="mf">1e-5</span><span class="p">)</span>
         <span class="n">phi_new</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
-        <span class="k">return</span> <span class="n">phi_new</span>
+        <span class="k">return</span> <span class="n">phi_new</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMDriver._generate_hole_nucleation">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver._generate_hole_nucleation">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_generate_hole_nucleation</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">boundary_coef</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>  <span class="c1"># DG0, B(phi), in [0,1]</span>
@@ -764,8 +814,11 @@
         <span class="n">delta_nuc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">phi_cells</span><span class="p">)</span>
         <span class="n">delta_nuc</span><span class="p">[</span><span class="n">nucleate_mask</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">phi_cells</span><span class="p">[</span><span class="n">nucleate_mask</span><span class="p">]</span> <span class="o">+</span> <span class="n">cfg</span><span class="o">.</span><span class="n">nucleation_depth</span><span class="p">)</span>
 
-        <span class="k">return</span> <span class="n">NucleationResult</span><span class="p">(</span><span class="n">n_nucleated</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">ref</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">threshold</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">NucleationResult</span><span class="p">(</span><span class="n">n_nucleated</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">ref</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">threshold</span><span class="p">))</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMDriver._update_levelset">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver._update_levelset">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_levelset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">J</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">shape_sens</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">:</span>
         <span class="n">beta_fn</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">V0</span><span class="p">)</span>
         <span class="n">beta_fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">shape_sens</span>
@@ -776,8 +829,11 @@
         <span class="c1"># clip to -1, 1 to avoid extreme values that may cause numerical issue</span>
         <span class="n">phi_new</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">phi_new</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
         <span class="n">phi_new</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
-        <span class="k">return</span> <span class="n">phi_new</span>
+        <span class="k">return</span> <span class="n">phi_new</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMDriver._to_function">
+<a class="viewcode-back" href="../../../cellgen.drivers.html#cellgen.drivers.density_lsm_driver.DensityLSMDriver._to_function">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_to_function</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Create a function on DG0 space</span>
@@ -790,6 +846,7 @@
         <span class="n">fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">array</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
         <span class="n">fn</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">scatter_forward</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">fn</span></div>
+</div>
 
 </pre></div>
 

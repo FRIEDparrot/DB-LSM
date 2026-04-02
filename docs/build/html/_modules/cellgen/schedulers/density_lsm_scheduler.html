@@ -30,6 +30,7 @@
 <link href="../../../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/private_toggle.css?v=afdbf182" />
   
   <!-- So that users can add custom icons -->
   <script src="../../../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -41,6 +42,7 @@
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cellgen/schedulers/density_lsm_scheduler';</script>
+    <script src="../../../_static/private_toggle.js?v=63b86f56"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -127,6 +129,27 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -201,6 +224,27 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../modules.html">
     cellgen
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
   </a>
 </li>
 
@@ -328,8 +372,8 @@
     <span class="n">min_plateau_interval</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span>  <span class="c1"># min epochs between plateau-driven actions</span>
     <span class="c1"># beta scheduling (driver reads these knobs)</span>
     <span class="n">beta_init</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span>
-    <span class="n">beta_second</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">80.0</span>   <span class="c1"># an evaluated value for beta after stage 2</span>
-    <span class="n">beta_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">500.0</span>
+    <span class="n">beta_second</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span>   <span class="c1"># an evaluated value for beta after stage 2</span>
+    <span class="n">beta_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span>
     <span class="n">delta_beta_fast</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span>
     <span class="n">beta_rollback_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.85</span>
     <span class="n">force_switch_threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.90</span>
@@ -358,7 +402,7 @@
             <span class="n">plateau_eps</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="s2">&quot;plateau_eps&quot;</span><span class="p">,</span> <span class="mf">1.0e-12</span><span class="p">),</span>
             <span class="n">min_plateau_interval</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="s2">&quot;min_plateau_interval&quot;</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
             <span class="n">beta_init</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="s2">&quot;beta_init&quot;</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">),</span>
-            <span class="n">beta_second</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="s2">&quot;beta_second&quot;</span><span class="p">,</span> <span class="mf">80.0</span><span class="p">),</span>
+            <span class="n">beta_second</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="s2">&quot;beta_second&quot;</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">),</span>
             <span class="n">beta_max</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="s2">&quot;beta_max&quot;</span><span class="p">,</span> <span class="mf">500.0</span><span class="p">),</span>
             <span class="n">delta_beta_fast</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="s2">&quot;delta_beta_fast&quot;</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">),</span>
             <span class="n">beta_rollback_factor</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="s2">&quot;beta_rollback_factor&quot;</span><span class="p">,</span> <span class="mf">0.85</span><span class="p">),</span>
@@ -423,8 +467,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_stage2_beta_increase_speed</span> <span class="o">=</span> <span class="p">(</span>
                 <span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">beta_second</span> <span class="o">-</span> <span class="n">config</span><span class="o">.</span><span class="n">beta_init</span><span class="p">)</span><span class="o">/</span><span class="nb">int</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">max_iterations</span> <span class="o">*</span> <span class="n">config</span><span class="o">.</span><span class="n">heuristic_prop</span><span class="p">)</span>
         <span class="p">)</span>
+        <span class="c1"># higher beta at first several steps will accelerate the convergence</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_beta_increase_speed_noHJ</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">beta_second</span> <span class="o">-</span> <span class="n">config</span><span class="o">.</span><span class="n">beta_init</span><span class="p">)</span><span class="o">/</span><span class="n">config</span><span class="o">.</span><span class="n">max_iterations</span>
+            <span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">beta_second</span> <span class="o">-</span> <span class="n">config</span><span class="o">.</span><span class="n">beta_init</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">max_iterations</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">config</span><span class="o">.</span><span class="n">density_iteration_prop</span><span class="p">))</span>
         <span class="p">)</span>  <span class="c1"># no HJ steps, just linear increase from init to second over all iterations</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_successive_plateau_count</span> <span class="o">=</span> <span class="mi">0</span>
 
@@ -581,6 +626,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">last_objective_cv</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_obj_cv</span>
 
+<div class="viewcode-block" id="DensityLSMScheduler._check_oscillate">
+<a class="viewcode-back" href="../../../cellgen.schedulers.html#cellgen.schedulers.density_lsm_scheduler.DensityLSMScheduler._check_oscillate">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_check_oscillate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cv</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Detect oscillate of the objective,</span>
@@ -604,15 +651,20 @@
         <span class="n">second_mean</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">vals</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_cv_half</span><span class="p">:])</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cv_half</span>
         <span class="n">rising</span> <span class="o">=</span> <span class="n">second_mean</span> <span class="o">&gt;</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cv_trend_margin</span><span class="p">)</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">first_mean</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span>
         <span class="n">above_floor</span> <span class="o">=</span> <span class="n">second_mean</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cv_trend_min_level</span>
-        <span class="k">return</span> <span class="n">rising</span> <span class="ow">and</span> <span class="n">above_floor</span>
+        <span class="k">return</span> <span class="n">rising</span> <span class="ow">and</span> <span class="n">above_floor</span></div>
 
+
+<div class="viewcode-block" id="DensityLSMScheduler._update_beta">
+<a class="viewcode-back" href="../../../cellgen.schedulers.html#cellgen.schedulers.density_lsm_scheduler.DensityLSMScheduler._update_beta">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_beta</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stage</span><span class="p">:</span> <span class="n">SchedulerStage</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Apply stage-based beta scheduling unless paused.&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_beta_pause_until</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">iteration</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_beta_pause_until</span><span class="p">:</span>
             <span class="k">return</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">use_HJ_steps</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">beta</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">iteration</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">max_iterations</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">density_iteration_prop</span><span class="p">:</span>
+                <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_beta</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_beta</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_beta_increase_speed_noHJ</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">beta_max</span><span class="p">,</span>
             <span class="p">)</span>
@@ -630,6 +682,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_beta</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">delta_beta_fast</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">beta_max</span><span class="p">,</span>
             <span class="p">)</span></div>
+</div>
 
 </pre></div>
 
