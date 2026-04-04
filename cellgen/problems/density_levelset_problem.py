@@ -37,7 +37,7 @@ from cellgen.filters import (
     AllenCahnFilter,
 )
 
-from cellgen.utils import min_mesh_size, element_volumes
+from cellgen.utils import min_mesh_size, element_volumes, nodal_volumes
 from cellgen.metrics import gsr, mnd
 from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMScheduler,
@@ -101,8 +101,8 @@ class DensityLevelSetOptimProblemConfig:
     min_plateau_interval: int = 5  # min epochs between plateau-driven actions
     # beta scheduling (driver reads these knobs)
     beta_init: float = 8.0
-    beta_second: float = 80.0
-    beta_max: float = 300.0
+    beta_second: float = 100.0
+    beta_max: float = 100.0
     beta_rollback_factor: float = 0.85
     force_switch_threshold: float = 0.90
     cv_shrink_streak: int = 4
@@ -165,6 +165,7 @@ class DensityLSMOptimProblem(
         self._initialize_filters()
         self.Delta = 1.5 * self.h_min
         self.elem_vols = element_volumes(msh=self.msh)
+        self.nodal_vols = nodal_volumes(msh=self.msh)
         self.optim_history = OptimizationHistory()
         self._prev_interface_area: float | None = None
         self._on_epoch = None
@@ -231,9 +232,10 @@ class DensityLSMOptimProblem(
             )
         elif cfg.backend_type == "mma-bridged":
             self.density_bridged_backend = MMABridgedBackend(
-                elem_vols=self.elem_vols,
-                V1=self.V1,
+                nodal_vols=self.nodal_vols,
                 vf=cfg.vol_frac,
+                rho_min=cfg.rho_min,
+                rho_max=cfg.rho_max,
             )
         else:
             raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
@@ -460,12 +462,14 @@ class DensityLSMOptimProblem(
         iter_idx = self.scheduler.iteration - 1
         plateau = self.scheduler.last_plateau
         rho_fn, _, _ = self.forward_cast(phi_fn)
+        vol_frac = np.mean(rho_fn.x.array)
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
 
         self.optim_history.add_iteration(
             iter_num=iter_idx,
             strain_energy=objective_val,
+            volume_fraction=vol_frac,
             mnd=mnd_val,
             gsr=gsr_val,
             plateau=plateau,
@@ -474,7 +478,7 @@ class DensityLSMOptimProblem(
             cv=self.scheduler.last_obj_cv
         )
         print(
-            "epoch: {}, method: {}, plateau: {}, J: {:.4f} time: {:.2f}s, mnd: {:.3f}, gsr: {:.3f}, beta:{:.3f}".format(
+            "epoch: {}, method: {}, plateau: {}, J: {:.4f} time: {:.2f}s, mnd: {:.3f}, gsr: {:.3f}, vol: {:.3f}, beta:{:.3f}".format(
                 iter_idx,
                 method.value,
                 plateau,
@@ -482,6 +486,7 @@ class DensityLSMOptimProblem(
                 elapsed,
                 mnd_val,
                 gsr_val,
+                vol_frac,
                 self.scheduler.get_beta()
             )
         )

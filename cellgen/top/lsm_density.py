@@ -52,8 +52,13 @@ def rho_from_phi_drv(
     rho_min: float=1e-3,
     rho_max: float=1.0,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    not only return rho but also drho/dphi
+    r"""
+    return both rho and drho/dphi (must be consistent with rho_from_phi)
+
+    .. math::
+        \mathcal{H} (\phi,\alpha, \beta, \gamma) =  \alpha\frac{1}{1 + \gamma e^{-\beta \phi}} \\
+        \frac{ \partial \mathcal{H}  }{ \partial \phi } =  \frac{\alpha \beta \gamma  e^{-\beta \phi}}{(1 + \gamma e^{- \beta \phi})^{2}}
+
     :param values:
     :param alpha:
     :param V_f:
@@ -78,11 +83,10 @@ def _phi_from_rho(
     r"""
     Map the density value to level-set value. result Level set range is in (-1, 1)
 
-    NOTE: this function is never in use since we never
+    NOTE: this function is only used for get limits (since we never map back)
 
-    ..math ::
-        \phi = - \frac{1}{\beta} \ln \left(\frac{\alpha - \rho }{\rho \cdot \gamma}\right)
-
+    .. math::
+        \phi = - \frac{1}{\beta} \ln \left(\frac{\alpha - \rho }{\rho \cdot \gamma}\right) \\
     :param rho: density value
     :param alpha: scale parameter, maximum 1 to map level-set field to density
     :param beta: sharpness parameter, use 25 as default value (can increase beta during optimization)

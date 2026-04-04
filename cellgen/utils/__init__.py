@@ -23,6 +23,7 @@ from .msc import (
     unit_scales,
     elem_gaussian_points,
     evaluate_ufl_expression,
+    nodal_volumes,
     is_cg1_space,
     is_dg0_space,
 )

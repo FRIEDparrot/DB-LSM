@@ -11,7 +11,7 @@ def main():
         vol_frac=0.4,
         max_iterations=50,
         penalty=3.0,
-        density_reinit_interval=10,
+        density_reinit_interval=5,
         level_set_reinit_interval=3,
         heuristic_prop=0.35,
         backend_type="mma-bridged",

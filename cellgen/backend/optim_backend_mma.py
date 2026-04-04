@@ -1,10 +1,6 @@
 from typing import Any
 
 import numpy as np
-from dolfinx import fem
-from dolfinx.fem.petsc import assemble_matrix
-import ufl
-
 from cellgen.backend import ObjectiveResult
 from cellgen.backend.optim_backends import (
     DensityTypeBackend,
@@ -59,22 +55,25 @@ class MMADensityBackend(DensityTypeBackend):
 def vol_constraint_phi(phi: np.ndarray,
                        nodal_vols: np.ndarray,
                        vol_frac: float,
-                       total_volume: float,
                        alpha: float,
-                       beta: float):
+                       beta: float,
+                       rho_min: float=1e-3,
+                       rho_max: float=1 - 1e-3) -> tuple[float, np.ndarray]:
     """
     V/V_total < vol_frac
     :param phi: phi (cg1 array value)
     :param nodal_vols: nodal volume for each node.
     :param vol_frac:
-    :param total_volume:
     :param alpha:
     :param beta:
+    :param rho_min:
+    :param rho_max:
     :return:
     """
-    rho, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta)
+    rho, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta, rho_min=rho_min, rho_max=rho_max)
+    total_volume = np.sum(nodal_vols)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
-    dg_dphi = drho_dphi * nodal_vols / total_volume
+    dg_dphi = nodal_vols / total_volume * drho_dphi
     return g, dg_dphi
 
 
@@ -82,66 +81,49 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
     backend_type = "level_set"
     solver_type = "Function"
 
-    def __init__(self, elem_vols: np.ndarray, V1: fem.FunctionSpace, vf: float = 0.4):
+    def __init__(self, nodal_vols, vf: float = 0.4, rho_min=1e-3, rho_max=1.0 - 1e-3):
         """Level-Set Based backend using MMA.
         Only used for density-bridged LevelSet method
             (since the constraint for LSM directly embedded in velocity function.)
         - For density bridged LSM is defined by the density field,
 
-        :param elem_vols: used for compute the total volume of Volume Constraint,
+        :param nodal_vols: used for compute the total volume of Volume Constraint,
         :param vf: volume fraction
         """
         super().__init__()
         cfg = MMAConfig()
-        total_volume = np.sum(elem_vols)
+        total_volume = np.sum(nodal_vols)
         # for the normalized level-set, the design variable is in the range of [-1, 1]
         self.alpha = None
         self.beta = None
-        self.V1 = V1
-        node_number = V1.dofmap.index_map.size_local + V1.dofmap.index_map.num_ghosts
-        print("node number: ", node_number)
-
         # compute nodal volumes for volume constraint, using lumped mass matrix approach
-        u, v = ufl.TrialFunction(V1), ufl.TestFunction(V1)
-        mass_form = fem.form(u * v * ufl.dx)
-        M = assemble_matrix(mass_form)
-        M.assemble()
-        # Row-sum lumping
-        nodal_vols = np.array(M.getRowSum())  # shape: (num_cg1_dofs,)
-        self.nodal_vols = nodal_vols
-        self.total_volume = nodal_vols.sum()
-
         self.mma_solver = MMASolver(
-            low_bnd=np.ones(node_number) * (-1.0 + 1e-3),
-            up_bnd=np.ones(node_number),
+            low_bnd=np.ones_like(nodal_vols) * (-1.0 + 1e-3),
+            up_bnd=np.ones_like(nodal_vols) * (1.0 - 1e-3),
             config=cfg,
         )
         self.mma_solver.add_constraint(
             f=lambda x: vol_constraint_phi(
-                x, nodal_vols=nodal_vols, vol_frac=vf,
-                total_volume=total_volume, alpha=self.alpha, beta=self.beta
+                x, nodal_vols=nodal_vols, vol_frac=vf, alpha=self.alpha, beta=self.beta
             ),
             df_dx=True,
         )
 
     def update(
             self,
-            design_field: fem.Function,
+            design_field: np.ndarray,
             objective: ObjectiveResult,
             *,
             alpha: float,
             beta: float,
             **kwargs: Any,
-    ) -> fem.Function:
+    ) -> np.ndarray:
         self.alpha = alpha
         self.beta = beta
-        phi_array = design_field.x.array
-        dJ_dphi_array = objective.gradient.x.array
+        phi_array = design_field
+        dJ_dphi_array = objective.gradient
         phi_new = self.mma_solver.step(
             x0=phi_array, f0=objective.value, df0_dx=dJ_dphi_array,
             x_min=None, x_max=None,
         )
-        phi_new_fn = fem.Function(self.V1, name=design_field.name, dtype=design_field.dtype)
-        phi_new_fn.x.array[:] = phi_new
-        phi_new_fn.x.scatter_forward()
-        return phi_new_fn
+        return phi_new
