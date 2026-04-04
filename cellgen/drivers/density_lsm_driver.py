@@ -277,7 +277,7 @@ class DensityLSMDriver:
             update_type=inactive_update_type, phi=phi, obj=obj,
         )
         # 2. Evaluate FEM for trial step
-        rho_i, dJ_drho_i, meta_i = self.problem.forward_cast(phi_ina)
+        rho_i, drho_dphi_i, meta_i = self.problem.forward_cast(phi_ina)
         res_i = self.problem.optim_target(
             rho=rho_i.x.array
         )
@@ -290,7 +290,7 @@ class DensityLSMDriver:
             # Update the history
             self._cached_fem_result = _ObjectiveCallingParams(
                 rho_filtered=res_i.rho_filtered,
-                drho_dphi=dJ_drho_i.x.array,  # use dJ_dr
+                drho_dphi=drho_dphi_i.x.array,
                 J=res_i.J,
                 dJ_drho=res_i.dJ_drho,
                 shape_sens=res_i.beta,
