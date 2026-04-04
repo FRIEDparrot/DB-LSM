@@ -37,8 +37,7 @@ class DensityLSMSchedulerConfig:
     # beta scheduling (driver reads these knobs)
     beta_init: float = 10.0
     beta_second: float = 100.0   # an evaluated value for beta after stage 2
-    beta_max: float = 300.0
-    delta_beta_fast: float = 10.0
+    beta_max: float = 100.0
     beta_rollback_factor: float = 0.85
     force_switch_threshold: float = 0.90
     cv_shrink_streak: int = 4
@@ -65,8 +64,7 @@ class DensityLSMSchedulerConfig:
             min_plateau_interval=getattr(cfg, "min_plateau_interval", 5),
             beta_init=getattr(cfg, "beta_init", 10.0),
             beta_second=getattr(cfg, "beta_second", 100.0),
-            beta_max=getattr(cfg, "beta_max", 500.0),
-            delta_beta_fast=getattr(cfg, "delta_beta_fast", 10.0),
+            beta_max=getattr(cfg, "beta_max", 100.0),
             beta_rollback_factor=getattr(cfg, "beta_rollback_factor", 0.85),
             force_switch_threshold=getattr(cfg, "force_switch_threshold", 0.90),
             cv_shrink_streak=getattr(cfg, "cv_shrink_streak", 4),
@@ -317,6 +315,6 @@ class DensityLSMScheduler:
             )
         elif stage == SchedulerStage.LEVEL_SET:
             self._beta = min(
-                self._beta + self.config.delta_beta_fast,
+                self._beta + self._stage2_beta_increase_speed,
                 self.config.beta_max,
             )

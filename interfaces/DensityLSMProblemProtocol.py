@@ -35,8 +35,8 @@ class DensityLSMProblemProtocol(Protocol):
     V1: fem.FunctionSpace
     msh: mesh.Mesh
     phi: fem.Function
-    density_backend: DensityTypeBackend     # Density type backend
-    density_bridged_backend: DensityBridgedTypeBackend   # Density-bridged level-set backend
+    density_backend: DensityTypeBackend | None     # Density type backend
+    density_bridged_backend: DensityBridgedTypeBackend | None   # Density-bridged level-set backendnd
     levelset_backend: LevelSetTypeBackend   # Level-set type backend
     scheduler: DensityLSMScheduler
 

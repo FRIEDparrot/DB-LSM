@@ -281,7 +281,6 @@ class DensityLSMDriver:
 
         # 3. Compare the OIA & Switch the logic
         switch = oia(deltaJ_i, deltaJ_a) <= self.config.oia_switch_tolerance
-        print("Compare state", deltaJ_a, deltaJ_i, oia(deltaJ_i, deltaJ_a), switch)
         if switch:
             # Update the history
             self._cached_fem_result = _ObjectiveCallingParams(
@@ -323,8 +322,7 @@ class DensityLSMDriver:
         :return:
         """
         # compute density target and sensitivity
-        backend_type: OptimBackendType = self.problem.density_backend.backend_type
-        if backend_type == "density":
+        if self.problem.density_backend is not None:
             objective = ObjectiveResult(value=J, gradient=dJ_drho)
             rho_new = self.problem.density_backend.update(
                 design_field=rho_filtered,
@@ -371,7 +369,7 @@ class DensityLSMDriver:
             # multiply the boundary coefficient
             phi_new = fem.Function(self.problem.V1)
             phi_new.x.array[:] = phi.x.array + delta_phi_fn.x.array
-        elif backend_type == "level_set":
+        elif self.problem.density_bridged_backend is not None:
             """
             In this part it will use alpha and beta in meta to compute gradient
             """
@@ -379,7 +377,9 @@ class DensityLSMDriver:
             alpha = meta["alpha"]
             beta = meta["beta"]
             dJ_dphi = solve_l2_projection(self._to_function(dJ_drho * drho_dphi), V1=self.problem.V1)
-            objective = ObjectiveResult(value=J, gradient=dJ_dphi)
+            objective = ObjectiveResult(
+                value=J, gradient=dJ_dphi
+            )
             phi_new = self.problem.density_bridged_backend.update(
                 design_field=phi,
                 objective=objective,
@@ -387,7 +387,7 @@ class DensityLSMDriver:
                 beta=beta,
             )
         else:
-            raise ValueError(f"Unsupported density backend type: {backend_type}")
+            raise ValueError(f"Unsupported density backend, both density and density-bridged backend are None")
         # ensure the phi_new in range
         phi_new.x.array[:] = np.clip(phi_new.x.array, -1 + 1e-5, 1 - 1e-5)
         phi_new.x.scatter_forward()

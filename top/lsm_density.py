@@ -53,7 +53,7 @@ def rho_from_phi_drv(
     rho_max: float=1.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """
-    return  rho with drho/dphi
+    not only return rho but also drho/dphi
     :param values:
     :param alpha:
     :param V_f:

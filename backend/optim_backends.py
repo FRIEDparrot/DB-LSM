@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Protocol, Literal, Union, Optional, override
+from typing import Any, Protocol, Literal, Union, Optional
 
 import numpy as np
 from dolfinx import fem
@@ -10,7 +10,7 @@ Protocols and dataclasses for optimizer backends.
     These are designed to be minimal and flexible,
 """
 type OptimBackendType = Literal[
-    "density", "level_set",
+    "density", "level_set", "density_bridged",
 ]
 
 @dataclass
@@ -94,7 +94,7 @@ class DensityBridgedTypeBackend(OptimBackend):
         - value: the total objective value `J`
         - gradient : the transferred gradient (dJ/dphi)
     """
-    backend_type: Literal["density"] = "density"
+    backend_type: Literal["density_bridged"] = "density_bridged"
     solver_type: Literal["ndarray", "Function"]
 
     def update(
