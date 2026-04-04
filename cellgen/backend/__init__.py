@@ -7,4 +7,4 @@ from .optim_backends import  (
 )
 from .optim_backend_oc import OCBackendConfig, OCBackend
 from .optim_backend_lsm import LSMBackendConfig, LSMBackend
-from .optim_backend_mma import MMABackendConfig, MMADensityBackend, MMABridgedBackend
+from .optim_backend_mma import MMAConfig, MMADensityBackend, MMABridgedBackend

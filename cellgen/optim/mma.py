@@ -7,7 +7,7 @@ from mmapy import subsolv
 from cellgen.utils import finite_difference
 
 @dataclass
-class MMABackendConfig:
+class MMAConfig:
     asyinit: float  = field(
         default=0.5,
         metadata={"help": "Initial asymptote scaling factor (s0 in essay)."},
@@ -66,10 +66,10 @@ class MMASolver:
         self,
         low_bnd: np.ndarray,
         up_bnd: np.ndarray,
-        config: MMABackendConfig | None = None,
+        config: MMAConfig | None = None,
     ):
         self.m = 0
-        self.config = config if config is not None else MMABackendConfig()
+        self.config = config if config is not None else MMAConfig()
         self.constraints: list[Callable] = []
         self.constraint_derivatives: list[Callable|bool] = []
         self.cons_targets: list[float | None] = []

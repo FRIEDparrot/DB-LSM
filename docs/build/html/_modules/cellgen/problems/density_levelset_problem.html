@@ -341,8 +341,10 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.backend</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">OCBackendConfig</span><span class="p">,</span> <span class="n">OCBackend</span><span class="p">,</span>
+    <span class="n">DensityTypeBackend</span><span class="p">,</span>
+    <span class="n">MMABridgedBackend</span><span class="p">,</span>
     <span class="n">LevelSetTypeBackend</span><span class="p">,</span> <span class="n">LSMBackendConfig</span><span class="p">,</span> <span class="n">LSMBackend</span><span class="p">,</span>
-    <span class="n">ObjectiveResult</span><span class="p">,</span> <span class="n">OptimBackend</span>
+    <span class="n">ObjectiveResult</span><span class="p">,</span> <span class="n">MMADensityBackend</span><span class="p">,</span> <span class="n">DensityBridgedTypeBackend</span>
 <span class="p">)</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.drivers</span><span class="w"> </span><span class="kn">import</span> <span class="n">DensityLSMDriver</span><span class="p">,</span> <span class="n">DensityLSMDriverConfig</span>
@@ -364,7 +366,7 @@
 <span class="p">)</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">min_mesh_size</span><span class="p">,</span> <span class="n">element_volumes</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">gsr</span><span class="p">,</span> <span class="n">mnd</span><span class="p">,</span> <span class="n">topology_activity_index</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">gsr</span><span class="p">,</span> <span class="n">mnd</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.schedulers.density_lsm_scheduler</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">DensityLSMScheduler</span><span class="p">,</span>
     <span class="n">DensityLSMSchedulerConfig</span><span class="p">,</span>
@@ -382,7 +384,7 @@
 <span class="sd">      https://doi.org/10.1007/s00158-020-02527-1 </span>
 <span class="sd">&quot;&quot;&quot;</span>
 
-<span class="n">DENSITY_LSM_BACKEND_TYPE</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;oc&quot;</span><span class="p">,</span> <span class="s2">&quot;mma&quot;</span><span class="p">,</span> <span class="s2">&quot;nlspace&quot;</span><span class="p">]</span>
+<span class="n">DENSITY_LSM_BACKEND_TYPE</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;oc&quot;</span><span class="p">,</span> <span class="s2">&quot;mma&quot;</span><span class="p">,</span> <span class="s2">&quot;mma-bridged&quot;</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="DensityLevelSetOptimProblemConfig">
@@ -503,8 +505,11 @@
         <span class="c1"># backend-specific configuration</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">oc_backend_config</span><span class="p">:</span> <span class="n">OCBackendConfig</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">density_backend</span><span class="p">:</span> <span class="n">OptimBackend</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_density_backend</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">density_backend</span><span class="p">:</span> <span class="n">DensityTypeBackend</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">density_bridged_backend</span><span class="p">:</span> <span class="n">DensityBridgedTypeBackend</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_build_density_backend</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">levelset_backend</span><span class="p">:</span> <span class="n">LevelSetTypeBackend</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_levelset_backend</span><span class="p">()</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">scheduler</span><span class="p">:</span> <span class="n">DensityLSMScheduler</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_scheduler</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_xdmf</span><span class="p">:</span> <span class="n">io</span><span class="o">.</span><span class="n">XDMFFile</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
@@ -550,18 +555,29 @@
 
 <div class="viewcode-block" id="DensityLSMOptimProblem._build_density_backend">
 <a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem._build_density_backend">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_build_density_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OptimBackend</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_build_density_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span>
         <span class="k">if</span> <span class="n">cfg</span><span class="o">.</span><span class="n">backend_type</span> <span class="o">==</span> <span class="s2">&quot;oc&quot;</span><span class="p">:</span>
             <span class="n">oc_cfg</span> <span class="o">=</span> <span class="n">OCBackendConfig</span><span class="o">.</span><span class="n">from_problem_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">oc_cfg</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;OC backend config not initialized.&quot;</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">OCBackend</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">density_backend</span><span class="o">=</span><span class="n">OCBackend</span><span class="p">(</span>
                 <span class="n">cfg</span><span class="o">=</span><span class="n">oc_cfg</span><span class="p">,</span>
                 <span class="n">elem_vols</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">,</span>
             <span class="p">)</span>
-
-        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Backend </span><span class="si">{</span><span class="n">cfg</span><span class="o">.</span><span class="n">backend_type</span><span class="si">}</span><span class="s2"> not implemented yet&quot;</span><span class="p">)</span></div>
+        <span class="k">elif</span> <span class="n">cfg</span><span class="o">.</span><span class="n">backend_type</span> <span class="o">==</span> <span class="s2">&quot;mma&quot;</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">density_backend</span> <span class="o">=</span> <span class="n">MMADensityBackend</span><span class="p">(</span>
+                <span class="n">elem_vols</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">,</span>
+                <span class="n">vf</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">vol_frac</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">cfg</span><span class="o">.</span><span class="n">backend_type</span> <span class="o">==</span> <span class="s2">&quot;mma-bridged&quot;</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">density_bridged_backend</span> <span class="o">=</span> <span class="n">MMABridgedBackend</span><span class="p">(</span>
+                <span class="n">elem_vols</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">elem_vols</span><span class="p">,</span>
+                <span class="n">V1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">V1</span><span class="p">,</span>
+                <span class="n">vf</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">vol_frac</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Backend </span><span class="si">{</span><span class="n">cfg</span><span class="o">.</span><span class="n">backend_type</span><span class="si">}</span><span class="s2"> not implemented yet&quot;</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DensityLSMOptimProblem._build_levelset_backend">
@@ -687,35 +703,32 @@
         <span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="DensityLSMOptimProblem.update_density">
-<a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem.update_density">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">update_density</span><span class="p">(</span>
-            <span class="bp">self</span><span class="p">,</span>
-            <span class="n">rho</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-            <span class="n">dJ_drho</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-            <span class="n">J</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Density Update interface for the density field, do density update</span>
-
-<span class="sd">        Here rho is filtered density, and dJ_drho is the sensitivity of the objective function with respect to the density,</span>
-<span class="sd">            also filtered and projected to DG0 space.</span>
-<span class="sd">        :param rho:</span>
-<span class="sd">        :param J: strain energy density, used for the density-based updating strategy.</span>
-<span class="sd">            Note that this is not the global objective value, but the local energy density at each element.</span>
-<span class="sd">        :param dJ_drho:</span>
-<span class="sd">        :return:</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">objective</span> <span class="o">=</span> <span class="n">ObjectiveResult</span><span class="p">(</span>
-            <span class="n">value</span><span class="o">=</span><span class="n">J</span><span class="p">,</span>
-            <span class="n">gradient</span><span class="o">=</span><span class="n">dJ_drho</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="n">rho_new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">density_backend</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-            <span class="n">design_field</span><span class="o">=</span><span class="n">rho</span><span class="p">,</span>
-            <span class="n">objective</span><span class="o">=</span><span class="n">objective</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="k">return</span> <span class="n">rho_new</span></div>
-
+    <span class="c1"># def update_density(</span>
+    <span class="c1">#         self,</span>
+    <span class="c1">#         rho: np.ndarray,</span>
+    <span class="c1">#         dJ_drho: np.ndarray,</span>
+    <span class="c1">#         J: float | None = None,</span>
+    <span class="c1"># ) -&gt; np.ndarray:</span>
+    <span class="c1">#     &quot;&quot;&quot;</span>
+    <span class="c1">#     Density Update interface for the density field, do density update</span>
+    <span class="c1">#</span>
+    <span class="c1">#     Here rho is filtered density, and dJ_drho is the sensitivity of the objective function with respect to the density,</span>
+    <span class="c1">#         also filtered and projected to DG0 space.</span>
+    <span class="c1">#     :param rho:</span>
+    <span class="c1">#     :param J: strain energy density, used for the density-based updating strategy.</span>
+    <span class="c1">#         Note that this is not the global objective value, but the local energy density at each element.</span>
+    <span class="c1">#     :param dJ_drho:</span>
+    <span class="c1">#     :return:</span>
+    <span class="c1">#     &quot;&quot;&quot;</span>
+    <span class="c1">#     objective = ObjectiveResult(</span>
+    <span class="c1">#         value=J,</span>
+    <span class="c1">#         gradient=dJ_drho,</span>
+    <span class="c1">#     )</span>
+    <span class="c1">#     rho_new = self.density_backend.update(</span>
+    <span class="c1">#         design_field=rho,</span>
+    <span class="c1">#         objective=objective,</span>
+    <span class="c1">#     )</span>
+    <span class="c1">#     return rho_new</span>
 
 <div class="viewcode-block" id="DensityLSMOptimProblem.update_level_set">
 <a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.density_levelset_problem.DensityLSMOptimProblem.update_level_set">[docs]</a>

@@ -30,6 +30,7 @@
 <link href="../../../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/private_toggle.css?v=afdbf182" />
   
   <!-- So that users can add custom icons -->
   <script src="../../../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -41,6 +42,7 @@
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cellgen/interfaces/DensityLSMProblemProtocol';</script>
+    <script src="../../../_static/private_toggle.js?v=63b86f56"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -127,6 +129,27 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
+  </a>
+</li>
+
   </ul>
 </nav></div>
       
@@ -201,6 +224,27 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../modules.html">
     cellgen
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.html">
+    cellgen package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.examples.html">
+    cellgen.examples package
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../cellgen.protocols.html">
+    cellgen.protocols package
   </a>
 </li>
 
@@ -286,7 +330,11 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dolfinx</span><span class="w"> </span><span class="kn">import</span> <span class="n">fem</span><span class="p">,</span> <span class="n">mesh</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimBackend</span><span class="p">,</span> <span class="n">LevelSetTypeBackend</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.backend</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DensityTypeBackend</span><span class="p">,</span>
+    <span class="n">DensityBridgedTypeBackend</span><span class="p">,</span>
+    <span class="n">LevelSetTypeBackend</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cellgen.schedulers</span><span class="w"> </span><span class="kn">import</span> <span class="n">DensityLSMScheduler</span><span class="p">,</span> <span class="n">UpdateStepType</span>
 
 <span class="sd">&quot;&quot;&quot;</span>
@@ -320,7 +368,8 @@
     <span class="n">V1</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">FunctionSpace</span>
     <span class="n">msh</span><span class="p">:</span> <span class="n">mesh</span><span class="o">.</span><span class="n">Mesh</span>
     <span class="n">phi</span><span class="p">:</span> <span class="n">fem</span><span class="o">.</span><span class="n">Function</span>
-    <span class="n">density_backend</span><span class="p">:</span> <span class="n">OptimBackend</span>           <span class="c1"># Any backend</span>
+    <span class="n">density_backend</span><span class="p">:</span> <span class="n">DensityTypeBackend</span> <span class="o">|</span> <span class="kc">None</span>     <span class="c1"># Density type backend</span>
+    <span class="n">density_bridged_backend</span><span class="p">:</span> <span class="n">DensityBridgedTypeBackend</span> <span class="o">|</span> <span class="kc">None</span>   <span class="c1"># Density-bridged level-set backendnd</span>
     <span class="n">levelset_backend</span><span class="p">:</span> <span class="n">LevelSetTypeBackend</span>   <span class="c1"># Level-set type backend</span>
     <span class="n">scheduler</span><span class="p">:</span> <span class="n">DensityLSMScheduler</span>
 

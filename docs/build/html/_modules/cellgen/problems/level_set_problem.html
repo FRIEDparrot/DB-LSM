@@ -480,13 +480,20 @@
 <div class="viewcode-block" id="LevelSetOptimProblem">
 <a class="viewcode-back" href="../../../cellgen.problems.html#cellgen.problems.level_set_problem.LevelSetOptimProblem">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">LevelSetOptimProblem</span><span class="p">(</span><span class="n">ABC</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Abstract base class for level set topology optimization problems.</span>
-<span class="sd">    </span>
-<span class="sd">    This class provides the framework for solving topology optimization problems</span>
-<span class="sd">    using the level set method.  Subclasses must implement problem-specific</span>
-<span class="sd">    methods for computing structural displacement and shape sensitivity.</span>
-<span class="sd">    </span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Define a Level-set Optimization problem</span>
+
+<span class="sd">    Optimization problem definition</span>
+
+<span class="sd">    .. math ::</span>
+<span class="sd">       \text{Minimize}_{\partial D} \quad J (u) = \int_{\overline{D}} F(u) d\Omega</span>
+
+<span class="sd">    Subject to:</span>
+
+<span class="sd">    .. math ::</span>
+<span class="sd">        \int_{D} E_{ijkl}  \varepsilon_{ij}(u) \varepsilon_{kl}(v) d \Omega = \int_{D} p v d\Omega + \int_{\partial D_{t}} \tau v dS  \\</span>
+<span class="sd">        u|_{\partial D_{u}} = u_{0}  \qquad  \forall  v \in  U  \\</span>
+<span class="sd">        \int_{D}d\Omega \leq V_{\max}</span>
+
 <span class="sd">    Global Attributes</span>
 <span class="sd">    -----------------</span>
 <span class="sd">    config : LevelSetConfig</span>

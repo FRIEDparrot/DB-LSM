@@ -454,7 +454,7 @@
 
 <dl class="py method">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">_update_density</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">phi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_filtered</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drho_dphi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">J</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dJ_drho</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Function</span></span></span><a class="reference internal" href="_modules/cellgen/drivers/density_lsm_driver.html#DensityLSMDriver._update_density"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<span class="sig-name descname"><span class="pre">_update_density</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">phi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_filtered</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drho_dphi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">J</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dJ_drho</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Function</span></span></span><a class="reference internal" href="_modules/cellgen/drivers/density_lsm_driver.html#DensityLSMDriver._update_density"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Update phi by density-based update, including OC or gradient-based optim backend</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -485,6 +485,7 @@
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>update_type</strong></p></li>
 <li><p><strong>obj</strong> – the parameters needed for calling the update function</p></li>
+<li><p><strong>meta</strong> – the meta info from forward cast, which may be used for some backend update</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -641,7 +642,7 @@ phi_new: Function,</p>
 
 <dl class="py class">
 <dt class="sig sig-object py">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.drivers.density_lsm_driver.</span></span><span class="sig-name descname"><span class="pre">_ObjectiveCallingParams</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rho_filtered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drho_dphi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">J</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dJ_drho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape_sens</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/drivers/density_lsm_driver.html#_ObjectiveCallingParams"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.drivers.density_lsm_driver.</span></span><span class="sig-name descname"><span class="pre">_ObjectiveCallingParams</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rho_filtered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drho_dphi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">J</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dJ_drho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape_sens</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/drivers/density_lsm_driver.html#_ObjectiveCallingParams"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">NamedTuple</span></code></p>
 <dl class="py attribute">
 <dt class="sig sig-object py">
@@ -662,7 +663,7 @@ phi_new: Function,</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">_fields</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('rho_filtered',</span> <span class="pre">'drho_dphi',</span> <span class="pre">'J',</span> <span class="pre">'dJ_drho',</span> <span class="pre">'shape_sens')</span></span></dt>
+<span class="sig-name descname"><span class="pre">_fields</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('rho_filtered',</span> <span class="pre">'drho_dphi',</span> <span class="pre">'J',</span> <span class="pre">'dJ_drho',</span> <span class="pre">'shape_sens',</span> <span class="pre">'meta')</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -687,6 +688,12 @@ phi_new: Function,</p>
 <dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">drho_dphi</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span></dt>
 <dd><p>Alias for field number 1</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">meta</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span></span></dt>
+<dd><p>Alias for field number 5</p>
 </dd></dl>
 
 <dl class="py attribute">

@@ -1,6 +1,6 @@
 import numpy as np 
 
-from cellgen.optim import MMASolver, MMABackendConfig
+from cellgen.optim import MMASolver, MMAConfig
 
 
 def J(x):
@@ -30,7 +30,7 @@ def test_mma_example():
     problem = MMASolver(
         low_bnd=np.array([1, 1, 1, 1, 1]) + 1e-5,
         up_bnd=np.array([10, 10, 10, 10, 10]),
-        config=MMABackendConfig()
+        config=MMAConfig()
     )
     problem.add_constraint(constraint1, df_dx=True)
 

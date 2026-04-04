@@ -338,7 +338,7 @@
 <span class="sd">    These are designed to be minimal and flexible,</span>
 <span class="sd">&quot;&quot;&quot;</span>
 <span class="nb">type</span> <span class="n">OptimBackendType</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
-    <span class="s2">&quot;density&quot;</span><span class="p">,</span> <span class="s2">&quot;level_set&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;density&quot;</span><span class="p">,</span> <span class="s2">&quot;level_set&quot;</span><span class="p">,</span> <span class="s2">&quot;density_bridged&quot;</span><span class="p">,</span>
 <span class="p">]</span>
 
 <div class="viewcode-block" id="ObjectiveResult">
@@ -416,10 +416,53 @@
     <span class="n">solver_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;ndarray&quot;</span><span class="p">,</span> <span class="s2">&quot;Function&quot;</span><span class="p">]</span></div>
 
 
+<div class="viewcode-block" id="DensityBridgedTypeBackend">
+<a class="viewcode-back" href="../../../cellgen.backend.html#cellgen.backend.optim_backends.DensityBridgedTypeBackend">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DensityBridgedTypeBackend</span><span class="p">(</span><span class="n">OptimBackend</span><span class="p">):</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Density-bridged levelset backend</span>
+<span class="sd">        updating ``phi`` via gradient transfer.</span>
+
+<span class="sd">    .. math::</span>
+<span class="sd">        \frac{ \partial \mathcal{H}  }{ \partial \phi } =  \frac{\alpha \beta \gamma  e^{-\beta \phi}}{(1 + \gamma e^{- \beta \phi})^{2}}</span>
+
+<span class="sd">    For updating level-set :</span>
+
+<span class="sd">    .. math::</span>
+<span class="sd">        \frac{ \partial C }{ \partial \phi } =   - p \rho(\tilde{\phi})_{i}^{p-1} \frac{\alpha \beta \gamma  e^{-\beta \phi}}{(1 + \gamma e^{- \beta \phi})^{2}}</span>
+
+<span class="sd">    params in update function:</span>
+<span class="sd">    - design_field: the level-set field :math:`\phi`.</span>
+<span class="sd">    - objective</span>
+<span class="sd">        - value: the total objective value `J`</span>
+<span class="sd">        - gradient : the transferred gradient (dJ/dphi)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">backend_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;density_bridged&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;density_bridged&quot;</span>
+    <span class="n">solver_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;ndarray&quot;</span><span class="p">,</span> <span class="s2">&quot;Function&quot;</span><span class="p">]</span>
+
+<div class="viewcode-block" id="DensityBridgedTypeBackend.update">
+<a class="viewcode-back" href="../../../cellgen.backend.html#cellgen.backend.optim_backends.DensityBridgedTypeBackend.update">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">design_field</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="o">|</span><span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">],</span>
+        <span class="n">objective</span><span class="p">:</span> <span class="n">ObjectiveResult</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+        <span class="n">beta</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="o">|</span><span class="n">fem</span><span class="o">.</span><span class="n">Function</span><span class="p">]:</span>
+        <span class="o">...</span></div>
+</div>
+
+
 <div class="viewcode-block" id="LevelSetTypeBackend">
 <a class="viewcode-back" href="../../../cellgen.backend.html#cellgen.backend.optim_backends.LevelSetTypeBackend">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">LevelSetTypeBackend</span><span class="p">(</span><span class="n">OptimBackend</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Classic level-set backend updating ``phi`` via velocity advection.&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Classic level-set backend updating ``phi`` via velocity advection.</span>
+
+<span class="sd">     params in &quot;update&quot; function :</span>
+<span class="sd">    - design_field: the level-set field :math:`\phi`.</span>
+<span class="sd">    - gradient : the shape sensitivity :math:`\beta`</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">backend_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;level_set&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;level_set&quot;</span>
     <span class="n">solver_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;ndarray&quot;</span><span class="p">,</span> <span class="s2">&quot;Function&quot;</span><span class="p">]</span></div>

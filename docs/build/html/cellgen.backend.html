@@ -460,6 +460,47 @@ shape sensitivity <span class="math notranslate nohighlight">\(eta\)</span>; th
 <h2>cellgen.backend.optim_backend_mma module<a class="headerlink" href="#cellgen-backend-optim-backend-mma-module" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backend_mma.</span></span><span class="sig-name descname"><span class="pre">MMABridgedBackend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">elem_vols</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V1</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">FunctionSpace</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vf</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backend_mma.html#MMABridgedBackend"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">DensityBridgedTypeBackend</span></code></p>
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_abc_impl</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;_abc._abc_data</span> <span class="pre">object&gt;</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_is_protocol</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">backend_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'density_bridged'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'level_set'</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">solver_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'ndarray'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'Function'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Function'</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">design_field</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">objective</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ObjectiveResult</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Function</span></span></span><a class="reference internal" href="_modules/cellgen/backend/optim_backend_mma.html#MMABridgedBackend.update"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Apply one optimizer update on the given design field using the supplied
+objective/gradient. Implementations may consume backend-specific kwargs
+(e.g., filtered fields) and must return the updated design field.</p>
+<p><strong>**********</strong> Design standard <strong>******************</strong></p>
+<dl class="simple">
+<dt>To reduce the unpack and re-pack process, the design field</dt><dd><p>should be the same dtype as the objective, depends on <cite>solver_type</cite> e.g.,</p>
+</dd>
+</dl>
+<p>When design_field is a fem.Function, the objective.gradient should also be a fem.Function defined on the same function space.
+When design_field is a np.ndarray, the objective.gradient should also be a np.ndarray of the same shape.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backend_mma.</span></span><span class="sig-name descname"><span class="pre">MMADensityBackend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">elem_vols</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vf</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backend_mma.html#MMADensityBackend"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">DensityTypeBackend</span></code></p>
 <dl class="py attribute">
@@ -470,6 +511,11 @@ shape sensitivity <span class="math notranslate nohighlight">\(eta\)</span>; th
 <dl class="py attribute">
 <dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">_is_protocol</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">backend_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'density'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'density'</span></span></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -489,36 +535,28 @@ When design_field is a np.ndarray, the objective.gradient should also be a np.nd
 
 </dd></dl>
 
-<dl class="py class">
-<dt class="sig sig-object py">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backend_mma.</span></span><span class="sig-name descname"><span class="pre">MMALevelSetBackend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">elem_vols</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vf</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backend_mma.html#MMALevelSetBackend"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">LevelSetTypeBackend</span></code></p>
-<dl class="py attribute">
-<dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">_abc_impl</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;_abc._abc_data</span> <span class="pre">object&gt;</span></span></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">_is_protocol</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span></dt>
-<dd></dd></dl>
-
-</dd></dl>
-
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backend_mma.</span></span><span class="sig-name descname"><span class="pre">vol_constraint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vols</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vol_frac</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backend_mma.html#vol_constraint"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backend_mma.</span></span><span class="sig-name descname"><span class="pre">vol_constraint_phi</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">phi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nodal_vols</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vol_frac</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total_volume</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backend_mma.html#vol_constraint_phi"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>V/V_total &lt; vol_frac
-:param x:
-:param vols:
+:param phi: phi (cg1 array value)
+:param nodal_vols: nodal volume for each node.
 :param vol_frac:
+:param total_volume:
+:param alpha:
+:param beta:
 :return:</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backend_mma.</span></span><span class="sig-name descname"><span class="pre">vol_constraint_derivative</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vols</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backend_mma.html#vol_constraint_derivative"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd></dd></dl>
+<span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backend_mma.</span></span><span class="sig-name descname"><span class="pre">vol_constraint_rho</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elem_vols</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vol_frac</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backend_mma.html#vol_constraint_rho"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>V/V_total &lt; vol_frac
+:param rho:
+:param elem_vols:
+:param vol_frac:
+:return:</p>
+</dd></dl>
 
 </section>
 <section id="cellgen-backend-optim-backend-oc-module">
@@ -600,6 +638,65 @@ When design_field is a np.ndarray, the objective.gradient should also be a np.nd
 <h2>cellgen.backend.optim_backends module<a class="headerlink" href="#cellgen-backend-optim-backends-module" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backends.</span></span><span class="sig-name descname"><span class="pre">DensityBridgedTypeBackend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backends.html#DensityBridgedTypeBackend"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">OptimBackend</span></code></p>
+<dl class="simple">
+<dt>Density-bridged levelset backend</dt><dd><p>updating <code class="docutils literal notranslate"><span class="pre">phi</span></code> via gradient transfer.</p>
+</dd>
+</dl>
+<div class="math notranslate nohighlight">
+\[\frac{ \partial \mathcal{H}  }{ \partial \phi } =  \frac{\alpha \beta \gamma  e^{-\beta \phi}}{(1 + \gamma e^{- \beta \phi})^{2}}\]</div>
+<p>For updating level-set :</p>
+<div class="math notranslate nohighlight">
+\[\frac{ \partial C }{ \partial \phi } =   - p \rho(\tilde{\phi})_{i}^{p-1} \frac{\alpha \beta \gamma  e^{-\beta \phi}}{(1 + \gamma e^{- \beta \phi})^{2}}\]</div>
+<p>params in update function:
+- design_field: the level-set field <span class="math notranslate nohighlight">\(\phi\)</span>.
+- objective</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>value: the total objective value <cite>J</cite></p></li>
+<li><p>gradient : the transferred gradient (dJ/dphi)</p></li>
+</ul>
+</div></blockquote>
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_abc_impl</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;_abc._abc_data</span> <span class="pre">object&gt;</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">_is_protocol</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">backend_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'density_bridged'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'density_bridged'</span></span></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">solver_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'ndarray'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'Function'</span></span><span class="p"><span class="pre">]</span></span></span></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">design_field</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">objective</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ObjectiveResult</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Function</span></span></span><a class="reference internal" href="_modules/cellgen/backend/optim_backends.html#DensityBridgedTypeBackend.update"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
+<dd><p>Apply one optimizer update on the given design field using the supplied
+objective/gradient. Implementations may consume backend-specific kwargs
+(e.g., filtered fields) and must return the updated design field.</p>
+<p><strong>**********</strong> Design standard <strong>******************</strong></p>
+<dl class="simple">
+<dt>To reduce the unpack and re-pack process, the design field</dt><dd><p>should be the same dtype as the objective, depends on <cite>solver_type</cite> e.g.,</p>
+</dd>
+</dl>
+<p>When design_field is a fem.Function, the objective.gradient should also be a fem.Function defined on the same function space.
+When design_field is a np.ndarray, the objective.gradient should also be a np.ndarray of the same shape.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backends.</span></span><span class="sig-name descname"><span class="pre">DensityTypeBackend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backends.html#DensityTypeBackend"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">OptimBackend</span></code></p>
 <p>Classic density-based backend updating <code class="docutils literal notranslate"><span class="pre">rho</span></code> via gradient descent.</p>
@@ -630,6 +727,13 @@ When design_field is a np.ndarray, the objective.gradient should also be a np.nd
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backends.</span></span><span class="sig-name descname"><span class="pre">LevelSetTypeBackend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/cellgen/backend/optim_backends.html#LevelSetTypeBackend"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">OptimBackend</span></code></p>
 <p>Classic level-set backend updating <code class="docutils literal notranslate"><span class="pre">phi</span></code> via velocity advection.</p>
+<blockquote>
+<div><p>params in “update” function :</p>
+</div></blockquote>
+<ul class="simple">
+<li><p>design_field: the level-set field <span class="math notranslate nohighlight">\(\phi\)</span>.</p></li>
+<li><p>gradient : the shape sensitivity <span class="math notranslate nohighlight">\(\beta\)</span></p></li>
+</ul>
 <dl class="py attribute">
 <dt class="sig sig-object py">
 <span class="sig-name descname"><span class="pre">_abc_impl</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;_abc._abc_data</span> <span class="pre">object&gt;</span></span></dt>
@@ -732,7 +836,7 @@ When design_field is a np.ndarray, the objective.gradient should also be a np.nd
 
 <dl class="py type">
 <dt class="sig sig-object py">
-<span class="property"><span class="k"><span class="pre">type</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backends.</span></span><span class="sig-name descname"><span class="pre">OptimBackendType</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'density'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'level_set'</span></span><span class="p"><span class="pre">]</span></span></span></dt>
+<span class="property"><span class="k"><span class="pre">type</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">cellgen.backend.optim_backends.</span></span><span class="sig-name descname"><span class="pre">OptimBackendType</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'density'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'level_set'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'density_bridged'</span></span><span class="p"><span class="pre">]</span></span></span></dt>
 <dd></dd></dl>
 
 </section>

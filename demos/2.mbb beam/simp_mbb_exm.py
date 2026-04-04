@@ -32,7 +32,7 @@ class MBBBeamProblem(SIMPOptimProblem):
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             max_iterations=50,
-            filename="./mbb_beam_result.xdmf",
+            filename="mbb_beam_result.xdmf",
         )
         super().__init__(
             mat, msh, V0=V_rho, config=config

@@ -13,9 +13,10 @@ from cellgen.sdf import normalize_levelset
 
 from cellgen.backend import (
     OCBackendConfig, OCBackend,
-    MMABackendConfig, MMADensityBackend, MMABridgedBackend,
+    DensityTypeBackend,
+    MMABridgedBackend,
     LevelSetTypeBackend, LSMBackendConfig, LSMBackend,
-    ObjectiveResult, OptimBackend
+    ObjectiveResult, MMADensityBackend, DensityBridgedTypeBackend
 )
 
 from cellgen.drivers import DensityLSMDriver, DensityLSMDriverConfig
@@ -37,7 +38,7 @@ from cellgen.filters import (
 )
 
 from cellgen.utils import min_mesh_size, element_volumes
-from cellgen.metrics import gsr, mnd, topology_activity_index
+from cellgen.metrics import gsr, mnd
 from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMScheduler,
     DensityLSMSchedulerConfig,
@@ -55,7 +56,7 @@ We use the research though similar to the topCut implement
       https://doi.org/10.1007/s00158-020-02527-1 
 """
 
-DENSITY_LSM_BACKEND_TYPE = Literal["oc", "mma", "nlspace"]
+DENSITY_LSM_BACKEND_TYPE = Literal["oc", "mma", "mma-bridged"]
 
 
 @dataclass
@@ -171,8 +172,11 @@ class DensityLSMOptimProblem(
         # backend-specific configuration
         self.oc_backend_config: OCBackendConfig | None = None
 
-        self.density_backend: OptimBackend = self._build_density_backend()
+        self.density_backend: DensityTypeBackend | None = None
+        self.density_bridged_backend: DensityBridgedTypeBackend | None = None
+        self._build_density_backend()
         self.levelset_backend: LevelSetTypeBackend = self._build_levelset_backend()
+
         self.scheduler: DensityLSMScheduler = self._build_scheduler()
         self._xdmf: io.XDMFFile | None = None
 
@@ -210,27 +214,29 @@ class DensityLSMOptimProblem(
             steps=config.allen_chain_filter_steps,
         ) if config.apply_allen_chain_filter else None
 
-    def _build_density_backend(self) -> OptimBackend:
+    def _build_density_backend(self) -> None:
         cfg = self.config
         if cfg.backend_type == "oc":
             oc_cfg = OCBackendConfig.from_problem_config(cfg)
             if oc_cfg is None:
                 raise ValueError("OC backend config not initialized.")
-            return OCBackend(
+            self.density_backend=OCBackend(
                 cfg=oc_cfg,
                 elem_vols=self.elem_vols,
             )
         elif cfg.backend_type == "mma":
-            mma_cfg = MMABackendConfig()
-            if mma_cfg is None:
-                raise ValueError("MMA backend config not initialized.")
-            return MMADensityBackend(
+            self.density_backend = MMADensityBackend(
                 elem_vols=self.elem_vols,
                 vf=cfg.vol_frac,
             )
         elif cfg.backend_type == "mma-bridged":
-            raise NotImplementedError("MMA-bridged backend not implemented yet")
-        raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
+            self.density_bridged_backend = MMABridgedBackend(
+                elem_vols=self.elem_vols,
+                V1=self.V1,
+                vf=cfg.vol_frac,
+            )
+        else:
+            raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
 
     def _build_levelset_backend(self) -> LevelSetTypeBackend:
         cfg = self.config
@@ -343,32 +349,32 @@ class DensityLSMOptimProblem(
             beta=shape_sensitivity,
         )
 
-    def update_density(
-            self,
-            rho: np.ndarray,
-            dJ_drho: np.ndarray,
-            J: float | None = None,
-    ) -> np.ndarray:
-        """
-        Density Update interface for the density field, do density update
-
-        Here rho is filtered density, and dJ_drho is the sensitivity of the objective function with respect to the density,
-            also filtered and projected to DG0 space.
-        :param rho:
-        :param J: strain energy density, used for the density-based updating strategy.
-            Note that this is not the global objective value, but the local energy density at each element.
-        :param dJ_drho:
-        :return:
-        """
-        objective = ObjectiveResult(
-            value=J,
-            gradient=dJ_drho,
-        )
-        rho_new = self.density_backend.update(
-            design_field=rho,
-            objective=objective,
-        )
-        return rho_new
+    # def update_density(
+    #         self,
+    #         rho: np.ndarray,
+    #         dJ_drho: np.ndarray,
+    #         J: float | None = None,
+    # ) -> np.ndarray:
+    #     """
+    #     Density Update interface for the density field, do density update
+    #
+    #     Here rho is filtered density, and dJ_drho is the sensitivity of the objective function with respect to the density,
+    #         also filtered and projected to DG0 space.
+    #     :param rho:
+    #     :param J: strain energy density, used for the density-based updating strategy.
+    #         Note that this is not the global objective value, but the local energy density at each element.
+    #     :param dJ_drho:
+    #     :return:
+    #     """
+    #     objective = ObjectiveResult(
+    #         value=J,
+    #         gradient=dJ_drho,
+    #     )
+    #     rho_new = self.density_backend.update(
+    #         design_field=rho,
+    #         objective=objective,
+    #     )
+    #     return rho_new
 
     def update_level_set(
             self,
