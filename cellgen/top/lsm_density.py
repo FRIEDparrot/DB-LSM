@@ -170,7 +170,7 @@ def level_set_to_density(
     drho_dphi = fem.Function(V_rho)
 
     upb = rho_max
-    lob = min(upb - 1e-8, vol_frac + 5e-2)   # +0.05  for 
+    lob = min(upb - 1e-8, vol_frac + 5e-2)   # +0.05  for margin delta
 
     def rho_from_alpha(x: float) -> np.ndarray:
         return rho_from_phi(
@@ -193,14 +193,19 @@ def level_set_to_density(
             alpha = lob
             method = "alpha=lob-branch"
         else:
+            alpha = 0.5 * (lob + upb)
             a, b = lob, upb
-            alpha = 0.5 * (a + b)
             for _ in range(80):
-                alpha = 0.5 * (a + b)
                 f_mid = vfrac_from_alpha(alpha) - vol_frac
                 if abs(f_mid) <= tol or (b - a) <= tol:
                     break
+                if f_mid * f_lo < 0:
+                    b = alpha
+                else:
+                    a = alpha
+                alpha = 0.5 * (a + b)
             method = "bisection"
+
     rho_cells = rho_from_alpha(alpha)
     rho.x.array[:] = rho_cells
     rho.x.scatter_forward()
