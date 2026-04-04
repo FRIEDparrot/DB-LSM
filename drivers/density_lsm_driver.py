@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 from cellgen.interfaces import DensityLSMProblemProtocol
 from cellgen.metrics import oia
-from cellgen.backend.optim_backends import ObjectiveResult, OptimBackendType
+from cellgen.backend.optim_backends import ObjectiveResult
 from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMScheduler,
     DensityLSMSchedulerConfig,
@@ -170,8 +170,13 @@ class DensityLSMDriver:
             2 types of density-based update. e.g. the forward cast frequency would be different
         """
         max_iters = self.scheduler.config.max_iterations
+        prev_stage: SchedulerStage | None = None
         while self.scheduler.iteration < max_iters:
             stage = self.scheduler.stage
+            if stage != prev_stage and  stage == SchedulerStage.HEURISTIC:
+                # trigger comparison right after entering heuristic stage to determine the better method
+                self.compare_current_step = True
+                self._last_compare_iteration = self.scheduler.iteration
             self.phi, J = self.update()  # J is the objective value before updating
             elapsed = time.time() - self._last_epoch_time
             self._last_epoch_time = time.time()
@@ -183,6 +188,7 @@ class DensityLSMDriver:
                 elapsed=elapsed,
             )
             self._handle_scheduler_decision(decision)
+            prev_stage = stage
 
     def update(self) -> tuple[fem.Function, float]:
         """
@@ -192,11 +198,10 @@ class DensityLSMDriver:
             phi_new: Function,
         """
         # compute fem to compute current objective and derivative
-        need_normalize = self.compare_current_step or self.reinitialize_current_step
         phi = normalize_levelset(
             self.phi,
             h_min=self.h_min,
-            factor=self.config.normalize_factor) if need_normalize else self.phi
+            factor=self.config.normalize_factor) if self.reinitialize_current_step else self.phi
 
         if self._have_cached_fem:
             rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens, meta = self._cached_fem_result
@@ -264,7 +269,6 @@ class DensityLSMDriver:
         res_a = self.problem.optim_target(rho_a.x.array)
         deltaJ_a = res_a.J - obj.J   # increase of J after taking a step of active method
 
-        self._have_cached_fem = True
         # ========== 1. switch to inactive method if OIA is good enough ================
         inactive_update_type = UpdateStepType.DENSITY if (
                 self.active_update_type is UpdateStepType.LEVEL_SET
@@ -281,6 +285,7 @@ class DensityLSMDriver:
 
         # 3. Compare the OIA & Switch the logic
         switch = oia(deltaJ_i, deltaJ_a) <= self.config.oia_switch_tolerance
+        self._have_cached_fem = True
         if switch:
             # Update the history
             self._cached_fem_result = _ObjectiveCallingParams(
@@ -367,8 +372,7 @@ class DensityLSMDriver:
             delta_phi_fn = solve_l2_projection(phi=self._to_function(delta_phi), V1=self.problem.V1)
 
             # multiply the boundary coefficient
-            phi_new = fem.Function(self.problem.V1)
-            phi_new.x.array[:] = phi.x.array + delta_phi_fn.x.array
+            phi_new_arr = phi.x.array + delta_phi_fn.x.array
         elif self.problem.density_bridged_backend is not None:
             """
             In this part it will use alpha and beta in meta to compute gradient
@@ -378,10 +382,10 @@ class DensityLSMDriver:
             beta = meta["beta"]
             dJ_dphi = solve_l2_projection(self._to_function(dJ_drho * drho_dphi), V1=self.problem.V1)
             objective = ObjectiveResult(
-                value=J, gradient=dJ_dphi
+                value=J, gradient=dJ_dphi.x.array
             )
-            phi_new = self.problem.density_bridged_backend.update(
-                design_field=phi,
+            phi_new_arr: np.ndarray = self.problem.density_bridged_backend.update(
+                design_field=phi.x.array,
                 objective=objective,
                 alpha=alpha,
                 beta=beta,
@@ -389,7 +393,8 @@ class DensityLSMDriver:
         else:
             raise ValueError(f"Unsupported density backend, both density and density-bridged backend are None")
         # ensure the phi_new in range
-        phi_new.x.array[:] = np.clip(phi_new.x.array, -1 + 1e-5, 1 - 1e-5)
+        phi_new = fem.Function(self.problem.V1)
+        phi_new.x.array[:] = np.clip(phi_new_arr, -1 + 1e-5, 1 - 1e-5)
         phi_new.x.scatter_forward()
         return phi_new
 

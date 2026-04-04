@@ -2,12 +2,14 @@ from dolfinx import fem, mesh, la
 import ufl
 import numpy as np
 from dolfinx.fem import assemble_vector
+from dolfinx.fem.petsc import assemble_matrix
 from petsc4py import PETSc
 from mpi4py import MPI
 import basix
 from basix import CellType, make_quadrature
 import warnings
 from functools import lru_cache
+
 
 unit_scales = {
     'm': 1.0,
@@ -48,6 +50,15 @@ def is_cg1_space(V: fem.FunctionSpace) -> bool:
         and not b.discontinuous
     )
 
+def _get_volume_vec(V: fem.FunctionSpace):
+    # Create test function (constant = 1 on each element)
+    v = ufl.TestFunction(V)
+    L = v * ufl.dx
+    volumes_vec = assemble_vector(fem.form(L))
+    if hasattr(volumes_vec, "ghostUpdate"):
+        volumes_vec.ghostUpdate(addv=PETSc.InsertMode.ADD, mode=PETSc.ScatterMode.REVERSE)
+    return volumes_vec
+
 @lru_cache(1)
 def element_volumes(msh) -> np.ndarray:
     """
@@ -66,16 +77,28 @@ def element_volumes(msh) -> np.ndarray:
     # Create DG0 (piecewise constant) space - one DOF per element
     # For DG0 elements, each test function v is constant (value = 1) over its cell and 0 elsewhere
     DG0 = fem.functionspace(msh, ("DG", 0))
-    
-    # Create test function (constant = 1 on each element)
-    v = ufl.TestFunction(DG0)
-    L = v * ufl.dx
-    volumes_vec = assemble_vector(fem.form(L))
-    if hasattr(volumes_vec, "ghostUpdate"):
-        volumes_vec.ghostUpdate(addv=PETSc.InsertMode.ADD, mode=PETSc.ScatterMode.REVERSE)
+    return _get_volume_vec(DG0).array.copy()
 
-    # return copy to prevent modify original values
-    return volumes_vec.array.copy()
+@lru_cache(1)
+def nodal_volumes(msh) -> np.ndarray:
+    """
+    Compute the effective nodal volumes for each node in the mesh.
+    This is used for volume constraints in level-set methods, where the volume contribution of each node is needed.
+
+    Parameters:
+    -----------
+    mesh : dolfinx.mesh.Mesh
+        The computational mesh
+
+    Returns:
+    --------
+    nodal_volumes : np.ndarray
+        Array of effective nodal volumes, indexed by node index
+    """
+    # Create CG1 space (continuous piecewise linear) - one DOF per node
+    V1 = fem.functionspace(msh, ("CG", 1))
+    nodal_volumes_vec = _get_volume_vec(V1)
+    return nodal_volumes_vec.array.copy()
 
 @lru_cache(1)
 def element_centroids(msh) -> np.ndarray:
