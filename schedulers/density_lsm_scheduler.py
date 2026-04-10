@@ -121,8 +121,10 @@ class DensityLSMScheduler:
                 (config.beta_second - config.beta_init)/int(config.max_iterations * config.heuristic_prop)
         )
         # higher beta at first several steps will accelerate the convergence
+        stage2_prop = config.density_iteration_prop - config.heuristic_prop
+        assert stage2_prop < 1
         self._beta_increase_speed_noHJ = (
-            (config.beta_second - config.beta_init)/(config.max_iterations * (1 - config.density_iteration_prop))
+            (config.beta_second - config.beta_init)/(config.max_iterations * (1 - stage2_prop))
         )  # no HJ steps, just linear increase from init to second over all iterations
         self._successive_plateau_count = 0
 
@@ -203,7 +205,7 @@ class DensityLSMScheduler:
                 self._successive_plateau_count +=1
                 if self._successive_plateau_count >= self.config.stop_plateau_count:
                     print(f"Plateau detected for {self._successive_plateau_count} successive checks. Triggering early stopping.")
-                    should_reinit = True
+                    should_reinit = False # don't reinit if we're stopping
                     should_stop = True
             else:
                 self._successive_plateau_count = 0  # reset
@@ -220,7 +222,8 @@ class DensityLSMScheduler:
             else:
                 self._density_compare_count = 0
 
-            if 0 < self.config.density_reinit_interval <= self._density_step_count:
+            # stop reinit at level set part
+            if 0 < self.config.density_reinit_interval <= self._density_step_count and stage != SchedulerStage.LEVEL_SET:
                 should_reinit = True
                 self._density_step_count = 0
         else:
@@ -298,7 +301,8 @@ class DensityLSMScheduler:
             return
 
         if not self.config.use_HJ_steps:
-            if self.iteration / self.config.max_iterations <= self.config.density_iteration_prop:
+            prop = self.iteration / self.config.max_iterations
+            if prop <= self.config.density_iteration_prop or prop >= self.config.density_iteration_prop + self.config.heuristic_prop:
                 return
             self._beta = min(
                 self._beta + self._beta_increase_speed_noHJ,

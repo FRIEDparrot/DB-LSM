@@ -1,7 +1,7 @@
 from typing import Protocol, NamedTuple
 import numpy as np
 from dolfinx import fem, mesh
-
+from cellgen.top import ForwardCastResult
 from cellgen.backend import (
     DensityTypeBackend,
     DensityBridgedTypeBackend,
@@ -19,7 +19,7 @@ We need to define a Protocol Once we need driver for calling
 After that, the Drivers will hooked the protocol reference 
 """
 
-type ForwardCastResult = tuple[fem.Function, fem.Function, dict | None]
+
 
 class DensityLSMOptimTargetResult(NamedTuple):
     rho_filtered: np.ndarray
@@ -66,6 +66,9 @@ class DensityLSMProblemProtocol(Protocol):
         beta: fem.Function,
         J: float | None = None,
     ) -> fem.Function:
+        ...
+
+    def filter_level_set(self, phi: fem.Function) -> fem.Function:
         ...
 
     def log_epoch(

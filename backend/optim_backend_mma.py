@@ -6,7 +6,7 @@ from cellgen.backend.optim_backends import (
     DensityTypeBackend,
     DensityBridgedTypeBackend
 )
-from cellgen.top import rho_from_phi_drv
+from cellgen.top.lsm_density import rho_from_phi_drv
 from cellgen.optim import MMASolver, MMAConfig
 
 """
@@ -54,6 +54,7 @@ class MMADensityBackend(DensityTypeBackend):
 
 def vol_constraint_phi(phi: np.ndarray,
                        nodal_vols: np.ndarray,
+                       total_volume: float,
                        vol_frac: float,
                        alpha: float,
                        beta: float,
@@ -64,6 +65,7 @@ def vol_constraint_phi(phi: np.ndarray,
     :param phi: phi (cg1 array value)
     :param nodal_vols: nodal volume for each node.
     :param vol_frac:
+    :param total_volume
     :param alpha:
     :param beta:
     :param rho_min:
@@ -71,7 +73,6 @@ def vol_constraint_phi(phi: np.ndarray,
     :return:
     """
     rho, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta, rho_min=rho_min, rho_max=rho_max)
-    total_volume = np.sum(nodal_vols)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
     dg_dphi = nodal_vols / total_volume * drho_dphi
     return g, dg_dphi
@@ -79,32 +80,38 @@ def vol_constraint_phi(phi: np.ndarray,
 
 class MMABridgedBackend(DensityBridgedTypeBackend):
     backend_type = "level_set"
-    solver_type = "Function"
+    solver_type = "ndarray"
 
-    def __init__(self, nodal_vols, vf: float = 0.4, rho_min=1e-3, rho_max=1.0 - 1e-3):
+    def __init__(self, vols, vf: float = 0.4, rho_min=1e-3, rho_max=1.0 - 1e-3):
         """Level-Set Based backend using MMA.
         Only used for density-bridged LevelSet method
             (since the constraint for LSM directly embedded in velocity function.)
         - For density bridged LSM is defined by the density field,
 
-        :param nodal_vols: used for compute the total volume of Volume Constraint,
+        :param vols: used for compute the total volume of Volume Constraint,
         :param vf: volume fraction
         """
         super().__init__()
-        cfg = MMAConfig()
-        total_volume = np.sum(nodal_vols)
+        cfg = MMAConfig(
+            auxiliary_penalty=1e8, # larger penalty for better constraint satisfaction
+            auxiliary_penalty_sq=10,
+        )
         # for the normalized level-set, the design variable is in the range of [-1, 1]
         self.alpha = None
         self.beta = None
         # compute nodal volumes for volume constraint, using lumped mass matrix approach
         self.mma_solver = MMASolver(
-            low_bnd=np.ones_like(nodal_vols) * (-1.0 + 1e-3),
-            up_bnd=np.ones_like(nodal_vols) * (1.0 - 1e-3),
+            low_bnd=np.ones_like(vols) * -1.0,
+            up_bnd=np.ones_like(vols),
             config=cfg,
         )
+        total_volume = np.sum(vols)
         self.mma_solver.add_constraint(
             f=lambda x: vol_constraint_phi(
-                x, nodal_vols=nodal_vols, vol_frac=vf, alpha=self.alpha, beta=self.beta
+                x, nodal_vols=vols,
+                vol_frac=vf, total_volume=total_volume,
+                alpha=self.alpha, beta=self.beta,
+                rho_min=rho_min, rho_max=rho_max
             ),
             df_dx=True,
         )

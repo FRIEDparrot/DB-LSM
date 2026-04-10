@@ -5,13 +5,13 @@ import ufl
 from dolfinx import fem
 from dolfinx.fem.petsc import LinearProblem
 from cellgen.utils import element_volumes
-from cellgen.interfaces import ForwardCastResult
 
 """
 interface of LSM to the Density-based method 
 
 Including convert a level-set function to a density function.
 """
+type ForwardCastResult = tuple[fem.Function, fem.Function, dict | None]
 
 def rho_from_phi(
     values: np.ndarray,
@@ -51,6 +51,7 @@ def rho_from_phi_drv(
     beta: float=10,
     rho_min: float=1e-3,
     rho_max: float=1.0,
+    clip: float = 0.05,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""
     return both rho and drho/dphi (must be consistent with rho_from_phi)
@@ -65,17 +66,23 @@ def rho_from_phi_drv(
     :param beta:
     :param rho_min:
     :param rho_max:
+    :param clip: clip the level-set value to avoid extreme values for better numerical stability, should be less than 0.5 (since level-set is in range (-1, 1))
     :return:
     """
     gamma = alpha / V_f - 1.0
-    exp_arg = np.clip(-beta * values, -50.0, 50.0)
-    rho = alpha / (1.0 + gamma * np.exp(exp_arg))
-    drho_dphi = alpha * beta * gamma * np.exp(exp_arg) / (1.0 + gamma * np.exp(exp_arg)) ** 2
-    rho_res = np.clip(rho, rho_min, rho_max)
+    exp_term = np.exp(np.clip(-beta * values, -50.0, 50.0))
+
+    phi_min = _phi_from_rho(clip, alpha, V_f, beta)
+    phi_max = _phi_from_rho(alpha - clip, alpha, V_f, beta)
+    phi_clip = np.clip(values, phi_min, phi_max)
+
+    # the computation of drho_dphi is not let drho_dphi vanish
+    rho_res = alpha / (1.0 + gamma * exp_term)
+    drho_dphi = alpha * beta * gamma * np.exp(-beta * phi_clip) / (1.0 + gamma * np.exp(-beta * phi_clip)) ** 2
     return rho_res, drho_dphi
 
 def _phi_from_rho(
-    rho: np.ndarray,
+    rho: np.ndarray|float,
     alpha: float,
     V_f: float,
     beta: float=10,
@@ -106,7 +113,6 @@ def level_set_to_density(
     rho_max: float = 1.0,
     beta=10,
     tol: float = 1e-5,
-    clip: float = 0.05,
 ) -> ForwardCastResult:
     r"""
     Convert level-set function to density function space, and compute the derivative of density w.r.t. level-set for sensitivity analysis
@@ -167,7 +173,6 @@ def level_set_to_density(
         )
 
     rho = fem.Function(V_rho)
-    drho_dphi = fem.Function(V_rho)
 
     upb = rho_max
     lob = min(upb - 1e-8, vol_frac + 5e-2)   # +0.05  for margin delta
@@ -206,16 +211,13 @@ def level_set_to_density(
                 alpha = 0.5 * (a + b)
             method = "bisection"
 
-    rho_cells = rho_from_alpha(alpha)
+
+    rho_cells, drho_dphi_cells = rho_from_phi_drv(
+        phi_cells, V_f=vol_frac, alpha=alpha, beta=beta, rho_min=rho_min, rho_max=rho_max
+    )
     rho.x.array[:] = rho_cells
     rho.x.scatter_forward()
-
-    gamma = alpha / vol_frac - 1.0
-    phi_min = _phi_from_rho(np.full(rho.x.array.shape, clip), alpha=alpha, beta=beta, V_f=vol_frac)
-    phi_max = _phi_from_rho(np.full(rho.x.array.shape, alpha - clip), alpha=alpha, beta=beta, V_f=vol_frac)
-    phi_clip = np.clip(phi_cells, phi_min, phi_max)
-    drho_dphi_cells = alpha * beta * gamma * np.exp(-beta * phi_clip) / (1.0 + gamma * np.exp(-beta * phi_clip)) ** 2
-
+    drho_dphi = fem.Function(V_rho)
     drho_dphi.x.array[:] = drho_dphi_cells
     drho_dphi.x.scatter_forward()
 
