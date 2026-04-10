@@ -3,10 +3,11 @@ import time
 import pyvista as pv
 from dolfinx import fem, plot
 import numpy as np
+import matplotlib.pyplot as plt
 
 from cellgen.sdf import normalize_levelset
 from cellgen.top.lsm_density import (
-    rho_from_phi, _phi_from_rho,
+    rho_from_phi, _phi_from_rho, rho_from_phi_drv,
     level_set_to_density, density_to_level_set,
 )
 from cellgen.utils import min_mesh_size
@@ -244,9 +245,77 @@ def test_density_to_level_set():
     print("test_density_to_level_set  PASSED")
 
 
+def test_rho_from_phi_drv_plot():
+    r"""
+    Draw rho(phi) and dphi/drho for rho_from_phi_drv using a fixed parameter set.
+
+    The plot is saved under tests/top/plots for quick inspection.
+    """
+    alpha = 0.55
+    beta = 10.0
+    V_f = 0.4
+
+    phi = np.linspace(-1.0, 1.0, 400)
+    rho, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=V_f, beta=beta)
+
+    dphi_drho = np.divide(
+        1.0,
+        drho_dphi,
+        out=np.full_like(drho_dphi, np.nan),
+        where=drho_dphi > 1e-12,
+    )
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), dpi=120, constrained_layout=True)
+    axes[0].plot(phi, rho, color="tab:blue", linewidth=2)
+    axes[0].set_xlabel("phi")
+    axes[0].set_ylabel("rho")
+    axes[0].set_title("rho(phi)")
+    axes[0].grid(True, alpha=0.3)
+
+    axes[1].plot(phi, dphi_drho, color="tab:orange", linewidth=2)
+    axes[1].set_xlabel("phi")
+    axes[1].set_ylabel("dphi/drho")
+    axes[1].set_title("dphi/drho (from rho_from_phi_drv)")
+    axes[1].grid(True, alpha=0.3)
+    plt.show()
+
+
+    assert rho.shape == phi.shape
+
+
+def test_min_gradient_driver_vs_mapping():
+    """
+    Compare the minimum derivative from rho_from_phi_drv with the driver clamp.
+    """
+    alpha = 0.55
+    beta = 10.0
+    V_f = 0.4
+    phi = np.linspace(-1.0, 1.0, 400)
+
+    _, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=V_f, beta=beta)
+    mapping_min = float(np.min(drho_dphi))
+    driver_min = float(np.min(np.maximum(drho_dphi, 1e-5)))
+    correct_min = max(mapping_min, 1e-5)
+
+    print(f"min drho_dphi (mapping): {mapping_min:.6e}")
+    print(f"min drho_dphi (driver clamp): {driver_min:.6e}")
+    print(f"min gradient (correct): {correct_min:.6e}")
+
+    gamma = alpha / V_f - 1.0
+    exp_arg = np.clip(-beta *  phi, -50.0, 50.0)
+    drho_dphi = alpha * beta * gamma * np.exp(exp_arg) / (1.0 + gamma * np.exp(exp_arg)) ** 2
+
+    print(f"min drho_dphi (manual calc): {float(np.min(drho_dphi)):.6e}")
+
+    assert driver_min >= 1e-5
+    assert driver_min >= mapping_min
+
+
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    test_mapping_sign_preservation()
-    test_lsm_to_density()
-    test_lsm_density_roundtrip()
+    # test_mapping_sign_preservation()
+    # test_lsm_to_density()
+    # test_lsm_density_roundtrip()
+    # test_rho_from_phi_drv_plot()
+    test_min_gradient_driver_vs_mapping()

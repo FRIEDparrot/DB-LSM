@@ -10,7 +10,7 @@ import numpy as np
 from dolfinx import fem
 from typing import NamedTuple
 
-from cellgen.interfaces import DensityLSMProblemProtocol
+from cellgen.problems.DensityLSMProblemProtocol import DensityLSMProblemProtocol
 from cellgen.metrics import oia
 from cellgen.backend.optim_backends import ObjectiveResult
 from cellgen.schedulers.density_lsm_scheduler import (
@@ -21,6 +21,7 @@ from cellgen.schedulers.density_lsm_scheduler import (
     UpdateStepType,
 )
 from cellgen.sdf import normalize_levelset
+from cellgen.top import rho_from_phi
 from cellgen.utils import solve_l2_projection, min_mesh_size
 
 """
@@ -66,6 +67,8 @@ class DensityLSMDriverConfig:
     # minimum fraction of total cells that must be flagged before nucleation fires
     # (guards against single-cell noise triggers)
     nucleation_min_cell_fraction: float = 5e-4
+    # whether filter level-set after density update
+    filter_levelset_in_density: bool = False
 
 class DensityLSMDriver:
     """Three-stage driver coordinating density bridge and velocity updates."""
@@ -125,7 +128,7 @@ class DensityLSMDriver:
             self.compare_current_step = False
         elif self.scheduler.stage == SchedulerStage.HEURISTIC:
             # switch when reinitialize or reach a plateau
-            if self.scheduler.iteration - self._last_compare_iteration >= self.config.compare_min_interval:
+            if epoch_num - self._last_compare_iteration >= self.config.compare_min_interval:
                 self.compare_current_step = plateau_signal or decision.should_compare
                 if self.compare_current_step:
                     self._last_compare_iteration = epoch_num
@@ -210,13 +213,24 @@ class DensityLSMDriver:
             rho, drho_dphi, meta = self.problem.forward_cast(phi)
             drho_dphi_arr = drho_dphi.x.array
             rho_filtered, J, dJ_drho, shape_sens = self.problem.optim_target(rho.x.array)
-
+        
         obj = _ObjectiveCallingParams(
             rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens, meta
         )
         phi_act = self._update_with_select(
            self.active_update_type, phi, obj,
         )
+        # recompute J after update
+        # if True:
+        #     rho_new_cg1 = rho_from_phi(phi_act.x.array,alpha=meta["alpha"], beta=meta["beta"], V_f=0.4)
+        #     rho_new = fem.Function(self.problem.V1)
+        #     rho_new.x.array[:] = rho_new_cg1
+        #     rho_new.x.scatter_forward()
+        #     rho_new_dg0 = fem.Function(self.problem.V0)
+        #     rho_new_dg0.interpolate(rho_new)
+        #     _, J_act, dJ_drho_act, shape_sens_act = self.problem.optim_target(rho_new_dg0.x.array)
+        #     print("after update :", J_act)
+
         if self.compare_current_step:
             # update the method of next step (also store cache)
             return self._update_compare(phi, phi_act, obj)
@@ -380,10 +394,9 @@ class DensityLSMDriver:
             # gradient type levelset backend, use beta as gradient
             alpha = meta["alpha"]
             beta = meta["beta"]
-            dJ_dphi = solve_l2_projection(self._to_function(dJ_drho * drho_dphi), V1=self.problem.V1)
-            objective = ObjectiveResult(
-                value=J, gradient=dJ_dphi.x.array
-            )
+            # scale the sensitivity by 4/(alpha * beta) (normalization)
+            dJ_dphi = solve_l2_projection(self._to_function(4 * dJ_drho * drho_dphi/(alpha * beta)), V1=self.problem.V1)
+            objective = ObjectiveResult(value=J, gradient=dJ_dphi.x.array)
             phi_new_arr: np.ndarray = self.problem.density_bridged_backend.update(
                 design_field=phi.x.array,
                 objective=objective,
@@ -396,6 +409,9 @@ class DensityLSMDriver:
         phi_new = fem.Function(self.problem.V1)
         phi_new.x.array[:] = np.clip(phi_new_arr, -1 + 1e-5, 1 - 1e-5)
         phi_new.x.scatter_forward()
+
+        if self.config.filter_levelset_in_density:
+            phi_new = self.problem.filter_level_set(phi_new)
         return phi_new
 
     def _generate_hole_nucleation(

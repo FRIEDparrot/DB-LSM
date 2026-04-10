@@ -18,17 +18,18 @@ from cellgen.backend import (
     LevelSetTypeBackend, LSMBackendConfig, LSMBackend,
     ObjectiveResult, MMADensityBackend, DensityBridgedTypeBackend
 )
-
-from cellgen.drivers import DensityLSMDriver, DensityLSMDriverConfig
-from cellgen.interfaces import (
-    DensityDisplacementInterface,
+from cellgen.problems.DensityLSMProblemProtocol import (
     DensityLSMProblemProtocol,
     DensityLSMOptimTargetResult,
 )
-from cellgen.interfaces import ForwardCastResult
+from cellgen.drivers import DensityLSMDriver, DensityLSMDriverConfig
+from cellgen.interfaces import (
+    DensityDisplacementInterface,
+)
 from cellgen.optim import OptimizationHistory
-from cellgen.top.lsm_density import (
+from cellgen.top import (
     level_set_to_density,
+    ForwardCastResult
 )
 from cellgen.filters import (
     DistanceBasedFilter,
@@ -232,7 +233,7 @@ class DensityLSMOptimProblem(
             )
         elif cfg.backend_type == "mma-bridged":
             self.density_bridged_backend = MMABridgedBackend(
-                nodal_vols=self.nodal_vols,
+                vols=self.nodal_vols,
                 vf=cfg.vol_frac,
                 rho_min=cfg.rho_min,
                 rho_max=cfg.rho_max,
@@ -351,33 +352,6 @@ class DensityLSMOptimProblem(
             beta=shape_sensitivity,
         )
 
-    # def update_density(
-    #         self,
-    #         rho: np.ndarray,
-    #         dJ_drho: np.ndarray,
-    #         J: float | None = None,
-    # ) -> np.ndarray:
-    #     """
-    #     Density Update interface for the density field, do density update
-    #
-    #     Here rho is filtered density, and dJ_drho is the sensitivity of the objective function with respect to the density,
-    #         also filtered and projected to DG0 space.
-    #     :param rho:
-    #     :param J: strain energy density, used for the density-based updating strategy.
-    #         Note that this is not the global objective value, but the local energy density at each element.
-    #     :param dJ_drho:
-    #     :return:
-    #     """
-    #     objective = ObjectiveResult(
-    #         value=J,
-    #         gradient=dJ_drho,
-    #     )
-    #     rho_new = self.density_backend.update(
-    #         design_field=rho,
-    #         objective=objective,
-    #     )
-    #     return rho_new
-
     def update_level_set(
             self,
             phi: fem.Function,
@@ -404,12 +378,14 @@ class DensityLSMOptimProblem(
                 gradient=beta
             )
         )
-        if self.helmholtz_filter is not None:
-            phi_new = self.helmholtz_filter.apply(phi_new)
+        return self.filter_level_set(phi_new)
+
+    def filter_level_set(self, phi: fem.Function) -> fem.Function:
+        # ========= post-processing of level-set function ===========
+        phi_new = self.helmholtz_filter.apply(phi) if self.helmholtz_filter is not None else phi
         if self.allen_chain_filter is not None:
             phi_new = self.allen_chain_filter.apply(phi_new)
         return phi_new
-
 
     def solve(
             self,

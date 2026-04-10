@@ -18,7 +18,7 @@ def main():
         backend_type="oc",
         rho_min=1e-3,
         rho_max=1.0 - 1e-3,
-        result_dir="density_lsm_optim_density_only/",
+        result_dir="oc_density_only/",
         result_filename="density_lsm_optim.xdmf",
     )
     problem = MyBeamProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)

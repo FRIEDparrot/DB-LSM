@@ -36,6 +36,10 @@ class MMAConfig:
         default=1.0,
         metadata={"help": "Quadratic penalty factor for auxiliary variables in the subproblem."},
     )
+    log_constraint: bool = field(
+        default=False,
+        metadata={"help": "Whether to log constraint difference during optimization."},
+    )
 
 
 class MMASolver:
@@ -428,4 +432,7 @@ class MMASolver:
         )
         self.x_km2 = self.x_km1
         self.x_km1 = x_k
+        if self.config.log_constraint:
+            cons_values = [cons(x_k)[0] if self.constraint_derivatives[i] is True else cons(x_k) for i, cons in enumerate(self.constraints)]
+            print(f"Constraint values at current point: {cons_values}")
         return x_new
