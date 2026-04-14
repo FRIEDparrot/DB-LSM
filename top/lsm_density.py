@@ -49,8 +49,6 @@ def rho_from_phi_drv(
     alpha: float,
     V_f: float,
     beta: float=10,
-    rho_min: float=1e-3,
-    rho_max: float=1.0,
     clip: float = 0.05,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""
@@ -72,8 +70,8 @@ def rho_from_phi_drv(
     gamma = alpha / V_f - 1.0
     exp_term = np.exp(np.clip(-beta * values, -50.0, 50.0))
 
-    phi_min = _phi_from_rho(clip, alpha, V_f, beta)
-    phi_max = _phi_from_rho(alpha - clip, alpha, V_f, beta)
+    phi_min = phi_from_rho(clip, alpha, V_f, beta)
+    phi_max = phi_from_rho(alpha - clip, alpha, V_f, beta)
     phi_clip = np.clip(values, phi_min, phi_max)
 
     # the computation of drho_dphi is not let drho_dphi vanish
@@ -81,7 +79,7 @@ def rho_from_phi_drv(
     drho_dphi = alpha * beta * gamma * np.exp(-beta * phi_clip) / (1.0 + gamma * np.exp(-beta * phi_clip)) ** 2
     return rho_res, drho_dphi
 
-def _phi_from_rho(
+def phi_from_rho(
     rho: np.ndarray|float,
     alpha: float,
     V_f: float,
@@ -211,9 +209,8 @@ def level_set_to_density(
                 alpha = 0.5 * (a + b)
             method = "bisection"
 
-
     rho_cells, drho_dphi_cells = rho_from_phi_drv(
-        phi_cells, V_f=vol_frac, alpha=alpha, beta=beta, rho_min=rho_min, rho_max=rho_max
+        phi_cells, V_f=vol_frac, alpha=alpha, beta=beta,
     )
     rho.x.array[:] = rho_cells
     rho.x.scatter_forward()
@@ -253,7 +250,7 @@ def density_to_level_set(
     """
     V_rho = rho.function_space
 
-    phi_cells = _phi_from_rho(
+    phi_cells = phi_from_rho(
         rho.x.array,
         alpha=1.0,
         V_f=vol_frac,

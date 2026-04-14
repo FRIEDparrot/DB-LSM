@@ -73,6 +73,7 @@ class DensityLevelSetOptimProblemConfig:
 
     # ====================== filter settings  ======================
     apply_density_filter: bool = True
+    density_filter_radius: float = 3.0
     apply_proj_filter: bool = True
     apply_sensitivity_filter: bool = True
     sensitivity_filter_radius: float = 2.0
@@ -160,7 +161,7 @@ class DensityLSMOptimProblem(
 
         self.penalty = config.penalty
         self.density_filter = DistanceBasedFilter(
-            msh=msh, rmin=1.5 * self.h_min, p=1.0,
+            msh=msh, rmin=config.density_filter_radius * self.h_min, p=1.0,
             filter_type="element",
         ) if config.apply_density_filter else None
         self._initialize_filters()
@@ -234,9 +235,7 @@ class DensityLSMOptimProblem(
         elif cfg.backend_type == "mma-bridged":
             self.density_bridged_backend = MMABridgedBackend(
                 vols=self.nodal_vols,
-                vf=cfg.vol_frac,
-                rho_min=cfg.rho_min,
-                rho_max=cfg.rho_max,
+                vf=cfg.vol_fral,
             )
         else:
             raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")

@@ -3,6 +3,7 @@ from dolfinx import fem
 import numpy as np 
 import skfmm 
 from scipy.interpolate import RegularGridInterpolator
+from sympy.core import add
 
 """
 This file includes the SDF operation functions, including: 
@@ -55,6 +56,9 @@ def dof_array_to_grid(func:fem.Function, dim=2):
     Only work for CG1 space
 
     grid[i][j][k] corresponds to coordinate (x_coords[i], y_coords[j], z_coords[k])
+    : x_coords : nx1 array of unique x coordinates
+    : y_coords : ny1 array of unique y coordinates
+    : z_coords : nz1 array of unique z coordinates (only for 3D)
     """
     V = func.function_space
     msh = V.mesh 
@@ -96,66 +100,106 @@ def dof_array_to_grid(func:fem.Function, dim=2):
             grid[i, j, k] = val
         return grid, x_coords, y_coords, z_coords
 
-def reinitialize_sdf(sdf0: fem.Function):
+
+def reinitialize_sdf(
+        sdf0: fem.Function,
+        add_surrounding: bool = True,
+):
     r"""
-    Reinitialize the signed distance function using the fast marching method  
-    
-    sdf is initialized on mesh.geometry.x 
-    
-    Must used only on regular grid or structured mesh. (rectangular mesh)
-    
-    returns: 
+    Reinitialize the signed distance function using the fast marching method
+
+    sdf is initialized on mesh.geometry.x
+
+    Must be used only on a regular grid or structured mesh (rectangular mesh).
+
+    returns:
         sdf_res: fem.Function, reinitialized signed distance function
     """
     V = sdf0.function_space
     msh = V.mesh
     dim = msh.topology.dim
-    
+
     sdf_res = fem.Function(V)
     dof_coords = V.tabulate_dof_coordinates()
+
     if dim == 2:
         grid, x_coords, y_coords = dof_array_to_grid(sdf0, dim=2)
         dx = np.max(np.diff(x_coords))
         dy = np.max(np.diff(y_coords))
-        sdf_grid = skfmm.distance(grid, dx=[dx,dy])    
+
+        if add_surrounding:
+            # add surrounding void outside the region, so that the fast marching method can propagate the distance field correctly
+            grid = np.pad(grid, pad_width=1, mode='constant', constant_values=np.max(grid) + 1.0)
+            x_coords = np.concatenate(([x_coords[0] - dx], x_coords, [x_coords[-1] + dx]))
+            y_coords = np.concatenate(([y_coords[0] - dy], y_coords, [y_coords[-1] + dy]))
+
+        sdf_grid = skfmm.distance(grid, dx=[dx, dy])
+
+        if add_surrounding:
+            # cut the values outside the original region to restore original shape
+            sdf_grid = sdf_grid[1:-1, 1:-1]
+            x_coords = x_coords[1:-1]
+            y_coords = y_coords[1:-1]
+
         interpolator = RegularGridInterpolator(
             (x_coords, y_coords), sdf_grid, bounds_error=False, fill_value=None
         )
         sdf_values = interpolator(dof_coords[:, :2])
+
     elif dim == 3:
         grid, x_coords, y_coords, z_coords = dof_array_to_grid(sdf0, dim=3)
-        dx = np.min(np.diff(x_coords))
-        dy = np.min(np.diff(y_coords))
-        dz = np.min(np.diff(z_coords))
-        sdf_grid = skfmm.distance(grid, dx=[dx,dy,dz])
-        
+        # using max like in 2D to avoid precision issues with min
+        dx = np.max(np.diff(x_coords))
+        dy = np.max(np.diff(y_coords))
+        dz = np.max(np.diff(z_coords))
+
+        if add_surrounding:
+            grid = np.pad(grid, pad_width=1, mode='constant', constant_values=np.max(grid) + 1.0)
+            x_coords = np.concatenate(([x_coords[0] - dx], x_coords, [x_coords[-1] + dx]))
+            y_coords = np.concatenate(([y_coords[0] - dy], y_coords, [y_coords[-1] + dy]))
+            z_coords = np.concatenate(([z_coords[0] - dz], z_coords, [z_coords[-1] + dz]))
+
+        sdf_grid = skfmm.distance(grid, dx=[dx, dy, dz])
+
+        if add_surrounding:
+            # cut the values outside the original region
+            sdf_grid = sdf_grid[1:-1, 1:-1, 1:-1]
+            x_coords = x_coords[1:-1]
+            y_coords = y_coords[1:-1]
+            z_coords = z_coords[1:-1]
+
         # interpolate back to function
-        sdf_res = fem.Function(V)
         interpolator = RegularGridInterpolator(
             (x_coords, y_coords, z_coords), sdf_grid, bounds_error=False, fill_value=None
         )
         sdf_values = interpolator(dof_coords[:, :3])
     else:
         raise ValueError(f"Unsupported dimension: {dim}")
+
     sdf_res.x.array[:] = sdf_values
     sdf_res.x.scatter_forward()
     return sdf_res
 
 def reinitialize_level_set(
-        phi0:fem.Function
+        phi0:fem.Function,
+        add_surrounding: bool = True,
     ):
     r"""
     Reinitialize the level-set function using the fast marching method
     
     Note: sdf function is \phi < 0 inside the cell, > 0 outside the cell.
         so to re-initialize the sdf, we first negate the sdf function, 
-        re-initialize it, then negate it back. 
+        re-initialize it, then negate it back.
+
+    :param phi0: input level-set function to be re-initialized, defined on the mesh geometry points
+    :param add_surrounding: whether to add surrounding void outside the region.
+
     """
     phi_neg = phi0.copy()
     phi_neg.x.array[:] = -phi0.x.array[:]
     phi_neg.x. scatter_forward()
     
-    sdf = reinitialize_sdf(phi_neg)
+    sdf = reinitialize_sdf(phi_neg, add_surrounding=add_surrounding)
     phi_res = sdf.copy()
     phi_res.x.array[:] = -sdf.x.array[:]
     phi_res.x.scatter_forward()

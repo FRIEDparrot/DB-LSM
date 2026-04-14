@@ -13,7 +13,8 @@ def initialize_cantilever_example(
     elx = 70,
     ely = 30,
     hole_x = 6,
-    hole_y = 4
+    hole_y = 4,
+    cond="holes"
 ):
     # Create mesh
     msh = mesh.create_rectangle(
@@ -31,7 +32,14 @@ def initialize_cantilever_example(
     coords = msh.geometry.x   # get the coordinates of the mesh points
     x = coords[:, 0]
     y = coords[:, 1]
-    phi0.x.array[:] = np.cos(hole_x * np.pi * x/L) * np.cos(hole_y * np.pi * y/H) + 0.15
+    if cond == "holes":
+        phi0.x.array[:] = np.cos(hole_x * np.pi * x/L) * np.cos(hole_y * np.pi * y/H) + 0.15
+    elif cond == "single hole":
+        cx, cy = L/2, H/2
+        r = 0.1
+        phi0.x.array[:] = np.sqrt((x - cx)**2 + (y - cy)**2) - r
+    else:
+        raise ValueError(f"Unknown condition: {cond}")
     phi0.x.scatter_forward()
     phi0 = reinitialize_level_set(phi0)
 

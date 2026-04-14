@@ -5,7 +5,7 @@ from typing import Any, Literal
 import numpy as np
 from dolfinx import fem, mesh
 
-from cellgen.optim.lsm import compute_velocity_field, update_level_set
+from cellgen.top import compute_velocity_field, update_level_set
 from cellgen.backend.optim_backends import LevelSetTypeBackend, ObjectiveResult
 
 

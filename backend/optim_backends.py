@@ -78,7 +78,8 @@ class DensityTypeBackend(OptimBackend):
 
 class DensityBridgedTypeBackend(OptimBackend):
     r"""Density-bridged levelset backend
-        updating ``phi`` via gradient transfer.
+        updating ``phi`` via gradient transfer. Solve the Hamilton-Jacobi equation
+            to determine the evolve of optimization problem.
 
     .. math::
         \frac{ \partial \mathcal{H}  }{ \partial \phi } =  \frac{\alpha \beta \gamma  e^{-\beta \phi}}{(1 + \gamma e^{- \beta \phi})^{2}}
@@ -102,6 +103,7 @@ class DensityBridgedTypeBackend(OptimBackend):
         design_field: Union[np.ndarray|fem.Function],
         objective: ObjectiveResult,
         *,
+        dc_drho: np.ndarray,
         alpha: float,
         beta: float,
         **kwargs: Any,
