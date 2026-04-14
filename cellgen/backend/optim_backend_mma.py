@@ -57,9 +57,7 @@ def vol_constraint_phi(phi: np.ndarray,
                        total_volume: float,
                        vol_frac: float,
                        alpha: float,
-                       beta: float,
-                       rho_min: float=1e-3,
-                       rho_max: float=1 - 1e-3) -> tuple[float, np.ndarray]:
+                       beta: float) -> tuple[float, np.ndarray]:
     """
     V/V_total < vol_frac
     :param phi: phi (cg1 array value)
@@ -72,7 +70,7 @@ def vol_constraint_phi(phi: np.ndarray,
     :param rho_max:
     :return:
     """
-    rho, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta, rho_min=rho_min, rho_max=rho_max)
+    rho, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
     dg_dphi = nodal_vols / total_volume * drho_dphi
     return g, dg_dphi
@@ -82,7 +80,7 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
     backend_type = "level_set"
     solver_type = "ndarray"
 
-    def __init__(self, vols, vf: float = 0.4, rho_min=1e-3, rho_max=1.0 - 1e-3):
+    def __init__(self, vols, vf: float = 0.4):
         """Level-Set Based backend using MMA.
         Only used for density-bridged LevelSet method
             (since the constraint for LSM directly embedded in velocity function.)
@@ -111,7 +109,6 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
                 x, nodal_vols=vols,
                 vol_frac=vf, total_volume=total_volume,
                 alpha=self.alpha, beta=self.beta,
-                rho_min=rho_min, rho_max=rho_max
             ),
             df_dx=True,
         )
@@ -121,6 +118,7 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
             design_field: np.ndarray,
             objective: ObjectiveResult,
             *,
+            dc_drho: np.ndarray,
             alpha: float,
             beta: float,
             **kwargs: Any,

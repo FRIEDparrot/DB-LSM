@@ -6,20 +6,17 @@ OC_Method = Literal["asymptotic", "bisection"]
 
 def optimization_criteria(
         rho: np.ndarray, dc_drho: np.ndarray,
-        elem_vols: np.ndarray, vol_frac: float,
-        design_mask: np.ndarray = None, zeta: float = 0.2, precision: float = 0.001,
+        elem_vols: np.ndarray, vol_frac: float, zeta: float=0.2, precision: float = 0.001,
         lmbda_range: tuple = (1e-15, 1e6), lmbda_precision: float = 1e-15, rho_min: float = 1e-3,
         rho_max: float = 1.0, method: OC_Method = "asymptotic") -> tuple[np.ndarray, float]:
     """
-    Vectorized OC update with design domain support.
+    Optimization Criteria Solver for density-based topology optimization.
     
     Args:
         rho : Current density function.
         dc_drho : Sensitivity of the objective function w.r.t. density.
         elem_vols (np.ndarray): Element volumes.
         vol_frac (float): Target volume fraction.
-        design_mask (np.ndarray): Boolean mask for design region (True = designable).
-                                  If None, all elements are designable.
         zeta (float): Move limit for density update.
         precision (float): Tolerance for volume constraint satisfaction.
         lmbda_range (tuple): Initial range for Lagrange multiplier bisection.
@@ -31,19 +28,16 @@ def optimization_criteria(
     For the proof of asymptotic algorithm, see `docs/proofs/OC_Asymptotic_Proof.pdf`.
 
     Returns:
-        fem.Function: Updated density function after OC update.
-        float: Final Lagrange multiplier value used for update.
-    """
-    # If no mask provided, optimize everything
-    if design_mask is None:
-        design_mask = np.ones(len(rho), dtype=bool)
-    rho_array = rho[design_mask]
+        Lambda (float): Lagrange multiplier value used for update.
 
-    dc_array = dc_drho[design_mask]
-    vols = elem_vols[design_mask]
+    .. note::
+        for updating part of the density and apply the design mask, it should be handled externally
+    """
+    rho_array = rho
+    dc_array = dc_drho
+    vols = elem_vols
     
     design_volume_tot = float(np.sum(vols))
-
     if method == "bisection":
         lb, ub = lmbda_range
         Lmbda = 0.5 * (lb + ub)
@@ -88,22 +82,5 @@ def optimization_criteria(
                 Lmbda = Lmbda * (v_frac / vol_frac) ** 2
             it = it + 1
     else:
-        raise ValueError("Invalid method for Lagrange multiplier update. Choose 'bisection' or 'asymptotic'.")     
-    # Optimized: avoid redundant array creation and computation
-    B_k = np.maximum(-dc_array / Lmbda, 1e-10)
-    lower = np.maximum(rho_min, rho_array * (1 - zeta))
-    upper = np.minimum(rho_max, rho_array * (1 + zeta))
-    
-    # Create result array and fill non-design region with max density
-    rho_sol_array = np.full_like(rho, rho_max)
-    rho_sol_array[design_mask] = np.clip(rho_array * np.sqrt(B_k), lower, upper)
-    
-    # Check volume constraint in design region only
-    rho_sol_design = rho_sol_array[design_mask]
-    current_volume = np.sum(rho_sol_design * vols) / design_volume_tot 
-    if np.abs(current_volume - vol_frac) > 0.05:
-        print(
-            f"Warning: Volume constraint not satisfied! "
-            f"Current: {current_volume:.4f}, Target: {vol_frac:.4f}"
-        )
-    return rho_sol_array, Lmbda
+        raise ValueError("Invalid method for Lagrange multiplier update. Choose 'bisection' or 'asymptotic'.")
+    return Lmbda

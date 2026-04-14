@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 from cellgen.sdf import normalize_levelset
 from cellgen.top.lsm_density import (
-    rho_from_phi, _phi_from_rho, rho_from_phi_drv,
+    rho_from_phi, phi_from_rho, rho_from_phi_drv,
     level_set_to_density, density_to_level_set,
 )
 from cellgen.utils import min_mesh_size
@@ -53,7 +53,7 @@ def _plot_scalar_field(
 
 def test_mapping_sign_preservation():
     """
-    The only guarantee of _phi_from_rho( rho_from_phi(phi) ) is that the
+    The only guarantee of phi_from_rho( rho_from_phi(phi) ) is that the
     *sign* of phi is preserved — i.e. material (phi < 0) stays material and
     void (phi > 0) stays void.  Magnitude recovery is NOT expected because:
 
@@ -78,7 +78,7 @@ def test_mapping_sign_preservation():
 
     rho_rt        = rho_from_phi(phi_test, alpha=alpha, V_f=vol_frac,
                                  beta=beta, rho_min=rho_min, rho_max=1.0)
-    phi_recovered = _phi_from_rho(rho_rt, alpha=alpha, V_f=vol_frac, beta=beta)
+    phi_recovered = phi_from_rho(rho_rt, alpha=alpha, V_f=vol_frac, beta=beta)
 
     sign_flips = np.sum(np.sign(phi_recovered) != np.sign(phi_test))
     flip_rate  = sign_flips / len(phi_test)

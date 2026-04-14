@@ -27,7 +27,7 @@ class SIMPOptimProblemConfig:
     max_iterations: int = 100
     filename: str = "simp_result.xdmf"
     penalty: float = 3.5
-    filter_radius: float = 1.5
+    filter_radius: float = 3.0
     rho_min: float = 1e-3
     rho_max: float = 1.0
 

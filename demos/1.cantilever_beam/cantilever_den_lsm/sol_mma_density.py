@@ -22,7 +22,7 @@ def main():
         result_dir="density_mma_results/",
         result_filename="density_lsm_optim.xdmf",
     )
-    problem = MyBeamProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)
+    problem = MyBeamProblem(hole_x=6, hole_y=4, cond="holes", elx=100, ely=50, config=config)
     print("Begin Density-Based level set optimization")
     drv_config = DensityLSMDriverConfig(
         hole_nucleation=False,

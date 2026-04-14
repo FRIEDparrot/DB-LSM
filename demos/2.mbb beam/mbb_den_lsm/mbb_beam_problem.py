@@ -1,0 +1,30 @@
+from dolfinx import fem
+from dolfinx.fem.petsc import LinearProblem
+import ufl
+
+from cellgen.benchmarks import initialize_mbb_beam_example
+from cellgen.problems import DensityLSMOptimProblem
+from cellgen.mechanics import strain, stress_e
+from cellgen.problems import DensityLevelSetOptimProblemConfig
+
+class MBBDensityLSMProblem(DensityLSMOptimProblem):
+    def __init__(self, config: DensityLevelSetOptimProblemConfig):
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example()
+        V0 = fem.functionspace(msh, ("DG", 0))
+        super(MBBDensityLSMProblem, self).__init__(mat=mat, msh=msh, V0=V0, V1=V1, phi0=phi0, config=config)
+        self.pressure = fem.Constant(msh, (0.0, -1e5))  # downward surface load
+        self.V2 = V2
+        self.bcs = bcs
+        self.ds_load = ds_load
+
+    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
+        u = ufl.TrialFunction(self.V2)
+        v = ufl.TestFunction(self.V2)
+        eps_u = strain(u)
+        sigma_u = stress_e(mu=mu, lmbda=lmbda, epsilon=eps_u)
+        eps_v = strain(v)
+        a = ufl.inner(sigma_u, eps_v) * ufl.dx
+        L = ufl.inner(self.pressure, v) * self.ds_load
+        problem = LinearProblem(a, L, petsc_options_prefix="fem", bcs=self.bcs)
+        u_sol = problem.solve()
+        return u_sol
