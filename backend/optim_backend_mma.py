@@ -58,21 +58,30 @@ def vol_constraint_phi(phi: np.ndarray,
                        vol_frac: float,
                        alpha: float,
                        beta: float) -> tuple[float, np.ndarray]:
-    """
+    r"""
     V/V_total < vol_frac
+
+    .. math::
+        \frac{dc}{d\phi_e} = \frac{v_{e}}{V_D}\frac{\partial \mathcal{H}}{\partial \phi_e}
+        \left[1 - \frac{v_e\,\dfrac{\mathcal{H}_e^2}{\alpha^2}(1-e^{-\beta\phi_e})}
+        {\displaystyle\sum_k v_k \frac{\mathcal{H}_k^2}{\alpha^2}(1-e^{-\beta\phi_k})}\right]
+
     :param phi: phi (cg1 array value)
     :param nodal_vols: nodal volume for each node.
     :param vol_frac:
     :param total_volume
     :param alpha:
     :param beta:
-    :param rho_min:
-    :param rho_max:
     :return:
     """
-    rho, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta)
+    rho, dh_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
-    dg_dphi = nodal_vols / total_volume * drho_dphi
+    # compute partial g / partial phi using chain rule
+    dg_dh = nodal_vols / total_volume
+
+    nom = rho**2/alpha**2 * (1- np.exp(-beta * phi))
+    corr_coef = 1 - (nodal_vols * nom)/np.dot(nodal_vols, nom)
+    dg_dphi = dg_dh * dh_dphi * corr_coef
     return g, dg_dphi
 
 

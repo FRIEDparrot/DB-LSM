@@ -400,6 +400,7 @@ class DensityLSMDriver:
             phi_new_arr: np.ndarray = self.problem.density_bridged_backend.update(
                 design_field=phi.x.array,
                 objective=objective,
+                dc_drho=dJ_drho,
                 alpha=alpha,
                 beta=beta,
             )
