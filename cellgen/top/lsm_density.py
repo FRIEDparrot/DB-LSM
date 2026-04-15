@@ -49,7 +49,7 @@ def rho_from_phi_drv(
     alpha: float,
     V_f: float,
     beta: float=10,
-    clip: float = 0.05,
+    clip: float = 0.02,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""
     return both rho and drho/dphi (must be consistent with rho_from_phi)
@@ -70,8 +70,8 @@ def rho_from_phi_drv(
     gamma = alpha / V_f - 1.0
     exp_term = np.exp(np.clip(-beta * values, -50.0, 50.0))
 
-    phi_min = phi_from_rho(clip, alpha, V_f, beta)
-    phi_max = phi_from_rho(alpha - clip, alpha, V_f, beta)
+    phi_min = phi_from_rho(alpha* clip, alpha, V_f, beta)
+    phi_max = phi_from_rho(alpha* (1 - clip), alpha, V_f, beta)
     phi_clip = np.clip(values, phi_min, phi_max)
 
     # the computation of drho_dphi is not let drho_dphi vanish

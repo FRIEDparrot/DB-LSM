@@ -282,69 +282,6 @@ class MMASolver:
 
         return p0, q0, r0, p, q, b
 
-    def _compute_next_xk(
-        self,
-        y: np.ndarray,
-        alpha_k: np.ndarray,
-        beta_k: np.ndarray,
-        p0: np.ndarray,
-        q0: np.ndarray,
-        p: np.ndarray,
-        q: np.ndarray,
-    ) -> np.ndarray:
-        r"""
-        Given dual variables :math:`y \geq 0`, compute the optimal primal x analytically.
-
-        The Lagrangian derivative w.r.t. :math:`x_j` :
-
-        .. math::
-            dL/dx_j = p^*_j / (U_j - x_j)^2 - q^*_j / (x_j - L_j)^2
-
-        where:
-
-        .. math::
-            p^*_j = p_{0j} + \sum_i y_i * p_{ij} \\
-            q^*_j = q_{0j} + \sum_i y_i * q_{ij}
-
-        Three cases per variable j:
-
-        1. :math:`dL/dx_j(alpha_j) \geq 0 \implies x_{j} = \alpha_j`
-        2. :math:`dL/dx_j(beta_j) \leq 0 \implies x_{j} = \beta_j`
-        3. Interior optimum:
-            .. math::
-                x_{j} = \frac{L_{j} \sqrt{p^{*}} + U_{j} \sqrt{q^{*}} }{\sqrt{p^{*} }+ \sqrt{q^{*}}}
-        """
-        p_ast = p0 + (y @ p if y.size else 0.0)
-        q_ast = q0 + (y @ q if y.size else 0.0)
-        p_ast = np.maximum(p_ast, 0.0)
-        q_ast = np.maximum(q_ast, 0.0)
-
-        denom_alpha_u = np.maximum((self.U - alpha_k) ** 2, 1e-24)
-        denom_alpha_l = np.maximum((alpha_k - self.L) ** 2, 1e-24)
-        l_alpha = p_ast / denom_alpha_u - q_ast / denom_alpha_l
-
-        denom_beta_u = np.maximum((self.U - beta_k) ** 2, 1e-24)
-        denom_beta_l = np.maximum((beta_k - self.L) ** 2, 1e-24)
-        l_beta = p_ast / denom_beta_u - q_ast / denom_beta_l
-
-        x = np.empty_like(alpha_k)
-        choose_alpha = l_alpha >= 0.0
-        choose_beta = l_beta <= 0.0
-        mid = ~(choose_alpha | choose_beta)
-
-        x[choose_alpha] = alpha_k[choose_alpha]
-        x[choose_beta] = beta_k[choose_beta]
-
-        if np.any(mid):
-            p_sq = np.sqrt(p_ast[mid])
-            q_sq = np.sqrt(q_ast[mid])
-            x[mid] = (self.L[mid] * p_sq + self.U[mid] * q_sq) / np.maximum(
-                p_sq + q_sq, 1e-16
-            )
-
-        x = np.clip(x, alpha_k, beta_k)
-        return x
-    
     def _solve_subproblem(
         self,
         alpha: np.ndarray,

@@ -86,7 +86,7 @@ def vol_constraint_phi(phi: np.ndarray,
 
 
 class MMABridgedBackend(DensityBridgedTypeBackend):
-    backend_type = "level_set"
+    backend_type = "density_bridged"
     solver_type = "ndarray"
 
     def __init__(self, vols, vf: float = 0.4):
@@ -101,7 +101,8 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
         super().__init__()
         cfg = MMAConfig(
             auxiliary_penalty=1e8, # larger penalty for better constraint satisfaction
-            auxiliary_penalty_sq=10,
+            auxiliary_penalty_sq=10, 
+            log_constraint=True,
         )
         # for the normalized level-set, the design variable is in the range of [-1, 1]
         self.alpha = None
