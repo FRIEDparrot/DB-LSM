@@ -9,12 +9,12 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 def main():
     config = DensityLevelSetOptimProblemConfig(
         vol_frac=0.4,
-        max_iterations=50,
+        max_iterations=75,
         use_HJ_steps=False,
         penalty=3.0,
         beta_init=10,
         beta_second=100,
-        density_reinit_interval=5,
+        density_reinit_interval=1000,
         level_set_reinit_interval=3,
         density_iteration_prop=0.5,
         heuristic_prop=0.3,
@@ -23,7 +23,7 @@ def main():
         rho_max=1.0 - 1e-3,
         apply_density_filter=True,
         apply_proj_filter=True,
-        result_dir="mma_bridged_nonorm/",
+        result_dir="mma_bridged/",
         result_filename="density_lsm_optim.xdmf",
     )
     problem = MyBeamProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)

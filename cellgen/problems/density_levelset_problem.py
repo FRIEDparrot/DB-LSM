@@ -235,7 +235,7 @@ class DensityLSMOptimProblem(
         elif cfg.backend_type == "mma-bridged":
             self.density_bridged_backend = MMABridgedBackend(
                 vols=self.nodal_vols,
-                vf=cfg.vol_fral,
+                vf=cfg.vol_frac,
             )
         else:
             raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")
