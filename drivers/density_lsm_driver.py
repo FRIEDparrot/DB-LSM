@@ -394,6 +394,7 @@ class DensityLSMDriver:
             # gradient type levelset backend, use beta as gradient
             alpha = meta["alpha"]
             beta = meta["beta"]
+            print(f"alpha: {alpha}, beta: {beta}")
             # scale the sensitivity by 4/(alpha * beta) (normalization)
             dJ_dphi = solve_l2_projection(self._to_function(4 * dJ_drho * drho_dphi/(alpha * beta)), V1=self.problem.V1)
             objective = ObjectiveResult(value=J, gradient=dJ_dphi.x.array)
