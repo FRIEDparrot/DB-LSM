@@ -50,7 +50,7 @@ r"""
 Topology optimization using Level-set method with density-based updating 
     strategy for better hole searching and faster convergence.
 
-We use the research though similar to the topCut implement
+We use the research similar to the topCut implement
 
     .. seealso::
     
