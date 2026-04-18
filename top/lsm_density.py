@@ -49,7 +49,7 @@ def rho_from_phi_drv(
     alpha: float,
     V_f: float,
     beta: float=10,
-    clip: float = 0.02,
+    clip: float = 0.01,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""
     return both rho and drho/dphi (must be consistent with rho_from_phi)

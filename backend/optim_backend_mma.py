@@ -6,7 +6,7 @@ from cellgen.backend.optim_backends import (
     DensityTypeBackend,
     DensityBridgedTypeBackend
 )
-from cellgen.top.lsm_density import rho_from_phi_drv
+from cellgen.top.lsm_density import rho_from_phi
 from cellgen.optim import MMASolver, MMAConfig
 
 """
@@ -66,6 +66,11 @@ def vol_constraint_phi(phi: np.ndarray,
         \left[1 - \frac{v_e\,\dfrac{\mathcal{H}_e^2}{\alpha^2}(1-e^{-\beta\phi_e})}
         {\displaystyle\sum_k v_k \frac{\mathcal{H}_k^2}{\alpha^2}(1-e^{-\beta\phi_k})}\right]
 
+    Note for the stability, we will still use the boundary coefficient :math:`\mathcal{B}` to
+        substitute the derivative for stability.
+
+    .. math::
+
     :param phi: phi (cg1 array value)
     :param nodal_vols: nodal volume for each node.
     :param vol_frac:
@@ -74,14 +79,16 @@ def vol_constraint_phi(phi: np.ndarray,
     :param beta:
     :return:
     """
-    rho, dh_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta)
+    rho = rho_from_phi(phi, alpha=alpha, V_f=vol_frac, beta=beta)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
     # compute partial g / partial phi using chain rule
     dg_dh = nodal_vols / total_volume
 
-    nom = rho**2/alpha**2 * (1- np.exp(-beta * phi))
+    exp_arg = np.exp(np.clip(-beta * phi, -50.0, 50.0))
+    boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
+    nom = rho**2/alpha**2 * (1 - exp_arg)
     corr_coef = 1 - (nodal_vols * nom)/np.dot(nodal_vols, nom)
-    dg_dphi = dg_dh * dh_dphi * corr_coef
+    dg_dphi = dg_dh * boundary_coef * corr_coef
     return g, dg_dphi
 
 
@@ -100,9 +107,9 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
         """
         super().__init__()
         cfg = MMAConfig(
-            auxiliary_penalty=1e8, # larger penalty for better constraint satisfaction
-            auxiliary_penalty_sq=10, 
-            log_constraint=True,
+            auxiliary_penalty=1e6,  # relaxed penalty to avoid overwhelming objective
+            auxiliary_penalty_sq=1.0,
+            log_constraint=False,
         )
         # for the normalized level-set, the design variable is in the range of [-1, 1]
         self.alpha = None

@@ -234,7 +234,7 @@ class DensityLSMOptimProblem(
             )
         elif cfg.backend_type == "mma-bridged":
             self.density_bridged_backend = MMABridgedBackend(
-                vols=self.nodal_vols,
+                vols=self.elem_vols,
                 vf=cfg.vol_frac,
             )
         else:
