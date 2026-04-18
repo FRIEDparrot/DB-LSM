@@ -6,7 +6,7 @@ from cellgen.backend.optim_backends import (
     DensityTypeBackend,
     DensityBridgedTypeBackend
 )
-from cellgen.top import rho_from_phi_drv
+from cellgen.top.lsm_density import rho_from_phi
 from cellgen.optim import MMASolver, MMAConfig
 
 """
@@ -79,15 +79,16 @@ def vol_constraint_phi(phi: np.ndarray,
     :param beta:
     :return:
     """
-    rho, drho_dphi = rho_from_phi_drv(phi, alpha=alpha, V_f=vol_frac, beta=beta)
+    rho = rho_from_phi(phi, alpha=alpha, V_f=vol_frac, beta=beta)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
     # compute partial g / partial phi using chain rule
     dg_dh = nodal_vols / total_volume
 
     exp_arg = np.exp(np.clip(-beta * phi, -50.0, 50.0))
+    boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
     nom = rho**2/alpha**2 * (1 - exp_arg)
     corr_coef = 1 - (nodal_vols * nom)/np.dot(nodal_vols, nom)
-    dg_dphi = dg_dh * drho_dphi * corr_coef
+    dg_dphi = dg_dh * boundary_coef * corr_coef
     return g, dg_dphi
 
 
