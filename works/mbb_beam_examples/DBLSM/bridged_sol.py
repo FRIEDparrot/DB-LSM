@@ -1,5 +1,5 @@
 import os
-from mbb_beam_DBSLM import MBBDensityLSMProblem
+from demos.mbb_beam.mbb_beam_DBSLM import MBBDensityLSMProblem
 from cellgen.problems import DensityLevelSetOptimProblemConfig
 from cellgen.drivers import DensityLSMDriverConfig
 
@@ -9,6 +9,7 @@ def main():
     config = DensityLevelSetOptimProblemConfig(
         vol_frac=0.4,
         max_iterations=50,
+        use_HJ_steps=False,
         backend_type="mma-bridged",
         penalty=3.0,
         density_reinit_interval=10,
