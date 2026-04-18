@@ -13,7 +13,7 @@ from cellgen.problems import (
 
 os.chdir(os.path.dirname(__file__))
 
-class MyBeamProblem(DensityLSMOptimProblem):
+class CantileverDBLSMProblem(DensityLSMOptimProblem):
     def __init__(self, config: DensityLevelSetOptimProblemConfig, elx= 100, ely=50, hole_x=6, hole_y=4, cond="holes"):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
             L=1.0, H=0.5, elx=elx, ely=ely, hole_x=hole_x, hole_y=hole_y, cond=cond

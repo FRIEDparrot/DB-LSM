@@ -1,5 +1,5 @@
 import os
-from mbb_beam_problem import MBBDensityLSMProblem
+from mbb_beam_DBSLM import MBBDensityLSMProblem
 from cellgen.problems import DensityLevelSetOptimProblemConfig
 from cellgen.drivers import DensityLSMDriverConfig
 
@@ -8,12 +8,12 @@ os.chdir(os.path.dirname(__file__))
 def main():
     config = DensityLevelSetOptimProblemConfig(
         vol_frac=0.4,
-        max_iterations=100,
-        backend_type="oc",
+        max_iterations=50,
+        backend_type="mma-bridged",
         penalty=3.0,
         density_reinit_interval=10,
-        result_dir="density_lsm_results_100_radius_1.5",
-        density_filter_radius=1.5, 
+        result_dir="density_bridged_results",
+        density_filter_radius=3.0,
     )
     problem = MBBDensityLSMProblem(config=config)
     print("Begin MBB beam optimization")

@@ -340,6 +340,17 @@ class DensityLSMDriver:
         :param dJ_drho:
         :return:
         """
+        alpha = meta["alpha"]
+        beta = self.scheduler.get_beta()
+
+        # the dg0 interpolation of function phi
+        phi_dg0 = fem.Function(self.problem.V0)
+        phi_dg0.interpolate(phi)
+        phi_cells = phi_dg0.x.array  # DG0 values at cell centers
+        # compute boundary coefficient for diminish the sensitivity on the boundary
+        exp_arg = np.exp(np.clip(-beta * phi_cells, -50.0, 50.0))
+        boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
+
         # compute density target and sensitivity
         if self.problem.density_backend is not None:
             objective = ObjectiveResult(value=J, gradient=dJ_drho)
@@ -348,17 +359,9 @@ class DensityLSMDriver:
                 objective=objective,
             )
             delta_rho = rho_new - rho_filtered
-
-            # the dg0 interpolation of function phi
-            phi_dg0 = fem.Function(self.problem.V0)
-            phi_dg0.interpolate(phi)
-            phi_cells = phi_dg0.x.array  # DG0 values at cell centers
-            # boundary coefficient for diminish the sensitivity on the boundary
-            beta = self.scheduler.get_beta()
-            exp_arg = np.exp(np.clip(-beta * phi_cells, -50.0, 50.0))
-            boundary_coef = 4 * exp_arg/(1 + exp_arg)**2
             # basic delta_phi computed from delta_rho0
-            delta_phi = delta_rho / np.maximum(drho_dphi, 1e-5) * boundary_coef
+            drho_dphi_nom = drho_dphi * 4 / (alpha * beta)  # gradient normalization
+            delta_phi = delta_rho / np.maximum(drho_dphi_nom, 1e-3) * boundary_coef
 
             #region nucleation control
             if False:
@@ -390,21 +393,23 @@ class DensityLSMDriver:
         elif self.problem.density_bridged_backend is not None:
             """
             In this part it will use alpha and beta in meta to compute gradient
+            
+            note here we use symmetric boundary coefficient for sensitivity 
             """
             # gradient type levelset backend, use beta as gradient
-            alpha = meta["alpha"]
-            beta = meta["beta"]
-            print(f"alpha: {alpha}, beta: {beta}")
-            # scale the sensitivity by 4/(alpha * beta) (normalization)
-            dJ_dphi = solve_l2_projection(self._to_function(4 * dJ_drho * drho_dphi/(alpha * beta)), V1=self.problem.V1)
-            objective = ObjectiveResult(value=J, gradient=dJ_dphi.x.array)
+            dJ_dphi_arr = dJ_drho * boundary_coef
+            objective = ObjectiveResult(value=J, gradient=dJ_dphi_arr)
             phi_new_arr: np.ndarray = self.problem.density_bridged_backend.update(
-                design_field=phi.x.array,
+                design_field=phi_cells,
                 objective=objective,
                 dc_drho=dJ_drho,
                 alpha=alpha,
                 beta=beta,
             )
+            phi_new_dg0 = fem.Function(self.problem.V0)
+            phi_new_dg0.x.array[:] = phi_new_arr
+            phi_new_dg0.x.scatter_forward()
+            phi_new_arr = solve_l2_projection(phi_new_dg0, V1=self.problem.V1).x.array
         else:
             raise ValueError(f"Unsupported density backend, both density and density-bridged backend are None")
         # ensure the phi_new in range

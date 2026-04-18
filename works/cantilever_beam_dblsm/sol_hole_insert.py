@@ -1,0 +1,31 @@
+from demos.cantilever_beam.cantilever_DBLSM import CantileverDBLSMProblem
+from cellgen.drivers import DensityLSMDriverConfig
+from cellgen.problems import (
+    DensityLevelSetOptimProblemConfig
+)
+
+def main():
+    config = DensityLevelSetOptimProblemConfig(
+        vol_frac=0.3,
+        max_iterations=50,
+        penalty=3.0,
+        density_reinit_interval=10,
+        level_set_reinit_interval=2,
+        heuristic_prop=0.4,
+        backend_type="oc",
+        rho_min=1e-3,
+        rho_max=1.0 - 1e-3,
+        apply_density_filter=True,
+        apply_proj_filter=True,
+        result_dir="density_lsm_hole_generation/",
+        result_filename="density_lsm_optim.xdmf",
+    )
+    problem = CantileverDBLSMProblem(hole_x=3, hole_y=3, elx=100, ely=50, config=config)
+    drv_config = DensityLSMDriverConfig(
+        hole_nucleation=True,
+        nucleation_depth=0.15,
+    )
+    problem.solve(driver_config=drv_config)
+
+if __name__ == "__main__":
+    main()

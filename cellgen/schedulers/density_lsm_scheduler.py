@@ -222,8 +222,8 @@ class DensityLSMScheduler:
             else:
                 self._density_compare_count = 0
 
-            # stop reinit at level set part
-            if 0 < self.config.density_reinit_interval <= self._density_step_count and stage != SchedulerStage.LEVEL_SET:
+            # keep regular reinitialization for SIMP method to keep properties of density distribution.
+            if 0 < self.config.density_reinit_interval <= self._density_step_count:
                 should_reinit = True
                 self._density_step_count = 0
         else:

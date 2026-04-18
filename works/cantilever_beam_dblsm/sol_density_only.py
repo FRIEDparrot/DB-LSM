@@ -1,26 +1,28 @@
-from density_based_lsm_problem_oc import MyBeamProblem
+from demos.cantilever_beam.cantilever_DBLSM import CantileverDBLSMProblem
 from cellgen.drivers import DensityLSMDriverConfig
 from cellgen.problems import (
     DensityLevelSetOptimProblemConfig
 )
 
+import os
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+
 def main():
     config = DensityLevelSetOptimProblemConfig(
         vol_frac=0.4,
-        max_iterations=50,
+        max_iterations=80,
         penalty=3.0,
+        use_HJ_steps=False,
         density_reinit_interval=10,
-        level_set_reinit_interval=3,
-        heuristic_prop=0.35,
         backend_type="oc",
         rho_min=1e-3,
+        density_filter_radius=1.5,  # here if we use 3, some structures will be broken.
         rho_max=1.0 - 1e-3,
-        apply_density_filter=True,
-        apply_proj_filter=True,
-        result_dir="density_lsm_optim_results/",
+        result_dir="oc_density_only/",
         result_filename="density_lsm_optim.xdmf",
     )
-    problem = MyBeamProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)
+    problem = CantileverDBLSMProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)
     print("Begin Density-Based level set optimization")
     drv_config = DensityLSMDriverConfig(
         hole_nucleation=False,

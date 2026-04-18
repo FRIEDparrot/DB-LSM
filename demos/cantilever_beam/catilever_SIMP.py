@@ -6,15 +6,10 @@ from cellgen.problems import SIMPOptimProblem
 from cellgen.top import level_set_to_density
 from cellgen.mechanics import strain, stress_e
 
-import os
-
 from cellgen.problems.simp_problem import SIMPOptimProblemConfig
 from cellgen.utils.fast_linear_solver import solve_linear_problem
 
-os.chdir(os.path.dirname(__file__))
-
-
-class BeamProblem(SIMPOptimProblem):
+class CantileverSIMPProblem(SIMPOptimProblem):
     def __init__(self):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
             L=1.0, H=0.5, elx=100, ely=50, hole_x=6, hole_y=4,
@@ -61,11 +56,3 @@ class BeamProblem(SIMPOptimProblem):
         u_sol = fem.Function(self.V)
         solve_linear_problem(a, L, u_sol, bcs=self.bcs)
         return u_sol
-
-def beam_problem():
-    problem = BeamProblem()
-    result = problem.solve()
-    print(result)
-
-if __name__ == "__main__":
-    beam_problem()
