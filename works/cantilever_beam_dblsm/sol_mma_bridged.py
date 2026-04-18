@@ -23,6 +23,7 @@ def main():
         rho_min=1e-3,
         rho_max=1.0 - 1e-3,
         apply_density_filter=True,
+        density_filter_radius=1.5,
         apply_proj_filter=True,
         result_dir="mma_bridged/",
         result_filename="density_lsm_optim.xdmf",

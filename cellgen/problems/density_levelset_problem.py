@@ -73,7 +73,7 @@ class DensityLevelSetOptimProblemConfig:
 
     # ====================== filter settings  ======================
     apply_density_filter: bool = True
-    density_filter_radius: float = 3.0
+    density_filter_radius: float = 1.5   # set higher (3.0) for MBB optimization
     apply_proj_filter: bool = True
     apply_sensitivity_filter: bool = True
     sensitivity_filter_radius: float = 2.0
