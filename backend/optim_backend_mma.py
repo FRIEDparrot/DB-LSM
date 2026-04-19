@@ -66,11 +66,10 @@ def vol_constraint_phi(phi: np.ndarray,
         \left[1 - \frac{v_e\,\dfrac{\mathcal{H}_e^2}{\alpha^2}(1-e^{-\beta\phi_e})}
         {\displaystyle\sum_k v_k \frac{\mathcal{H}_k^2}{\alpha^2}(1-e^{-\beta\phi_k})}\right]
 
+    The second term is small so we can neglect it.
+
     Note for the stability, we will still use the boundary coefficient :math:`\mathcal{B}` to
-        substitute the derivative for stability.
-
-    .. math::
-
+        substitute the derivative for stability,
     :param phi: phi (cg1 array value)
     :param nodal_vols: nodal volume for each node.
     :param vol_frac:
@@ -87,8 +86,8 @@ def vol_constraint_phi(phi: np.ndarray,
     exp_arg = np.exp(np.clip(-beta * phi, -50.0, 50.0))
     boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
     nom = rho**2/alpha**2 * (1 - exp_arg)
-    corr_coef = 1 - (nodal_vols * nom)/np.dot(nodal_vols, nom)
-    dg_dphi = dg_dh * boundary_coef * corr_coef
+    # corr_coef = 1 - (nodal_vols * nom)/np.dot(nodal_vols, nom)
+    dg_dphi = dg_dh * boundary_coef # * corr_coef
     return g, dg_dphi
 
 
