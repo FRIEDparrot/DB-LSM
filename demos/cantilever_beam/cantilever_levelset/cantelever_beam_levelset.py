@@ -18,7 +18,7 @@ os.chdir(os.path.dirname(__file__))
 Level set Topology optimization solver 
 """
 # global parameters + region load definition
-elx, ely = 100, 50    # elements in x and y direction
+elx, ely = 100, 50    # elements in x and y direction (the mesh may affect the result) 
 
 def fixed_end(x):
     return np.isclose(x[0], 0.0, atol=1e-6)
@@ -78,7 +78,7 @@ def solve_optimization():
     # define a material property, create mesh and SDF function
     config =  LevelSetConfig(
         vol_frac=0.4,
-        max_iterations=100,
+        max_iterations=150,
         mu_lsm=10.0,
         velocity_factor=1.0,
         result_dir="level_set_optim_results/",

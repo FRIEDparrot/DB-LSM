@@ -25,7 +25,7 @@ def test_basic_properties():
 
     # Test 1: f(eta) = eta (when theta=0)
     x_eta = np.array([eta])
-    result_at_eta = threshold_heaviside(x_eta, eta, beta, theta=0.0)
+    result_at_eta = threshold_heaviside(x_eta, eta, beta, tau=0.0)
     print(f"\nTest 1: f(eta) = eta")
     print(f"  eta = {eta}, f(eta) = {result_at_eta[0]:.10f}")
     assert np.abs(result_at_eta[0] - eta) < 1e-10, "Failed: f(eta) != eta"
@@ -33,7 +33,7 @@ def test_basic_properties():
 
     # Test 2: f(0) ≈ 0, f(1) ≈ 1
     x_bounds = np.array([0.0, 1.0])
-    result_bounds = threshold_heaviside(x_bounds, eta, beta, theta=0.0)
+    result_bounds = threshold_heaviside(x_bounds, eta, beta, tau=0.0)
     print(f"\nTest 2: Boundary conditions")
     print(f"  f(0) = {result_bounds[0]:.10f} (should be ≈ 0)")
     print(f"  f(1) = {result_bounds[1]:.10f} (should be ≈ 1)")
@@ -43,7 +43,7 @@ def test_basic_properties():
 
     # Test 3: Monotonicity
     x_test = np.linspace(0, 1, 1000)
-    y_test = threshold_heaviside(x_test, eta, beta, theta=0.0)
+    y_test = threshold_heaviside(x_test, eta, beta, tau=0.0)
     diff = np.diff(y_test)
     print(f"\nTest 3: Monotonicity check")
     print(f"  All derivatives >= 0: {np.all(diff >= -1e-10)}")
@@ -77,7 +77,7 @@ def test_morphological_operations():
     input_step = np.where(x < 0.5, 0.1, 0.9)
 
     filter_obj = ThresholdProjectionFilter(beta=beta, eta=eta)
-    x_proj, x_eroded, x_dilated = filter_obj.apply_with_offset(input_step, delta=delta)
+    x_proj, x_eroded, x_dilated = filter_obj.apply_with_offset(input_step, offset=delta)
 
     mid_idx = len(x) // 2
     print(f"\nComparing operations in transition region around x={x[mid_idx]:.3f}:")
@@ -104,7 +104,7 @@ def test_different_volume_fractions():
     eta_values = [0.1, 0.3, 0.5, 0.7, 0.9]
 
     for eta in eta_values:
-        y = threshold_heaviside(x, eta, beta, theta=0.0)
+        y = threshold_heaviside(x, eta, beta, tau=0.0)
         idx = np.argmin(np.abs(x - eta))
         actual_at_eta = y[idx]
         error = abs(actual_at_eta - eta)
@@ -235,7 +235,7 @@ def plot_comprehensive_results():
     density_2d = 1.0 / (1.0 + np.exp(-beta * phi))
 
     # Apply threshold projection
-    density_proj = threshold_heaviside(density_2d, eta, beta, theta=0.0)
+    density_proj = threshold_heaviside(density_2d, eta, beta, tau=0.0)
 
     im = ax3.imshow(density_proj, extent=[0, 1, 0, 1], origin='lower',
                     cmap='RdYlBu_r', vmin=0, vmax=1)
@@ -249,8 +249,8 @@ def plot_comprehensive_results():
     # Plot 4: Morphological gradient (Dilated - Eroded)
     ax4 = axes[1, 1]
 
-    density_dilated = threshold_heaviside(density_2d, eta, beta, theta=delta)
-    density_eroded = threshold_heaviside(density_2d, eta, beta, theta=-delta)
+    density_dilated = threshold_heaviside(density_2d, eta, beta, tau=delta)
+    density_eroded = threshold_heaviside(density_2d, eta, beta, tau=-delta)
     morph_gradient = density_dilated - density_eroded
 
     im2 = ax4.imshow(morph_gradient, extent=[0, 1, 0, 1], origin='lower',

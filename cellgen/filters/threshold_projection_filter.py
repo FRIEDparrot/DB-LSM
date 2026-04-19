@@ -2,19 +2,21 @@ import numpy as np
 
 from cellgen.utils.integrate_functions import sigmoid
 
+"""
+Implement of the threshold projection filter for smoothing of the level-set projection density function.
+"""
 
-
-def threshold_heaviside(x:np.ndarray, eta, beta, theta):
+def threshold_heaviside(x:np.ndarray, eta, beta, tau):
     """
     Threshold heaviside smooth function, do it at center of (eta, eta)
 
     :param x:
     :param eta: threshold value, should be in (0, 1), we suggest using volume fraction here
     :param beta: steepness value, larger beta gives sharper transition
-    :param theta: offset, > 0 is dilated , < 0 is eroded
+    :param tau: offset, > 0 is dilated , < 0 is eroded
     :return:
     """
-    s = sigmoid(beta * (x - eta + theta))
+    s = sigmoid(beta * (x - eta + tau))
     num = eta * s
     den = 1.0 - eta + (2.0 * eta - 1.0) * s
     den = np.maximum(den, 1e-8) 
@@ -72,18 +74,18 @@ class ThresholdProjectionFilter:
         :param x: The input function (typically a density function).
         :return: The projected function after applying the threshold projection filter.
         """
-        x_new = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=0.0)
+        x_new = threshold_heaviside(x, eta=self.eta, beta=self.beta, tau=0.0)
         dx_new = threshold_heaviside_grad(x, eta=self.eta, beta=self.beta, theta=0.0)
         return x_new, dx_new
 
-    def apply_with_offset(self, x: np.ndarray, delta=0.01):
+    def apply_with_offset(self, x: np.ndarray, offset=0.01):
         """
 
         :param x:
-        :param delta: threshold to make dilation and erosion, larger delta gives more dilation and erosion
+        :param offset: threshold to make dilation and erosion, larger delta gives more dilation and erosion
         :return:
         """
-        x_proj = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=0.0)
-        x_dilated = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=delta)
-        x_eroded = threshold_heaviside(x, eta=self.eta, beta=self.beta, theta=-delta)
+        x_proj = threshold_heaviside(x, eta=self.eta, beta=self.beta, tau=0.0)
+        x_dilated = threshold_heaviside(x, eta=self.eta, beta=self.beta, tau=offset)
+        x_eroded = threshold_heaviside(x, eta=self.eta, beta=self.beta, tau=-offset)
         return x_proj, x_eroded, x_dilated

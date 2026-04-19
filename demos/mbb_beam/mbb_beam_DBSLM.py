@@ -9,7 +9,7 @@ from cellgen.problems import DensityLevelSetOptimProblemConfig
 
 class MBBDensityLSMProblem(DensityLSMOptimProblem):
     def __init__(self, config: DensityLevelSetOptimProblemConfig):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example()
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example(L=3.0, H=1.0)
         V0 = fem.functionspace(msh, ("DG", 0))
         super(MBBDensityLSMProblem, self).__init__(mat=mat, msh=msh, V0=V0, V1=V1, phi0=phi0, config=config)
         self.pressure = fem.Constant(msh, (0.0, -1e5))  # downward surface load

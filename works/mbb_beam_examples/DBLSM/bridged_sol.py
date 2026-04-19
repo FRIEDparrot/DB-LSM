@@ -13,7 +13,7 @@ def main():
         backend_type="mma-bridged",
         penalty=3.0,
         density_reinit_interval=10,
-        result_dir="density_bridged_results",
+        result_dir="density_bridged_results_largerLH",
         density_filter_radius=3.0,
     )
     problem = MBBDensityLSMProblem(config=config)
