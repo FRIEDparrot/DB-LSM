@@ -3,7 +3,6 @@ from dolfinx import mesh, fem
 from mpi4py import MPI
 import ufl
 
-from cellgen.sdf import reinitialize_level_set
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
 
@@ -15,6 +14,7 @@ def initialize_mbb_beam_example(
     hole_x = 4,
     hole_y = 2,
     radius=0.05,
+    void_factors=(2.0, 2.0)
 ):
     """
     Caution : We must constraint the DOFS in direction Z, or the results will degenerate
@@ -26,6 +26,7 @@ def initialize_mbb_beam_example(
     :param hole_x:
     :param hole_y:
     :param radius:
+    :param void_factors:
     :return:
     """
     def symmetric_facet(xx):
@@ -57,7 +58,7 @@ def initialize_mbb_beam_example(
         hole_x=hole_x,
         hole_y=hole_y,
         radius=radius,
-        void_factors=(2.0, 1.0),
+        void_factors=void_factors,
         dim=2,
     )
 
