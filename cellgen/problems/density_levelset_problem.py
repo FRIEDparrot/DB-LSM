@@ -45,6 +45,7 @@ from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMSchedulerConfig,
     UpdateStepType,
 )
+from tqdm import tqdm
 
 r"""
 Topology optimization using Level-set method with density-based updating 
@@ -180,6 +181,7 @@ class DensityLSMOptimProblem(
         self._build_density_backend()
         self.levelset_backend: LevelSetTypeBackend = self._build_levelset_backend()
 
+        self.progress_bar = tqdm()
         self.scheduler: DensityLSMScheduler = self._build_scheduler()
         self._xdmf: io.XDMFFile | None = None
 

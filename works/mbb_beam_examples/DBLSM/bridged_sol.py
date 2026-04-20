@@ -13,12 +13,12 @@ def main():
         backend_type="mma-bridged",
         penalty=3.0,
         density_reinit_interval=10,
-        result_dir="density_bridged_results_largerLH",
+        result_dir="density_bridged_results_large",
         density_filter_radius=3.0,
     )
-    problem = MBBDensityLSMProblem(config=config)
+    problem = MBBDensityLSMProblem(config=config, L=3.0, H=1.0, nelx=120, nely=40)
     print("Begin MBB beam optimization")
-
+    
     drv_cfg = DensityLSMDriverConfig()
     problem.solve(driver_config=drv_cfg)
     print("End MBB beam optimization")

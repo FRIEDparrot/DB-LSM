@@ -25,7 +25,7 @@ def main():
         apply_density_filter=True,
         density_filter_radius=1.5,
         apply_proj_filter=True,
-        result_dir="mma_bridged/",
+        result_dir="mma_bridged2/",
         result_filename="density_lsm_optim.xdmf",
     )
     problem = CantileverDBLSMProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)
