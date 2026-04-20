@@ -70,7 +70,7 @@ class DensityLevelSetOptimProblemConfig:
     history_filename: str = "history.csv"
     result_dir: str = "density_lsm_optim_results/"
     result_filename: str = "density_lsm_optim.xdmf"
-    norm_factor: float = 5.0  # factor to control the normalization of level-set function
+    norm_factor: float = 3.0  # factor to control the normalization of level-set function
 
     # ====================== filter settings  ======================
     apply_density_filter: bool = True
@@ -158,8 +158,7 @@ class DensityLSMOptimProblem(
         self.V0 = V0
         self.V1 = V1
         self.h_min = min_mesh_size(msh)
-        self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=5.0)
-
+        self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=config.norm_factor)
         self.phi = self.phi0.copy()  # copy an exact function
 
         self.penalty = config.penalty

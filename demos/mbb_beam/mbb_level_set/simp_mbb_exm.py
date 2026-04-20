@@ -22,7 +22,7 @@ class MBBBeamProblem(SIMPOptimProblem):
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             max_iterations=75,
-            filename="../mbb_simp/mbb_beam_result.xdmf",
+            result_filename="../mbb_simp/mbb_beam_result.xdmf",
         )
 
         super().__init__(

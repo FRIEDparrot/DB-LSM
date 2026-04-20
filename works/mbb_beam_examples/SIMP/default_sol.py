@@ -9,7 +9,7 @@ if __name__ == "__main__":
         vol_frac=0.4,
         max_iterations=50,
         filter_radius=1.5,
-        filename="mbb_simp_results_r3.0/simp_result.xdmf",
+        result_filename="mbb_simp_results_r3.0/simp_result.xdmf",
         penalty=3.0,
     )
     problem = MBBSIMPProblem(config=config)

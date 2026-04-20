@@ -29,7 +29,7 @@ class CantileverSIMPProblem(SIMPOptimProblem):
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             max_iterations=50,
-            filename="results/simp_result_opt_mma.xdmf",
+            result_filename="results/simp_result_opt_mma.xdmf",
             backend="mma",
         )
         super().__init__(

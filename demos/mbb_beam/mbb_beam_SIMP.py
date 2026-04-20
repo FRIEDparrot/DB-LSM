@@ -46,7 +46,7 @@ if __name__ == "__main__":
     config = SIMPOptimProblemConfig(
         vol_frac=0.4,
         max_iterations=50,
-        filename="mbb_beam_result.xdmf",
+        result_filename="mbb_beam_result.xdmf",
     )
     beam_problem = MBBSIMPProblem(config=config)
     beam_problem.solve()

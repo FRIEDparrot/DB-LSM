@@ -14,7 +14,9 @@ def main():
             backend_type="oc",
             penalty=3.0,
             density_reinit_interval=10,
-            result_dir=f"./filter_radius_cmp/radius_{radius}",
+            result_dir=f"./filter_radius_cmp",
+            result_filename=f"density_result_r{radius}.xdmf",
+            history_filename=f"filter_radius_history_r{radius}.xdmf",
             density_filter_radius=radius,
         )
         problem = MBBDensityLSMProblem(config=config, elx=200, ely=50)

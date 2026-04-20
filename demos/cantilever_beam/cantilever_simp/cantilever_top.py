@@ -34,7 +34,7 @@ class BeamProblem(SIMPOptimProblem):
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             max_iterations=50,
-            filename="results/simp_result.xdmf",
+            result_filename="results/simp_result.xdmf",
             backend="oc",
 
         )
