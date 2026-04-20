@@ -7,7 +7,7 @@ os.chdir(os.path.dirname(__file__))
 
 def main():
     print("Begin MBB beam optimization")
-    for radius in [1.0, 1.5, 2.0, 3.0]:
+    for radius in [3.0]:
         config = DensityLevelSetOptimProblemConfig(
             vol_frac=0.4,
             max_iterations=100,
@@ -17,7 +17,7 @@ def main():
             result_dir=f"./filter_radius_cmp/radius_{radius}",
             density_filter_radius=radius,
         )
-        problem = MBBDensityLSMProblem(config=config)
+        problem = MBBDensityLSMProblem(config=config, elx=200, ely=50)
         drv_cfg = DensityLSMDriverConfig()
         problem.solve(driver_config=drv_cfg)
     print("End MBB beam optimization")

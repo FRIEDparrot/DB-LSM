@@ -8,9 +8,9 @@ if __name__ == "__main__":
     config = SIMPOptimProblemConfig(
         vol_frac=0.4,
         max_iterations=50,
+        filter_radius=1.5,
+        filename="mbb_simp_results_r3.0/simp_result.xdmf",
         penalty=3.0,
-        filename="mbb_simp_results_r1.5/simp_result.xdmf",
-        filter_radius=1.5
     )
     problem = MBBSIMPProblem(config=config)
     print("Begin MBB beam optimization")

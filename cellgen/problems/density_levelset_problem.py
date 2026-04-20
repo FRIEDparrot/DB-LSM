@@ -138,7 +138,8 @@ class DensityLSMOptimProblem(
                  V0: fem.FunctionSpace,
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
-                 config: DensityLevelSetOptimProblemConfig = None):
+                 config: DensityLevelSetOptimProblemConfig = None,
+                 mask: fem.Function | None = None):
         """
         Level set optimization with density-based strategy.
 
@@ -158,6 +159,7 @@ class DensityLSMOptimProblem(
         self.V1 = V1
         self.h_min = min_mesh_size(msh)
         self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=5.0)
+
         self.phi = self.phi0.copy()  # copy an exact function
 
         self.penalty = config.penalty

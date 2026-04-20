@@ -80,12 +80,10 @@ def vol_constraint_phi(phi: np.ndarray,
     """
     rho = rho_from_phi(phi, alpha=alpha, V_f=vol_frac, beta=beta)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
-    # compute partial g / partial phi using chain rule
-    dg_dh = nodal_vols / total_volume
-
+    dg_dh = nodal_vols / total_volume    # compute partial g / partial phi using chain rule
     exp_arg = np.exp(np.clip(-beta * phi, -50.0, 50.0))
     boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
-    nom = rho**2/alpha**2 * (1 - exp_arg)
+    # nom = rho**2/alpha**2 * (1 - exp_arg)
     # corr_coef = 1 - (nodal_vols * nom)/np.dot(nodal_vols, nom)
     dg_dphi = dg_dh * boundary_coef # * corr_coef
     return g, dg_dphi
