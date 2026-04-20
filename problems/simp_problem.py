@@ -1,4 +1,4 @@
-import warnings
+from pathlib import Path
 from typing import Any
 
 from dolfinx import fem, mesh, io
@@ -12,6 +12,7 @@ from tqdm import tqdm
 from nullspace_optimizer import EuclideanOptimizable, nlspace_solve
 import nlopt
 
+from cellgen.optim import OptimizationHistory
 from cellgen.backend.optim_backend_mma import MMADensityBackend
 from cellgen.interfaces import DensityDisplacementInterface
 from cellgen.filters import DistanceBasedFilter, ProjectionFilter
@@ -25,7 +26,9 @@ from cellgen.utils import element_volumes, min_mesh_size
 class SIMPOptimProblemConfig:
     vol_frac: float
     max_iterations: int = 100
-    filename: str = "simp_result.xdmf"
+    result_dir: str = "./simp_results"
+    result_filename: str = "simp_result.xdmf"
+    history_filename: str = "simp_history.csv"
     penalty: float = 3.5
     filter_radius: float = 3.0
     rho_min: float = 1e-3
@@ -62,6 +65,7 @@ class SIMPOptimProblem(
 
         self.config = config
         self.backend = self._initialize_backend(config.backend)
+        self.history = OptimizationHistory()
 
     @abstractmethod
     def compute_displacement(self, mu: Any, lmbda: Any) -> fem.Function:
@@ -178,8 +182,13 @@ class SIMPOptimProblem(
 
         pbar = tqdm(range(cfg.max_iterations), desc="Optimization", ncols=100)
 
+
+
+        Path(cfg.result_dir).mkdir(parents=True, exist_ok=True)
+        result_path = Path(cfg.result_dir) / cfg.result_filename
+
         # start optimization
-        with io.XDMFFile(self.msh.comm, cfg.filename, "w") as xdmf:
+        with io.XDMFFile(self.msh.comm, result_path, "w") as xdmf:
             xdmf.write_mesh(self.msh)
             xdmf.write_function(rho, 0)
             for it in pbar:
@@ -216,12 +225,20 @@ class SIMPOptimProblem(
                     'Δ': f'{change:.1e}',
                     't': f'{iter_time:.2f}s'
                 })
-
+                self.history.add_iteration(
+                    vol_frac=volume_frac,
+                    iter_num=it + 1,
+                    strain_energy=obj,
+                    mnd=mnd_val,
+                    delta_t=iter_time,
+                )
                 if (it + 1) % 1 == 0:
                     rho.x.scatter_forward()  # Only scatter when writing to file
                     xdmf.write_function(rho, it + 1)
-
             pbar.close()
+
+        history_path = Path(cfg.result_dir) / cfg.history_filename
+        self.history.save_csv(str(history_path))
         return rho
 
     def nlspace_solve(self, filename="simp_result_nlspace.xdmf"):
