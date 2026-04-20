@@ -205,26 +205,17 @@ class SIMPOptimProblem(
                 volume_frac = np.sum(rho_array[design] * self.elem_vols[design]) / design_volume_total
 
                 # Compute expensive metrics every 5 iterations
-                if (it + 1) % 5 == 0:
-                    mnd_val = mnd(rho, rho_min=self.rho_min, rho_max=self.rho_max)
-                    rho_mean = rho_array[design].mean()
-                    iter_time = time.time() - t0
-                    pbar.set_postfix({
-                        'J': f'{obj:.3e}',
-                        'Vol': f'{volume_frac:.3f}',
-                        'MND': f'{mnd_val:.3f}',
-                        'ρ_mean': f'{rho_mean:.3f}',
-                        'Δ': f'{change:.1e}',
-                        't': f'{iter_time:.2f}s'
-                    })
-                else:
-                    # Light update without expensive metrics
-                    iter_time = time.time() - t0
-                    pbar.set_postfix({
-                        'Vol': f'{volume_frac:.3f}',
-                        'Δ': f'{change:.1e}',
-                        't': f'{iter_time:.2f}s'
-                    })
+                mnd_val = mnd(rho, rho_min=self.rho_min, rho_max=self.rho_max)
+                rho_mean = rho_array[design].mean()
+                iter_time = time.time() - t0
+                pbar.set_postfix({
+                    'J': f'{obj:.3e}',
+                    'Vol': f'{volume_frac:.3f}',
+                    'MND': f'{mnd_val:.3f}',
+                    'ρ_mean': f'{rho_mean:.3f}',
+                    'Δ': f'{change:.1e}',
+                    't': f'{iter_time:.2f}s'
+                })
 
                 if (it + 1) % 1 == 0:
                     rho.x.scatter_forward()  # Only scatter when writing to file

@@ -3,7 +3,7 @@ from dolfinx import mesh, fem
 from mpi4py import MPI
 import ufl
 
-
+from cellgen.sdf import reinitialize_level_set
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
 
@@ -16,14 +16,26 @@ def initialize_mbb_beam_example(
     hole_y = 2,
     radius=0.05,
 ):
+    """
+    Caution : We must constraint the DOFS in direction Z, or the results will degenerate
+
+    :param L:
+    :param H:
+    :param elx:
+    :param ely:
+    :param hole_x:
+    :param hole_y:
+    :param radius:
+    :return:
+    """
     def symmetric_facet(xx):
         return np.isclose(xx[0], 0.0, atol=1e-5)
 
     def roller_point(xx):
-        return np.logical_and(np.isclose(xx[0], L, atol= 3*L/ elx), np.isclose(xx[1], 0.0, atol=3*H/ely))  # Bottom-right corner
+        return np.logical_and(np.isclose(xx[0], L, atol= 2*L/ elx), np.isclose(xx[1], 0.0, atol=2*H/ely))  # Bottom-right corner
 
     def load_band(xx):
-        return np.logical_and(np.isclose(xx[0], 0.0, atol=3*L /elx), np.isclose(xx[1], H, atol=3*H/ely))  # Top-left corner band load
+        return np.logical_and(xx[0] <= 2*L/elx + 1e-10 , np.isclose(xx[1], H, atol=2*H/ely))  # Top-left corner band load
 
     # Create mesh
     msh = mesh.create_rectangle(
@@ -32,10 +44,22 @@ def initialize_mbb_beam_example(
         [elx, ely],
         cell_type=mesh.CellType.quadrilateral
     )
-
     mat = StructuralSteel
     V1 = fem.functionspace(msh, ("P", 1))
-    V2 = fem.functionspace(msh, ("Lagrange", 1, (msh.topology.dim,)))
+    V2 = fem.functionspace(msh, ("Lagrange", 1, (msh.geometry.dim,)))
+
+    # Initialize level-set with cosine holes pattern
+    phi0 = fem.Function(V1)
+    phi0 = initialize_holes(
+        phi0=phi0,
+        L=L,
+        W=H,
+        hole_x=hole_x,
+        hole_y=hole_y,
+        radius=radius,
+        void_factors=(2.0, 1.0),
+        dim=2,
+    )
 
     # MBB boundary conditions:
     # 1. Left side: x-roller — fix only the x-displacement (symmetry condition)
@@ -49,19 +73,6 @@ def initialize_mbb_beam_example(
     bc_right_bottom = fem.dirichletbc(fem.Constant(msh, 0.0), right_bottom_dofs_y, V2.sub(1))
 
     bcs = [bc_left, bc_right_bottom]
-
-    # Initialize level-set with cosine holes pattern
-    phi0 = fem.Function(V1)
-    phi0 = initialize_holes(
-        phi0=phi0,
-        L=L,
-        W=H,
-        hole_x=hole_x,
-        hole_y=hole_y,
-        radius=radius,
-        void_factor=1.0,
-        dim=2,
-    )
 
     # Load: downward line load over a small segment in the top-left corner
     load_boundary = mesh.locate_entities_boundary(msh, 1, load_band)

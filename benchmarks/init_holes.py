@@ -4,9 +4,9 @@ from dolfinx import fem
 from cellgen.sdf import reinitialize_level_set
 
 def initialize_holes(phi0: fem.Function,
-                     L, W, hole_x, hole_y,
-                     H=0, hole_z = 1,
-                     radius=0.05, void_factor=1.0, dim=2):
+    L, W, hole_x, hole_y,
+    H=0, hole_z = 1,
+    radius=0.05, void_factors=1.0, dim=2):
     """
     Initialize a region with normalized distributed holes
 
@@ -19,7 +19,7 @@ def initialize_holes(phi0: fem.Function,
     :param hole_y:
     :param hole_z:
     :param radius:
-    :param void_factor:
+    :param void_factors:
     :param dim: dimension of the problem, currently only support 2D
     :return:
     """
@@ -28,11 +28,13 @@ def initialize_holes(phi0: fem.Function,
     x = coords[:, 0]
     y = coords[:, 1]
     z = coords[:, 2] if dim == 3 else np.zeros_like(x)
+    void_factors= np.ones(3) * void_factors if isinstance(void_factors, (int, float)) else void_factors
 
+    phi0.x.array[:] = 1.0  # initialize the level set function to be positive (outside the holes) 
     # auto compute the space needs for holes
-    x_tot = hole_x * 2 * radius + (hole_x - 1) * void_factor * radius
-    y_tot = hole_y * 2 * radius + (hole_y - 1) * void_factor * radius
-    z_tot = hole_z * 2 * radius + (hole_z - 1) * void_factor * radius if dim == 3 else 0
+    x_tot = hole_x * 2 * radius + (hole_x - 1) * radius * void_factors[0]
+    y_tot = hole_y * 2 * radius + (hole_y - 1) * radius * void_factors[1]
+    z_tot = hole_z * 2 * radius + (hole_z - 1) * radius * void_factors[2]  if dim == 3 else 0
     assert x_tot < L, "Too many holes or too large radius for the given length L"
     assert y_tot < W, "Too many holes or too large radius for the given height H"
     if dim == 3:
