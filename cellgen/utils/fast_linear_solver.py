@@ -44,3 +44,8 @@ def solve_linear_problem(
 
     solver.solve(b, u.x.petsc_vec)
     u.x.scatter_forward()
+    
+    # Clean up PETSc objects explicitly
+    solver.destroy()
+    A.destroy()
+    b.destroy()

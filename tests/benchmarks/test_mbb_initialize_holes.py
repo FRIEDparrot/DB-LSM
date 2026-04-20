@@ -75,7 +75,7 @@ def test_initialize_holes_2d_6x3_visual() -> None:
         hole_x=hole_x,
         hole_y=hole_y,
         radius=0.1,
-        void_factor=1.0,
+        void_factors=1.0,
         dim=2,
     )
     phi.x.scatter_forward()
@@ -115,7 +115,7 @@ def test_initialize_holes_3d_4x2x2_visual() -> None:
         hole_y=hole_y,
         hole_z=hole_z,
         radius=0.08,
-        void_factor=1.0,
+        void_factors=1.0,
         dim=3,
     )
     phi.x.scatter_forward()

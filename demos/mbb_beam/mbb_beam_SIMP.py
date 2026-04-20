@@ -1,10 +1,12 @@
-from dolfinx import fem
+from dolfinx import  mesh, fem
 import ufl
+from dolfinx.fem import bcs
 from dolfinx.fem.petsc import LinearProblem
 
 from cellgen.benchmarks import initialize_mbb_beam_example
 from cellgen.problems import SIMPOptimProblem, SIMPOptimProblemConfig
 from cellgen.mechanics import stress_e, strain
+from cellgen.utils.fast_linear_solver import solve_linear_problem
 
 
 class MBBSIMPProblem(SIMPOptimProblem):
@@ -12,9 +14,9 @@ class MBBSIMPProblem(SIMPOptimProblem):
                  config: SIMPOptimProblemConfig,
                  L=1.5,
                  H=0.5,
-                 elx=100,
-                 ely=35,
-                 hole_x=4,
+                 elx=120,
+                 ely=40,
+                 hole_x=6,
                  hole_y=2):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example(
             hole_x=hole_x, hole_y=hole_y, elx=elx, ely=ely, L=L, H=H
@@ -34,6 +36,17 @@ class MBBSIMPProblem(SIMPOptimProblem):
         eps_v = strain(v)
         a = ufl.inner(sigma_u, eps_v) * ufl.dx
         L = ufl.inner(self.pressure, v) * self.ds_load
-        problem = LinearProblem(a, L, petsc_options_prefix="fem", bcs=self.bcs)
-        u_sol = problem.solve()
+        u_sol = fem.Function(self.V2)
+        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
         return u_sol
+
+if __name__ == "__main__":
+    import os
+    os.chdir(os.path.dirname(__file__))
+    config = SIMPOptimProblemConfig(
+        vol_frac=0.4,
+        max_iterations=50,
+        filename="mbb_beam_result.xdmf",
+    )
+    beam_problem = MBBSIMPProblem(config=config)
+    beam_problem.solve()
