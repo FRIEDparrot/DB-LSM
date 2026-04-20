@@ -1,2 +1,3 @@
+from .init_holes import initialize_holes
 from .cantilever_beam import initialize_cantilever_example
 from .mbb_beam import initialize_mbb_beam_example
