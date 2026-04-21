@@ -19,6 +19,7 @@ from cellgen.backend import (
     ObjectiveResult, MMADensityBackend, DensityBridgedTypeBackend
 )
 from cellgen.problems.DensityLSMProblemProtocol import (
+    DensityLSMConfigProtocol,
     DensityLSMProblemProtocol,
     DensityLSMOptimTargetResult,
 )
@@ -62,7 +63,7 @@ DENSITY_LSM_BACKEND_TYPE = Literal["oc", "mma", "mma-bridged"]
 
 
 @dataclass
-class DensityLevelSetOptimProblemConfig:
+class DensityLevelSetOptimProblemConfig(DensityLSMConfigProtocol):
     """
     Configuration for the density-level-set optimization problem.
     """
