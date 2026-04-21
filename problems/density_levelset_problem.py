@@ -326,16 +326,19 @@ class DensityLSMOptimProblem(
         u = self.compute_displacement(mu_func, lmbda_func)
 
         eps_u = strain(u)
-        sgm_u = stress_e(mu_func, lmbda_func, eps_u)
+        sgm_u0 = stress_e(mu=self.mat.mu, lmbda=self.mat.lmbda, epsilon=eps_u)
         v = ufl.TestFunction(self.V0)  # V is the vector in target space
 
         # compute strain energy density
-        J_expr = ufl.inner(sgm_u, eps_u) * v * ufl.dx
+        J_expr = ufl.inner(sgm_u0, eps_u) * v * ufl.dx
         J_i = fem.assemble_vector(fem.form(
             J_expr
-        ))  # Energy density at each element
-        J_cell = J_i.array
-        J_avg = J_cell / self.elem_vols
+        ))  # u K_0 u, where K_0 is the stiffness matrix without density scaling
+        J_cell = J_i.array  # \int u^T K_0 u  dx
+        J_avg = J_cell / self.elem_vols  # u^T K_0 u
+
+        rho_p = self.config.rho_min + (1.0 - self.config.rho_min) * rho ** self.config.penalty
+        J_cell_penalized = rho_p * J_cell
 
         # compute gradient, and also apply gradient filter
         dJ_drho_b = - self.penalty * (1.0 - cfg.rho_min) * \
@@ -349,7 +352,7 @@ class DensityLSMOptimProblem(
         shape_sensitivity = -J_avg
         return DensityLSMOptimTargetResult(
             rho_filtered=rho_filtered,
-            J=J_cell.sum(),
+            J=J_cell_penalized.sum(),
             dJ_drho=dJ_drho_filtered,
             beta=shape_sensitivity,
         )
