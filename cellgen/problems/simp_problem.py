@@ -98,9 +98,9 @@ class SIMPOptimProblem(
         """
         cfg = self.config
         epsilon = strain(u)
-        sigma  = stress_e(self.mu, self.lmbda, epsilon)
-        # Assemble element-wise
-        energy_density = ufl.inner(sigma, epsilon)  #  E_{ijkl}^0 \epsilon_{ij}   \epsilon_{kl}
+        sigma_u0  = stress_e(self.mu, self.lmbda, epsilon)
+        #  E_{ijkl}^0 \epsilon_{ij} \epsilon_{kl}  = u^T K_0 u
+        energy_density = ufl.inner(sigma_u0, epsilon)
         v = ufl.TestFunction(self.V0)
         form = fem.form(energy_density * v * ufl.dx)
 
@@ -108,11 +108,15 @@ class SIMPOptimProblem(
         J_cell = J_i.array
         J_avg = J_cell / self.elem_vols
 
+        # compute : rho^p * u^T K_0 u
+        rho_p = self.config.rho_min + (1.0 - self.config.rho_min) * rho ** self.config.penalty
+        J_cell_penalized = rho_p * J_cell
+
         # REMOVED: scatter_reverse() - not needed since we use array directly
         # Compute sensitivity dc/drho using pre-computed constants
         dc_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * J_avg
-        return J_cell, dc_drho
-
+        return J_cell_penalized, dc_drho
+    
     def optim_target(self, rho: np.ndarray, add_filter=True) -> tuple[np.ndarray, float, np.ndarray]:
         """
         resolved double-filtering problem in the rho (only apply dist filter on sensitivity)
@@ -141,7 +145,7 @@ class SIMPOptimProblem(
         dc_drho_real = dc_drho_filtered * factor # chain rule for projection
         obj = np.sum(c_i)
 
-        return rho_filtered,float(obj), dc_drho_real
+        return rho_filtered, float(obj), dc_drho_real
 
     def initialize_density(self) -> tuple[fem.Function, None]:
         """
