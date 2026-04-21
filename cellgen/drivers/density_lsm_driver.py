@@ -22,21 +22,12 @@ from cellgen.schedulers.density_lsm_scheduler import (
 )
 from cellgen.sdf import normalize_levelset
 from cellgen.optim import optimization_criteria
-from cellgen.top import rho_from_phi, phi_from_rho
 from cellgen.utils import solve_l2_projection, min_mesh_size
 
 """
 Problems controls Drivers
 Drivers provide interface only 
 """
-
-
-class NucleationResult(NamedTuple):
-    delta_nuc: np.ndarray  # the delta_phi after nucleation, in DG0 space, adding to the delta_phi
-    n_nucleated: int  # number of cells where hole was punched
-    ref_sensitivity: float  # the interface reference value used (for logging)
-    threshold: float  # actual threshold applied
-
 
 class _ObjectiveCallingParams(NamedTuple):
     rho_filtered: np.ndarray
@@ -58,10 +49,16 @@ class DensityLSMDriverConfig:
     filter_levelset_in_density: bool = False
     # ====================== Nucleation configs =======================
     hole_nucleation: bool = False  # whether to allow manually hole nucleation in OC density mode
-    nucleation_depth: int = -0.15   # the phi value to set for nucleated holes, should be negative and not too close to 0 to avoid vanishing holes
-    nucleation_factor: float = 1.2  # control \mathcal{K} in the nucleation
-    min_nucleation_iter: int = 10  # minimum iteration to allow nucleation (to avoid early-stage noise)
-    nucleation_interval: int = 5  # minimum interval to do the next nucleation (during the optimization)
+    log_nucleation_info: bool = True  # whether to print nucleation info during optimization
+    nucleation_phi_lim: float = 0.98  # prevent nucleation at boundary
+    nucleation_depth: int = -0.15     # the phi value to set for nucleated holes, should be negative and not too close to 0 to avoid vanishing holes
+    nucleation_factor: float = 1.3    # control \mathcal{K} in the nucleation
+    min_nucleation_iter: int = 5      # minimum iteration to allow nucleation (to avoid early-stage noise)
+    nucleation_interval: int = 5      # minimum interval to do the next nucleation (during the optimization)
+    nucleation_top_frac: float = 0.02 # take top 10% of qualifying candidates by benefit
+
+    nucleation_max_count: int = 100    # absolute cap per nucleation event
+    nucleation_min_count: int = 5      # take at least this holes
 
 class DensityLSMDriver:
     """Three-stage driver coordinating density bridge and velocity updates."""
@@ -212,6 +209,27 @@ class DensityLSMDriver:
             rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens, meta
         )
         phi_act = self._update_with_select(self.active_update_type, phi, obj)
+
+        # do post hole-nucleation
+        if (self.config.hole_nucleation and
+                not  self._have_cached_fem
+                and  self.active_update_type == UpdateStepType.DENSITY):
+            phi_dg0 = fem.Function(self.problem.V0)
+            phi_dg0.interpolate(phi)
+            phi_dg0_arr, nuc = self._hole_nucleation(
+                phi=phi_dg0.x.array,rho=obj.rho_filtered, dJ_drho=obj.dJ_drho
+            )
+            if nuc :
+                # re-forward cast and re-compute obj
+                phi_act = solve_l2_projection(self._to_function(phi_dg0_arr), V1=self.problem.V1)
+                rho2, drho_dphi2, meta2 = self.problem.forward_cast(phi_act)
+                _, J, dJ_drho2, shape_sens2 = self.problem.optim_target(rho2.x.array)
+                # cache for the next step
+                self._cached_fem_result = _ObjectiveCallingParams(
+                    rho2.x.array, drho_dphi2.x.array, J, dJ_drho2, shape_sens2, meta2,
+                )
+                self._have_cached_fem = True
+
         if self.compare_current_step:
             # update the method of next step (also store cache)
             return self._update_compare(phi, phi_act, obj)
@@ -227,10 +245,10 @@ class DensityLSMDriver:
 
         :param update_type:
         :param obj: the parameters needed for calling the update function
-        :param meta: the meta info from forward cast, which may be used for some backend update
-        :return:    phi_new
+        :return: phi_new
         """
         if update_type == UpdateStepType.DENSITY:
+            # the dg0 interpolation of function phi
             return self._update_density(
                 phi, rho_filtered=obj.rho_filtered, drho_dphi=obj.drho_dphi, J=obj.J,
                 dJ_drho=obj.dJ_drho, meta=obj.meta
@@ -273,9 +291,7 @@ class DensityLSMDriver:
         )
         # 2. Evaluate FEM for trial step
         rho_i, drho_dphi_i, meta_i = self.problem.forward_cast(phi_ina)
-        res_i = self.problem.optim_target(
-            rho=rho_i.x.array
-        )
+        res_i = self.problem.optim_target(rho=rho_i.x.array)
         deltaJ_i = res_i.J - obj.J
 
         # 3. Compare the OIA & Switch the logic
@@ -322,7 +338,6 @@ class DensityLSMDriver:
         """
         alpha = meta["alpha"]
         beta = self.scheduler.get_beta()
-        # the dg0 interpolation of function phi
         phi_dg0_fn = fem.Function(self.problem.V0)
         phi_dg0_fn.interpolate(phi)
         phi_cells = phi_dg0_fn.x.array  # DG0 values at cell centers
@@ -363,64 +378,52 @@ class DensityLSMDriver:
             raise ValueError(f"Unsupported density backend, both density and density-bridged backend are None")
         # ensure the phi_new in range
         phi_new_dg0 = np.clip(phi_new_dg0, -1 + 1e-5, 1 - 1e-5)
-        # punch holes by nucleation if enabled
-        if self.config.hole_nucleation:
-            phi_new_dg0 = self._hole_nucleation(
-                phi_new_dg0,
-                rho=rho_filtered,
-                dJ_drho=dJ_drho,
-            )
         phi_new = solve_l2_projection(self._to_function(phi_new_dg0), V1=self.problem.V1)
         if self.config.filter_levelset_in_density:
             phi_new = self.problem.filter_level_set(phi_new)
         return phi_new
 
-    def _hole_nucleation(
-            self,
-            phi: np.ndarray,
-            rho: np.ndarray,
-            dJ_drho: np.ndarray,
-    ) -> np.ndarray:
-        r"""
-        The generation of phi gives :
-
-        .. math::
-            \mathscr{F}_{e} = -\mathcal{K} \frac{\rho}{p} \overline{\frac{ \partial J }{ \partial \rho_{e} }}  - \lambda
-
-        We generate holes where :math:`\mathscr{F}_{e} < 0`.
-        In this part we only punch holes in the density stage, but in real case, we can also
-            punch holes in the heuristic stage. But don't punch in level-set stage for better convergence.
-
-        :param phi: DG0, phi values at cell centers
-        :param rho: DG0, filtered density at cell centers
-        :param dJ_drho: DG0, always <= 0
-        :return NucleationResult with diagnostic values for logging.
-        """
+    def _hole_nucleation(self, phi, rho, dJ_drho) -> tuple[np.ndarray, bool]:
         iteration = self.scheduler.iteration
-        if self.scheduler.stage != SchedulerStage.DENSITY \
-            or iteration < self.config.min_nucleation_iter \
-            or self._last_nucleate_iteration + self.config.nucleation_interval > iteration:
-            return phi  # skip nucleation in early iterations to avoid noise
+        sch_cfg = self.scheduler_cfg
+        if (self.scheduler.stage != SchedulerStage.DENSITY
+                or self.scheduler.iteration > sch_cfg.density_iteration_prop * sch_cfg.max_iterations
+                or iteration < self.config.min_nucleation_iter
+                or self._last_nucleate_iteration + self.config.nucleation_interval > iteration):
+            return phi, False
 
         cfg = self.config
-        pcfg = self.problem.config
-        p = pcfg.penalty
+        p = self.problem.config.penalty
         Lmbda = optimization_criteria(
-            rho=rho,
-            dc_drho=dJ_drho,
+            rho=rho, dc_drho=dJ_drho,
             elem_vols=self.problem.elem_vols,
-            vol_frac= pcfg.vol_frac,
+            vol_frac=self.problem.config.vol_frac,
             zeta=0.2,
         )
         F_e = cfg.nucleation_factor * (-rho / p * dJ_drho) - Lmbda
-        nucleate_mask = (F_e < 0) & (phi > 0) # only nucleate new holes in solid region
+        candidate_mask = (F_e < 0) & (phi > cfg.nucleation_phi_lim)
+        n_candidates = int(np.sum(candidate_mask))
+
+        # Too few → likely oscillation noise, skip
+        if n_candidates * cfg.nucleation_top_frac < cfg.nucleation_min_count:
+            return phi, False
+
+        candidate_idx = np.where(candidate_mask)[0]
+        sorted_idx = candidate_idx[np.argsort(F_e[candidate_idx])]  # most negative first
+
+        n_select = min(
+            max(int(n_candidates * cfg.nucleation_top_frac), cfg.nucleation_min_count),
+            cfg.nucleation_max_count,
+        )
+        selected_idx = sorted_idx[:n_select]
         phi_new = phi.copy()
-        phi_new[nucleate_mask] = cfg.nucleation_depth
-        n_nucleated = np.sum(nucleate_mask)
-        if n_nucleated > 0:
-            print(f"  Nucleating {n_nucleated} holes with reference sensitivity {np.min(-rho / p * dJ_drho):.2e} and threshold {Lmbda:.2e}")
-            self._last_nucleate_iteration = self.scheduler.iteration
-        return phi_new
+        phi_new[selected_idx] = cfg.nucleation_depth
+
+        ref_sens = float(np.min(-rho / p * dJ_drho))
+        print(f"  Nucleating {n_select}/{n_candidates} candidates "
+              f"(ref_sens={ref_sens:.2e}, threshold={Lmbda:.2e})")
+        self._last_nucleate_iteration = iteration
+        return phi_new, True
 
     def _update_levelset(self, phi, J: float, shape_sens: np.ndarray) -> fem.Function:
         beta_fn = fem.Function(self.problem.V0)

@@ -1,10 +1,10 @@
 from dolfinx import  mesh, fem
 import ufl
-from dolfinx.fem.petsc import LinearProblem
 
 from cellgen.benchmarks import initialize_mbb_beam_example
 from cellgen.problems import SIMPOptimProblem, SIMPOptimProblemConfig
 from cellgen.mechanics import stress_e, strain
+from cellgen.utils import solve_linear_problem
 
 class MBBSIMPProblem(SIMPOptimProblem):
     def __init__(self,
@@ -33,8 +33,10 @@ class MBBSIMPProblem(SIMPOptimProblem):
         eps_v = strain(v)
         a = ufl.inner(sigma_u, eps_v) * ufl.dx
         L = ufl.inner(self.pressure, v) * self.ds_load
-        problem = LinearProblem(a, L, bcs=self.bcs, petsc_options_prefix="fem", petsc_options={"ksp_type": "preonly", "pc_type": "lu"})
-        u_sol = problem.solve()
+        u_sol = fem.Function(self.V2)
+        # problem = LinearProblem(a, L, bcs=self.bcs, petsc_options_prefix="fem", petsc_options={"ksp_type": "preonly", "pc_type": "lu"})
+
+        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
         return u_sol
 
 def main():

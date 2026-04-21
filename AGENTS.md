@@ -6,6 +6,9 @@ NOT Run ANY TEST SCRIT unless I clearly specify, since the environment is wsl co
 If the current environment is wsl, when run the test, always include the 
     current project directory in the PYTHONPATH, so that it can import the local package. 
 
+## TOP RULE 
+never modify the file under `archives` folder
+
 ## Codebase orientation
 - `cellgen/` hosts the FEniCSx-based topology optimization code; key pieces are `top/` (density/level-set routines), `optim/` (OC backend), `filters/` (Helmholtz, distance, projection), `sdf/` (level-set utilities), and `materials/` (MaterialProperty definitions).
 - `cellgen/top/density_levelset_problem.py` implements the hybrid problem; `log_epoch` lives on the problem (protocol-enforced) and records stage, method, plateau flag, mnd/gsr, objective `J`, elapsed time, and iteration into `OptimizationHistory` while printing a concise line and optionally writing XDMF snapshots.

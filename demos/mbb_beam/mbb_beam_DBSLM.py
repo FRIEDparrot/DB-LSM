@@ -10,8 +10,15 @@ from cellgen.utils import solve_linear_problem
 class MBBDensityLSMProblem(DensityLSMOptimProblem):
     def __init__(self,
                  config: DensityLSMProblemConfig,
-                 **kwargs):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example(**kwargs)
+                 L=1.5,
+                 H=0.5,
+                 elx=120,
+                 ely=40,
+                 hole_x=6,
+                 hole_y=2):
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example(
+            hole_x=hole_x, hole_y=hole_y, elx=elx, ely=ely, L=L, H=H,
+        )
         V0 = fem.functionspace(msh, ("DG", 0))
         super(MBBDensityLSMProblem, self).__init__(mat=mat, msh=msh, V0=V0, V1=V1, phi0=phi0, config=config)
         self.pressure = fem.Constant(msh, (0.0, -1e6))  # downward surface load
