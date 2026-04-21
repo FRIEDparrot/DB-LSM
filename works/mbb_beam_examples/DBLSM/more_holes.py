@@ -8,17 +8,17 @@ os.chdir(os.path.dirname(__file__))
 def main():
     config = DensityLSMProblemConfig(
         vol_frac=0.4,
-        max_iterations=15,
+        max_iterations=50,
         use_HJ_steps=False,
-        backend_type="mma-bridged",
+        backend_type="oc",
         penalty=3.0,
         density_reinit_interval=10,
-        result_dir="density_bridged_results",
+        result_dir="density_lsm_results",
         density_filter_radius=1.5,
     )
     problem = MBBDensityLSMProblem(
         config=config, L=4.0, H = 1.0,
-        elx=100, ely=25, hole_x=8, hole_y=3, radius=0.05, 
+        elx=100, ely=25, hole_x=8, hole_y=3,
     )
     print("Begin MBB beam optimization")
 

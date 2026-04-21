@@ -116,7 +116,7 @@ class SIMPOptimProblem(
         # Compute sensitivity dc/drho using pre-computed constants
         dc_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * J_avg
         return J_cell_penalized, dc_drho
-    
+
     def optim_target(self, rho: np.ndarray, add_filter=True) -> tuple[np.ndarray, float, np.ndarray]:
         """
         resolved double-filtering problem in the rho (only apply dist filter on sensitivity)
