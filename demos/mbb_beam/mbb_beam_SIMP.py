@@ -23,7 +23,7 @@ class MBBSIMPProblem(SIMPOptimProblem):
         )
         V0 = fem.functionspace(msh, ("DG", 0))
         super(MBBSIMPProblem, self).__init__(mat=mat, msh=msh, V0=V0, config=config)
-        self.pressure = fem.Constant(msh, (0.0, -1e5))  # downward surface load
+        self.pressure = fem.Constant(msh, (0.0, -1e6))  # downward surface load
         self.V2 = V2
         self.bcs = bcs
         self.ds_load = ds_load

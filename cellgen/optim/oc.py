@@ -1,5 +1,4 @@
-import numpy as np 
-from dolfinx import fem
+import numpy as np
 from typing import Literal
 
 OC_Method = Literal["asymptotic", "bisection"]
@@ -8,7 +7,7 @@ def optimization_criteria(
         rho: np.ndarray, dc_drho: np.ndarray,
         elem_vols: np.ndarray, vol_frac: float, zeta: float=0.2, precision: float = 0.001,
         lmbda_range: tuple = (1e-15, 1e6), lmbda_precision: float = 1e-15, rho_min: float = 1e-3,
-        rho_max: float = 1.0, method: OC_Method = "asymptotic") -> tuple[np.ndarray, float]:
+        rho_max: float = 1.0, method: OC_Method = "asymptotic") -> float:
     """
     Optimization Criteria Solver for density-based topology optimization.
     

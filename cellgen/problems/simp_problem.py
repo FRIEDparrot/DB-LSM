@@ -181,9 +181,6 @@ class SIMPOptimProblem(
         design_volume_total = np.sum(self.elem_vols[design])
 
         pbar = tqdm(range(cfg.max_iterations), desc="Optimization", ncols=100)
-
-
-
         Path(cfg.result_dir).mkdir(parents=True, exist_ok=True)
         result_path = Path(cfg.result_dir) / cfg.result_filename
 
