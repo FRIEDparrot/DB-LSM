@@ -322,19 +322,10 @@ class DensityLSMDriver:
         """
         alpha = meta["alpha"]
         beta = self.scheduler.get_beta()
-
-        # punch holes by nucleation if enabled
-        if self.config.hole_nucleation:
-            phi.x.array[:] = self._hole_nucleation(
-                phi.x.array,
-                rho=rho_filtered,
-                dJ_drho=dJ_drho,
-            )
-
         # the dg0 interpolation of function phi
-        phi_dg0 = fem.Function(self.problem.V0)
-        phi_dg0.interpolate(phi)
-        phi_cells = phi_dg0.x.array  # DG0 values at cell centers
+        phi_dg0_fn = fem.Function(self.problem.V0)
+        phi_dg0_fn.interpolate(phi)
+        phi_cells = phi_dg0_fn.x.array  # DG0 values at cell centers
         # compute boundary coefficient for diminish the sensitivity on the boundary
         exp_arg = np.exp(np.clip(-beta * phi_cells, -50.0, 50.0))
         boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
@@ -372,6 +363,13 @@ class DensityLSMDriver:
             raise ValueError(f"Unsupported density backend, both density and density-bridged backend are None")
         # ensure the phi_new in range
         phi_new_dg0 = np.clip(phi_new_dg0, -1 + 1e-5, 1 - 1e-5)
+        # punch holes by nucleation if enabled
+        if self.config.hole_nucleation:
+            phi_new_dg0 = self._hole_nucleation(
+                phi_new_dg0,
+                rho=rho_filtered,
+                dJ_drho=dJ_drho,
+            )
         phi_new = solve_l2_projection(self._to_function(phi_new_dg0), V1=self.problem.V1)
         if self.config.filter_levelset_in_density:
             phi_new = self.problem.filter_level_set(phi_new)
@@ -390,13 +388,14 @@ class DensityLSMDriver:
             \mathscr{F}_{e} = -\mathcal{K} \frac{\rho}{p} \overline{\frac{ \partial J }{ \partial \rho_{e} }}  - \lambda
 
         We generate holes where :math:`\mathscr{F}_{e} < 0`.
+        In this part we only punch holes in the density stage, but in real case, we can also
+            punch holes in the heuristic stage. But don't punch in level-set stage for better convergence.
 
         :param phi: DG0, phi values at cell centers
         :param rho: DG0, filtered density at cell centers
         :param dJ_drho: DG0, always <= 0
         :return NucleationResult with diagnostic values for logging.
         """
-
         iteration = self.scheduler.iteration
         if self.scheduler.stage != SchedulerStage.DENSITY \
             or iteration < self.config.min_nucleation_iter \

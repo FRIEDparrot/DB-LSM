@@ -1,6 +1,26 @@
 
 The initial reference for this implementation is ["A level set method for structural topology optimization"](https://doi.org/10.1016/S0045-7825(02)00559-5) by Y. Wang et al., 2003.
 
+
+## Attention 
+Not use dolfinx's default `LinearProblem.solve()` to write `compute_displacement` 
+
+Either config following options explicitly :
+```python 
+problem = LinearProblem(
+    a, L, bcs=self.bcs, petsc_options_prefix="fem", 
+    petsc_options={"ksp_type": "preonly", "pc_type": "lu"}
+)
+```
+or use our `fast_linear_solver`: 
+
+```git
+from cellgen.utils import solve_linear_problem
+
+u = fem.Function(self.V2)  # container of result
+solve_linear_problem(a, L, u, bcs=self.bcs)
+```
+
 ## Documentation
 
 1. Generate RST API stubs for the `cellgen` package only (tests and `microgen` are excluded):

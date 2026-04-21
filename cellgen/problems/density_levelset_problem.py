@@ -63,7 +63,7 @@ DENSITY_LSM_BACKEND_TYPE = Literal["oc", "mma", "mma-bridged"]
 
 
 @dataclass
-class DensityLevelSetOptimProblemConfig(DensityLSMConfigProtocol):
+class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     """
     Configuration for the density-level-set optimization problem.
     """
@@ -130,7 +130,7 @@ class DensityLevelSetOptimProblemConfig(DensityLSMConfigProtocol):
 class DensityLSMOptimProblem(
     ABC,
     DensityDisplacementInterface,
-    DensityLSMProblemProtocol
+    DensityLSMProblemProtocol,
 ):
     def __init__(self,
                  mat: MaterialProperty,
@@ -138,7 +138,7 @@ class DensityLSMOptimProblem(
                  V0: fem.FunctionSpace,
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
-                 config: DensityLevelSetOptimProblemConfig = None,
+                 config: DensityLSMProblemConfig = None,
                  mask: fem.Function | None = None):
         """
         Level set optimization with density-based strategy.
@@ -150,9 +150,9 @@ class DensityLSMOptimProblem(
         :param config: configures for the problem solver
         """
         if config is None:
-            config = DensityLevelSetOptimProblemConfig()
+            config = DensityLSMProblemConfig()
 
-        self.config: DensityLevelSetOptimProblemConfig = config
+        self.config: DensityLSMProblemConfig = config
         self.mat = mat
         self.msh = msh
         self.V0 = V0
@@ -182,7 +182,7 @@ class DensityLSMOptimProblem(
         self._build_density_backend()
         self.levelset_backend: LevelSetTypeBackend = self._build_levelset_backend()
 
-        self.progress_bar = tqdm()
+        self.progress_bar = tqdm(iterable=range(config.max_iterations), desc="Optimizing", unit="iter")
         self.scheduler: DensityLSMScheduler = self._build_scheduler()
         self._xdmf: io.XDMFFile | None = None
 
@@ -455,20 +455,17 @@ class DensityLSMOptimProblem(
             mean_rc=self.scheduler.last_mean_rc,
             cv=self.scheduler.last_obj_cv
         )
-        print(
-            "epoch: {}, method: {}, plateau: {}, J: {:.4f} time: {:.2f}s, mnd: {:.3f}, gsr: {:.3f}, vol: {:.3f}, beta:{:.3f}".format(
-                iter_idx,
-                method.value,
-                plateau,
-                objective_val if objective_val is not None else 0.0,
-                elapsed,
-                mnd_val,
-                gsr_val,
-                vol_frac,
-                self.scheduler.get_beta()
-            )
-        )
 
+        self.progress_bar.update()
+        self.progress_bar.set_postfix({
+            "method": method.value,
+            "J": f"{objective_val:.4f}",
+            "plateau": plateau,
+            "mnd": f"{mnd_val:.3f}",
+            "gsr": f"{gsr_val:.3f}",
+            "vol": f"{vol_frac:.3f}",
+            "beta": f"{self.scheduler.get_beta():.3f}",
+        })
         if self._xdmf is not None:
             rho_fn.name = "rho"
             self._xdmf.write_function(rho_fn, iter_idx)

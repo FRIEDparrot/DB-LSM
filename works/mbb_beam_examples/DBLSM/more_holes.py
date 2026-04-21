@@ -1,12 +1,12 @@
 import os
 from demos.mbb_beam.mbb_beam_DBSLM import MBBDensityLSMProblem
-from cellgen.problems import DensityLevelSetOptimProblemConfig
+from cellgen.problems import DensityLSMProblemConfig
 from cellgen.drivers import DensityLSMDriverConfig
 
 os.chdir(os.path.dirname(__file__))
 
 def main():
-    config = DensityLevelSetOptimProblemConfig(
+    config = DensityLSMProblemConfig(
         vol_frac=0.4,
         max_iterations=15,
         use_HJ_steps=False,

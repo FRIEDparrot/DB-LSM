@@ -10,7 +10,7 @@ from cellgen.problems.simp_problem import SIMPOptimProblemConfig
 from cellgen.utils.fast_linear_solver import solve_linear_problem
 
 class CantileverSIMPProblem(SIMPOptimProblem):
-    def __init__(self):
+    def __init__(self, config: SIMPOptimProblemConfig):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
             L=1.0, H=0.5, elx=100, ely=50, hole_x=6, hole_y=4,
         )
@@ -25,13 +25,6 @@ class CantileverSIMPProblem(SIMPOptimProblem):
             tol=1e-5,
         )
         self.simp_rho.x.array[:] = np.where(self.simp_rho.x.array > 0.4, 0.8, 1e-3)
-
-        config = SIMPOptimProblemConfig(
-            vol_frac=0.4,
-            max_iterations=50,
-            result_filename="results/simp_result_opt_mma.xdmf",
-            backend="mma",
-        )
         super().__init__(
             mat, msh, V0=V_rho, config=config
         )

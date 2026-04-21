@@ -8,7 +8,9 @@
       <excludeFolder url="file://$MODULE_DIR$/reports" />
       <excludeFolder url="file://$MODULE_DIR$/.vscode" />
       <excludeFolder url="file://$MODULE_DIR$/backup" />
+      <excludeFolder url="file://$MODULE_DIR$/archives" />
     </content>
+    <content url="file://$MODULE_DIR$/archives/Cantilever_example" />
     <orderEntry type="jdk" jdkName="/home/parrot/miniconda3" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>

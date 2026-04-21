@@ -1,20 +1,20 @@
 from dolfinx import fem
 import ufl
-from dolfinx.fem.petsc import LinearProblem
 import os
 
 from cellgen.mechanics import strain, stress_e
 from cellgen.benchmarks import initialize_cantilever_example
+from cellgen.utils import solve_linear_problem
 
 from cellgen.problems import (
     DensityLSMOptimProblem,
-    DensityLevelSetOptimProblemConfig
+    DensityLSMProblemConfig
 )
 
 os.chdir(os.path.dirname(__file__))
 
 class CantileverDBLSMProblem(DensityLSMOptimProblem):
-    def __init__(self, config: DensityLevelSetOptimProblemConfig, elx= 100, ely=50, hole_x=6, hole_y=4, cond="holes"):
+    def __init__(self, config: DensityLSMProblemConfig, elx= 100, ely=50, hole_x=6, hole_y=4, cond="holes"):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
             L=1.0, H=0.5, elx=elx, ely=ely, hole_x=hole_x, hole_y=hole_y, cond=cond
         )
@@ -36,9 +36,8 @@ class CantileverDBLSMProblem(DensityLSMOptimProblem):
         # compute a and L (since we don't remove ds_load, we use it)
         a = ufl.inner(sigma_u, epsilon_v) * ufl.dx
         L = ufl.inner(self.traction, v) * self.ds_load  # rho * g * dx + f * v * ds
-
-        problem = LinearProblem(a, L, petsc_options_prefix="fem", bcs=self.bcs)
-        u_sol = problem.solve()
+        u_sol = fem.Function(self.V2)
+        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
         return u_sol
 
 

@@ -1,13 +1,10 @@
 from dolfinx import  mesh, fem
 import ufl
-from dolfinx.fem import bcs
 from dolfinx.fem.petsc import LinearProblem
 
 from cellgen.benchmarks import initialize_mbb_beam_example
 from cellgen.problems import SIMPOptimProblem, SIMPOptimProblemConfig
 from cellgen.mechanics import stress_e, strain
-from cellgen.utils.fast_linear_solver import solve_linear_problem
-
 
 class MBBSIMPProblem(SIMPOptimProblem):
     def __init__(self,
@@ -40,7 +37,7 @@ class MBBSIMPProblem(SIMPOptimProblem):
         u_sol = problem.solve()
         return u_sol
 
-if __name__ == "__main__":
+def main():
     import os
     os.chdir(os.path.dirname(__file__))
     config = SIMPOptimProblemConfig(
@@ -50,3 +47,6 @@ if __name__ == "__main__":
     )
     beam_problem = MBBSIMPProblem(config=config)
     beam_problem.solve()
+
+if __name__ == "__main__":
+    main()

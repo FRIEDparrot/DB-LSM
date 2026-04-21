@@ -1,15 +1,15 @@
 from dolfinx import fem
-from dolfinx.fem.petsc import LinearProblem
 import ufl
 
 from cellgen.benchmarks import initialize_mbb_beam_example
 from cellgen.problems import DensityLSMOptimProblem
 from cellgen.mechanics import strain, stress_e
-from cellgen.problems import DensityLevelSetOptimProblemConfig
+from cellgen.problems import DensityLSMProblemConfig
+from cellgen.utils import solve_linear_problem
 
 class MBBDensityLSMProblem(DensityLSMOptimProblem):
     def __init__(self,
-                 config: DensityLevelSetOptimProblemConfig,
+                 config: DensityLSMProblemConfig,
                  **kwargs):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example(**kwargs)
         V0 = fem.functionspace(msh, ("DG", 0))
@@ -20,6 +20,16 @@ class MBBDensityLSMProblem(DensityLSMOptimProblem):
         self.ds_load = ds_load
 
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
+        """
+        NOTE : Use "solve_linear_problem" instead of "LinearProblem" to solve the linear system,
+            cuz it should use preonly + cg
+
+        .. code::
+
+        :param mu:
+        :param lmbda:
+        :return:
+        """
         u = ufl.TrialFunction(self.V2)
         v = ufl.TestFunction(self.V2)
         eps_u = strain(u)
@@ -27,6 +37,8 @@ class MBBDensityLSMProblem(DensityLSMOptimProblem):
         eps_v = strain(v)
         a = ufl.inner(sigma_u, eps_v) * ufl.dx
         L = ufl.inner(self.pressure, v) * self.ds_load
-        problem = LinearProblem(a, L, petsc_options_prefix="fem", bcs=self.bcs)
-        u_sol = problem.solve()
+        # problem = LinearProblem(a, L, petsc_options_prefix="fem", bcs=self.bcs)
+
+        u_sol = fem.Function(self.V2)
+        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
         return u_sol

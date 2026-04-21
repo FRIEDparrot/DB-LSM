@@ -1,11 +1,11 @@
 from demos.cantilever_beam.cantilever_DBLSM import CantileverDBLSMProblem
 from cellgen.drivers import DensityLSMDriverConfig
 from cellgen.problems import (
-    DensityLevelSetOptimProblemConfig
+    DensityLSMProblemConfig
 )
 
 def main():
-    config = DensityLevelSetOptimProblemConfig(
+    config = DensityLSMProblemConfig(
         vol_frac=0.3,
         max_iterations=50,
         penalty=3.0,
