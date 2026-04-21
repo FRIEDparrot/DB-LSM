@@ -164,7 +164,7 @@ def level_set_to_density(
     phi_dg0.x.scatter_forward()
     phi_cells = phi_dg0.x.array
 
-    if np.max(np.abs(phi_cells)) > 1.0:
+    if np.max(np.abs(phi_cells)) > 1.1:
         warnings.warn(
             "Level-set function values exceed the expected range of (-1, 1). "
             "Consider calling `normalize_levelset` first."
