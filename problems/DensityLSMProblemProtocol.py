@@ -1,4 +1,4 @@
-from typing import Protocol, NamedTuple
+from typing import Protocol, NamedTuple, runtime_checkable
 import numpy as np
 from dolfinx import fem, mesh
 from cellgen.top import ForwardCastResult
@@ -19,6 +19,10 @@ We need to define a Protocol Once we need driver for calling
 After that, the Drivers will hooked the protocol reference 
 """
 
+@runtime_checkable
+class DensityConfigProtocol:
+    vol_frac: float
+    penalty: float
 
 
 class DensityLSMOptimTargetResult(NamedTuple):
@@ -30,7 +34,7 @@ class DensityLSMOptimTargetResult(NamedTuple):
 class DensityLSMProblemProtocol(Protocol):
     """Problem interface consumed by density/level-set drivers."""
 
-    config: object
+    config: DensityConfigProtocol
     V0: fem.FunctionSpace
     V1: fem.FunctionSpace
     msh: mesh.Mesh
@@ -39,6 +43,7 @@ class DensityLSMProblemProtocol(Protocol):
     density_bridged_backend: DensityBridgedTypeBackend | None   # Density-bridged level-set backendnd
     levelset_backend: LevelSetTypeBackend   # Level-set type backend
     scheduler: DensityLSMScheduler
+    elem_vols: np.ndarray
 
     def forward_cast(self, phi: fem.Function) -> ForwardCastResult:
         ...

@@ -114,7 +114,6 @@ class DensityLevelSetOptimProblemConfig:
     # .. seealso::
     #     Module cellgen.optim.optim_backend_oc.OCBackendConfig
     # ========================================================================================
-
     penalty: float = 3.0
     backend_type: DENSITY_LSM_BACKEND_TYPE = "oc"
     rho_min: float = 1e-3
