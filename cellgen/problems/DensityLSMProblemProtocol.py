@@ -20,7 +20,7 @@ After that, the Drivers will hooked the protocol reference
 """
 
 @runtime_checkable
-class DensityConfigProtocol:
+class DensityLSMConfigProtocol(Protocol):
     vol_frac: float
     penalty: float
 
@@ -34,7 +34,7 @@ class DensityLSMOptimTargetResult(NamedTuple):
 class DensityLSMProblemProtocol(Protocol):
     """Problem interface consumed by density/level-set drivers."""
 
-    config: DensityConfigProtocol
+    config: DensityLSMConfigProtocol
     V0: fem.FunctionSpace
     V1: fem.FunctionSpace
     msh: mesh.Mesh
