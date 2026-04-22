@@ -101,7 +101,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     density_reinit_interval: int = 5
     level_set_reinit_interval: int = 5
     density_iteration_prop: float = 0.30  # stage-1 proportion
-    heuristic_prop: float = 0.40  # stage-2 proportion
+    heuristic_prop: float = 0.35  # stage-2 proportion
     plateau_window: int = 10
     plateau_mean_threshold: float = 5.0e-3  # mean |ΔJ|/|J| threshold
     plateau_cv_threshold: float = 0.10  # coefficient of variation threshold on J

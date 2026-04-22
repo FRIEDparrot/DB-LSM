@@ -115,7 +115,6 @@ class DensityLSMDriver:
             if plateau_signal:
                 self._last_plateau_iteration[self.active_update_type] = epoch_num
 
-        print("current stage:", self.scheduler.stage, "active update type:", self.active_update_type)
         if self.scheduler.stage == SchedulerStage.DENSITY:
             # no comparison needed in stage 1, always use density updates
             self.active_update_type = UpdateStepType.DENSITY
