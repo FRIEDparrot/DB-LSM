@@ -22,7 +22,7 @@ from cellgen.schedulers.density_lsm_scheduler import (
 )
 from cellgen.sdf import normalize_levelset
 from cellgen.optim import optimization_criteria
-from cellgen.utils import solve_l2_projection, min_mesh_size
+from cellgen.utils import min_mesh_size, CachedL2Projector
 
 """
 Problems controls Drivers
@@ -36,7 +36,6 @@ class _ObjectiveCallingParams(NamedTuple):
     dJ_drho: np.ndarray
     shape_sens: np.ndarray
     meta: dict
-
 
 @dataclass(frozen=True)
 class DensityLSMDriverConfig:
@@ -98,6 +97,9 @@ class DensityLSMDriver:
             self.scheduler_cfg.force_switch_threshold * self.scheduler_cfg.max_iterations,
         )
         self._last_nucleate_iteration = -self.config.nucleation_interval  # for controlling nucleation interval
+        self._l2_projector = CachedL2Projector(
+            V1=self.problem.V1
+        )   # create the projector once
 
     # ------------------- scheduler decision handlers ------------------------------
     def _handle_scheduler_decision(self, decision: SchedulerDecision) -> None:
@@ -183,6 +185,7 @@ class DensityLSMDriver:
             )
             self._handle_scheduler_decision(decision)
             prev_stage = stage
+        self._l2_projector.destroy()  # clean up the projector
 
     def update(self) -> tuple[fem.Function, float]:
         """
@@ -203,14 +206,14 @@ class DensityLSMDriver:
         else:
             rho, drho_dphi, meta = self.problem.forward_cast(phi)
             drho_dphi_arr = drho_dphi.x.array
-            rho_filtered, J, dJ_drho, shape_sens = self.problem.optim_target(rho.x.array)
+            need_shape_sens = self.active_update_type == UpdateStepType.LEVEL_SET
+            rho_filtered, J, dJ_drho, shape_sens = self.problem.optim_target(rho.x.array, return_sens=need_shape_sens)
 
         obj = _ObjectiveCallingParams(
             rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens, meta
         )
         phi_act = self._update_with_select(self.active_update_type, phi, obj)
-
-        # do post hole-nucleation
+        #region post hole-nucleation
         if (self.config.hole_nucleation and
                 not  self._have_cached_fem
                 and  self.active_update_type == UpdateStepType.DENSITY):
@@ -221,9 +224,9 @@ class DensityLSMDriver:
             )
             if nuc :
                 # re-forward cast and re-compute obj
-                phi_act = solve_l2_projection(self._to_function(phi_dg0_arr), V1=self.problem.V1)
+                phi_act = self._l2_projector.project(self._to_function(phi_dg0_arr))
                 rho2, drho_dphi2, meta2 = self.problem.forward_cast(phi_act)
-                _, J, dJ_drho2, shape_sens2 = self.problem.optim_target(rho2.x.array)
+                _, J, dJ_drho2, shape_sens2 = self.problem.optim_target(rho2.x.array, return_sens=True)
                 # cache for the next step
                 self._cached_fem_result = _ObjectiveCallingParams(
                     rho2.x.array, drho_dphi2.x.array, J, dJ_drho2, shape_sens2, meta2,
@@ -279,7 +282,8 @@ class DensityLSMDriver:
         """
         # 1. take a ghost step of current active method
         rho_a, drho_dphi_a, meta_a = self.problem.forward_cast(phi_act)
-        res_a = self.problem.optim_target(rho_a.x.array)
+        need_shape_sens=(self.active_update_type==UpdateStepType.LEVEL_SET)
+        res_a = self.problem.optim_target(rho_a.x.array, return_sens=need_shape_sens)
         deltaJ_a = res_a.J - obj.J  # increase of J after taking a step of active method
 
         # ========== 1. switch to inactive method if OIA is good enough ================
@@ -291,7 +295,7 @@ class DensityLSMDriver:
         )
         # 2. Evaluate FEM for trial step
         rho_i, drho_dphi_i, meta_i = self.problem.forward_cast(phi_ina)
-        res_i = self.problem.optim_target(rho=rho_i.x.array)
+        res_i = self.problem.optim_target(rho=rho_i.x.array, return_sens=(not need_shape_sens))
         deltaJ_i = res_i.J - obj.J
 
         # 3. Compare the OIA & Switch the logic
@@ -378,7 +382,7 @@ class DensityLSMDriver:
             raise ValueError(f"Unsupported density backend, both density and density-bridged backend are None")
         # ensure the phi_new in range
         phi_new_dg0 = np.clip(phi_new_dg0, -1 + 1e-5, 1 - 1e-5)
-        phi_new = solve_l2_projection(self._to_function(phi_new_dg0), V1=self.problem.V1)
+        phi_new = self._l2_projector.project(self._to_function(phi_new_dg0))
         if self.config.filter_levelset_in_density:
             phi_new = self.problem.filter_level_set(phi_new)
         return phi_new
@@ -428,7 +432,7 @@ class DensityLSMDriver:
     def _update_levelset(self, phi, J: float, shape_sens: np.ndarray) -> fem.Function:
         beta_fn = fem.Function(self.problem.V0)
         beta_fn.x.array[:] = shape_sens
-        beta_cg1 = solve_l2_projection(beta_fn, V1=self.problem.V1)
+        beta_cg1 = self._l2_projector.project(beta_fn)
         phi_new = self.problem.update_level_set(
             phi=phi, J=J, beta=beta_cg1,
         )

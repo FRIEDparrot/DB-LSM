@@ -118,13 +118,13 @@ class DensityLSMScheduler:
         self.last_mean_rc: Optional[float] = None
         self.last_obj_cv: Optional[float] = None
         self._stage2_beta_increase_speed = (
-                (config.beta_second - config.beta_init)/int(config.max_iterations * config.heuristic_prop)
+            (config.beta_second - config.beta_init)/max(float(config.max_iterations * config.heuristic_prop), 0.01)
         )
         # higher beta at first several steps will accelerate the convergence
-        stage2_prop = 1 - config.density_iteration_prop - config.heuristic_prop
-        assert 0 < stage2_prop < 1
+        lsm_prop = 1 - config.density_iteration_prop - config.heuristic_prop
+        assert 0 <= lsm_prop <= 1
         self._beta_increase_speed_noHJ = (
-            (config.beta_second - config.beta_init)/(config.max_iterations * (1 - config.heuristic_prop))
+            (config.beta_second - config.beta_init)/max(config.max_iterations * (1 - config.heuristic_prop), 0.01)
         )  # no HJ steps, just linear increase from init to second over all iterations
         self._successive_plateau_count = 0
 

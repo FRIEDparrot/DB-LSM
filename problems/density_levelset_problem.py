@@ -281,6 +281,7 @@ class DensityLSMOptimProblem(
     def optim_target(
             self,
             rho: np.ndarray,
+            return_sens: bool = True,
     ) -> DensityLSMOptimTargetResult:
         r"""
         Compute the objective in density domain
@@ -299,6 +300,7 @@ class DensityLSMOptimProblem(
             & \frac{ \partial c(\rho) }{ \partial \rho_{i} } = -  u^{T} \frac{ \partial K }{ \partial u } u  = -  p \rho_{i}^{p-1} J
             \end{aligned}
         :param rho: density function in the design domain, typically in DG0 space
+        :param return_sens:
         :return:
             1. rho_filtered : filtered density
             2. J: strain energy density (DG0 space)
@@ -354,7 +356,9 @@ class DensityLSMOptimProblem(
             if self.density_filter is not None
             else dJ_drho_pre
         )
-        if cfg.use_approx_shape_sens:
+        if not return_sens:
+            shape_sens = np.zeros_like(rho)  # return 0
+        elif cfg.use_approx_shape_sens:
             shape_sens = -J_cell_penalized / self.elem_vols
         else:
             beta_expr =  ufl.inner(sgm_u, eps_u) * v * ufl.dx
