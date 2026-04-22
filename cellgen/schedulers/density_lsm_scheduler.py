@@ -39,7 +39,7 @@ class DensityLSMSchedulerConfig:
     beta_second: float = 100.0   # an evaluated value for beta after stage 2
     beta_max: float = 100.0
     beta_rollback_factor: float = 0.85
-    force_switch_threshold: float = 0.90
+    force_switch_threshold: float = 0.85
     cv_shrink_streak: int = 4
     shrink_stagnation_epochs: int = 2
     beta_shrink_factor: float = 0.8

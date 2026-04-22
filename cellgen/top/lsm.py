@@ -95,7 +95,7 @@ def compute_velocity_field(
     a = ufl.inner(mu_lsm_const ** 2 * V_n, psi) * ufl.dx
     L = - ufl.inner((beta + lmbda_lsm) * delta_phi, psi) * ufl.dx
     V_sol = fem.Function(V_phi)
-    solve_linear_problem(a, L, V_sol, bcs=bcs)
+    solve_linear_problem(a, L, V_sol, bcs=bcs or [])
     return V_sol
 
 
@@ -126,7 +126,7 @@ def update_level_set(
     """
     V = phi0.function_space
     phi_new = fem.Function(V)
-    nom_grad_phi = ufl.sqrt(ufl.inner(ufl.grad(phi0), ufl.grad(phi0)) + 1e-10 ** 2)
+    nom_grad_phi = ufl.sqrt(ufl.inner(ufl.grad(phi0), ufl.grad(phi0)) + 1e-10)
 
     if g is None:
         g = fem.Function(V)
