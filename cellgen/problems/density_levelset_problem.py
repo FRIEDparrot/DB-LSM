@@ -309,13 +309,13 @@ class DensityLSMOptimProblem(
             else rho
         )
         if self.proj_filter is not None:
-            rho_p, drho_p_drho_f = self.proj_filter.apply(rho_filtered)
+            rho_proj, drho_p_drho_f = self.proj_filter.apply(rho_filtered)
         else:
-            rho_p = rho_filtered
-            drho_p_drho_f = np.ones_like(rho_p)
+            rho_proj = rho_filtered
+            drho_p_drho_f = np.ones_like(rho_proj)
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
-            rho=rho_p, penalty=self.penalty,
+            rho=rho_proj, penalty=self.penalty,
             rho_min=cfg.rho_min,
             rho_max=cfg.rho_max,
         )
@@ -326,6 +326,7 @@ class DensityLSMOptimProblem(
         u = self.compute_displacement(mu_func, lmbda_func)
 
         eps_u = strain(u)
+        sgm_u = stress_e(mu=mu_func, lmbda=lmbda_func, epsilon=eps_u)
         sgm_u0 = stress_e(mu=self.mat.mu, lmbda=self.mat.lmbda, epsilon=eps_u)
         v = ufl.TestFunction(self.V0)  # V is the vector in target space
 
@@ -337,24 +338,27 @@ class DensityLSMOptimProblem(
         J_cell = J_i.array  # \int u^T K_0 u  dx
         J_avg = J_cell / self.elem_vols  # u^T K_0 u
 
-        rho_p = self.config.rho_min + (1.0 - self.config.rho_min) * rho ** self.config.penalty
-        J_cell_penalized = rho_p * J_cell
+        rho_penal = self.config.rho_min + (1.0 - self.config.rho_min) * rho_proj ** self.config.penalty
+        J_cell_penalized = rho_penal * J_cell
 
         # compute gradient, and also apply gradient filter
         dJ_drho_b = - self.penalty * (1.0 - cfg.rho_min) * \
-                    (rho_p ** (self.penalty - 1.0)) * J_avg
+                    (rho_proj ** (self.penalty - 1.0)) * J_avg
         dJ_drho_pre = dJ_drho_b * drho_p_drho_f
         dJ_drho_filtered = (
             self.density_filter.apply(dJ_drho_pre)
             if self.density_filter is not None
             else dJ_drho_pre
         )
-        shape_sensitivity = -J_avg
+        beta_expr =  ufl.inner(sgm_u, eps_u) * v * ufl.dx
+        beta_cell = fem.assemble_vector(fem.form(beta_expr)).array
+        shape_sens = -beta_cell / self.elem_vols
+
         return DensityLSMOptimTargetResult(
             rho_filtered=rho_filtered,
             J=J_cell_penalized.sum(),
             dJ_drho=dJ_drho_filtered,
-            beta=shape_sensitivity,
+            beta=shape_sens,
         )
 
     def update_level_set(
