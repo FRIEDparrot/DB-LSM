@@ -201,7 +201,7 @@ class DensityLSMOptimProblem(
     def _initialize_filters(self):
         config = self.config
         self.proj_filter = ThresholdProjectionFilter(
-            beta=6.0,
+            beta=20.0,  # we often apply 2 * density projection filter.
             eta=config.vol_frac,
         ) if config.apply_proj_filter else None
         self.sensitivity_filter = DistanceBasedFilter(
