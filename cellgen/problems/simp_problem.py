@@ -36,7 +36,8 @@ class SIMPOptimProblemConfig:
     rho_min: float = 1e-3
     rho_max: float = 1.0
 
-    proj_beta: float = 10.0
+    proj_beta: float = 4.0
+    use_proj_filter: bool = False
     backend: str = "oc"
     oc_method: str = "asymptotic"
 
@@ -64,7 +65,7 @@ class SIMPOptimProblem(
         self.rho_max = 1.0
         self.lmbda, self.mu = mat.lmbda, mat.mu
         self.dist_filter = DistanceBasedFilter(msh, rmin=config.filter_radius * self.h_min, p=1.0)
-        self.proj_filter = ProjectionFilter(beta=config.proj_beta)
+        self.proj_filter = ProjectionFilter(beta=config.proj_beta) if config.use_proj_filter else None
 
         self.config = config
         self.backend = self._initialize_backend(config.backend)
@@ -149,7 +150,7 @@ class SIMPOptimProblem(
             rho_proj, factor = self.proj_filter.apply(rho_filtered)
         else:
             rho_proj = rho_filtered
-            factor = np.ones(like=rho)
+            factor = np.ones_like(rho)
 
         mu, lmbda = self._get_lame_params(rho_proj)
         u: fem.Function = self.compute_displacement(mu, lmbda)

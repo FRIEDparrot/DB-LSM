@@ -76,7 +76,7 @@ def compute_j_density_lsm(
     rho_max: float,
 ) -> float:
     rho_filtered = rho
-    proj_filter = ThresholdProjectionFilter(beta=6.0, eta=0.5)
+    proj_filter = ThresholdProjectionFilter(beta=8.0, eta=0.5)
     rho_proj, _ = proj_filter.apply(rho_filtered)
     mu, lmbda = effective_lame_params(
         E=mat.E,

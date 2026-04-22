@@ -6,9 +6,9 @@ import ufl
 from dolfinx import fem
 
 from cellgen.benchmarks import initialize_cantilever_example
-from cellgen.filters import DistanceBasedFilter, ProjectionFilter
+from cellgen.filters import ThresholdProjectionFilter, ProjectionFilter
 from cellgen.mechanics import effective_lame_params, strain, stress_e
-from cellgen.utils import min_mesh_size, solve_linear_problem
+from cellgen.utils import solve_linear_problem
 
 
 def compute_displacement(msh, V2, bcs, ds_load, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
@@ -82,7 +82,7 @@ def read_history_bounds(path: Path) -> tuple[float | None, float | None]:
 
 
 def main() -> None:
-    repo_root = Path(__file__).resolve().parents[2]
+    repo_root = Path(__file__).resolve().parents[3]
     simp_density_path = repo_root / "archives/Cantilever_example/simp_oc/simp_results/simp_density.npy"
     lsm_density_path = repo_root / "archives/Cantilever_example/dblsm_oc_density_only/results/density_lsm_density.npy"
     simp_history_path = repo_root / "archives/Cantilever_example/simp_oc/simp_results/simp_history.csv"
@@ -101,11 +101,11 @@ def main() -> None:
     rho_simp = np.load(simp_density_path)
     rho_lsm = np.load(lsm_density_path)
 
-    h_min = min_mesh_size(msh)
-    simp_dist_filter = DistanceBasedFilter(msh, rmin=3.0 * h_min, p=1.0)
-    simp_proj_filter = ProjectionFilter(beta=10.0)
-    rho_simp_filtered = simp_dist_filter.apply(rho_simp)
-    rho_simp_proj, _ = simp_proj_filter.apply(rho_simp_filtered)
+    threshold_proj_filter = ThresholdProjectionFilter(beta=20.0, eta=0.4)
+    rho_lsm_proj, _ = threshold_proj_filter.apply(rho_lsm)
+
+    proj_filter = ProjectionFilter(beta=10.0)
+    rho_simp_proj, _ = proj_filter.apply(rho_simp)
 
     J_simp = compute_compliance(
         mat=mat,
@@ -114,8 +114,20 @@ def main() -> None:
         V2=V2,
         bcs=bcs,
         ds_load=ds_load,
+        rho=rho_simp,
+        penalty=3.0,
+        rho_min=1e-3,
+        rho_max=1.0,
+    )
+    J_simp_proj = compute_compliance(
+        mat=mat,
+        msh=msh,
+        V0=V0,
+        V2=V2,
+        bcs=bcs,
+        ds_load=ds_load,
         rho=rho_simp_proj,
-        penalty=3.5,
+        penalty=3.0,
         rho_min=1e-3,
         rho_max=1.0,
     )
@@ -126,7 +138,7 @@ def main() -> None:
         V2=V2,
         bcs=bcs,
         ds_load=ds_load,
-        rho=rho_lsm,
+        rho=rho_lsm_proj,
         penalty=3.0,
         rho_min=1e-3,
         rho_max=1.0 - 1e-3,
@@ -139,6 +151,7 @@ def main() -> None:
         print(f"SIMP density path: {simp_density_path}")
         print(f"DBLSM density path: {lsm_density_path}")
         print(f"J (SIMP density): {J_simp:.6e}")
+        print(f"J (SIMP + proj filter): {J_simp_proj:.6e}")
         print(f"J (DBLSM density): {J_lsm:.6e}")
         print(f"SIMP history J first/last: {simp_first} -> {simp_last}")
         print(f"DBLSM history J first/last: {lsm_first} -> {lsm_last}")
