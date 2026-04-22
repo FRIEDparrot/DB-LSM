@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 import numpy as np
+import ufl
 from dolfinx import fem, mesh
 
 from cellgen.top import compute_velocity_field, update_level_set
@@ -41,15 +42,15 @@ class LSMBackend(LevelSetTypeBackend):
     backend_type: Literal["level_set"] = "level_set"
 
     def __init__(
-        self,
-        *,
-        cfg: LSMBackendConfig,
-        msh: mesh.Mesh,
-        V_phi: fem.FunctionSpace,
-        V_beta: fem.FunctionSpace,
-        h_min: float,
-        Delta: float,
-        bcs: list[fem.DirichletBC] | None = None,
+            self,
+            *,
+            cfg: LSMBackendConfig,
+            msh: mesh.Mesh,
+            V_phi: fem.FunctionSpace,
+            V_beta: fem.FunctionSpace,
+            h_min: float,
+            Delta: float,
+            bcs: list[fem.DirichletBC] | None = None,
     ) -> None:
         self.cfg = cfg
         self.msh = msh
@@ -60,12 +61,45 @@ class LSMBackend(LevelSetTypeBackend):
         self.bcs = bcs or []
         # this is used for check metrics
         self.last_velocity: fem.Function | None = None
+        self.w = 0.0   # leave it zero intentionally
+        self._precompile_levelset_update()
+        
+    def _precompile_levelset_update(self):
+        self._phi0 = fem.Function(self.V_phi)
+        self._Vn = fem.Function(self.V_phi)
+        self._g = fem.Function(self.V_phi)
+        self._dt = fem.Constant(self.msh, 1.0)  # value updated in-place, no recompile
+
+        nom_grad = ufl.sqrt(
+            ufl.inner(ufl.grad(self._phi0), ufl.grad(self._phi0)) + 1e-10
+        )
+        expr_ufl = self._phi0 + self._dt * (self._Vn * nom_grad + self.w * self._g)
+        self._phi_new = fem.Function(self.V_phi)
+        self._expr = fem.Expression(
+            expr_ufl,
+            self.V_phi.element.interpolation_points,
+        )
+
+    def _compute_next_level_set(
+            self,
+            phi0:fem.Function,
+            V_n:fem.Function,
+            dt,
+            g=None):
+        self._phi0.x.array[:] = phi0.x.array
+        self._Vn.x.array[:] = V_n.x.array
+        self._dt.value[...] = dt  # updates Constant in-place, no recompile
+        if g is not None:
+            self._g.x.array[:] = g.x.array
+
+        self._phi_new.interpolate(self._expr)  # φ₀ + dt·(Vn·|∇φ| + w·g)
+        return self._phi_new
 
     def update(
-        self,
-        design_field: fem.Function,
-        objective: ObjectiveResult,
-        **_: Any,
+            self,
+            design_field: fem.Function,
+            objective: ObjectiveResult,
+            **_: Any,
     ) -> fem.Function:
         """
         Update the level-set field using filtered shape sensitivity ``beta``.
@@ -87,7 +121,8 @@ class LSMBackend(LevelSetTypeBackend):
             beta_fn.x.array[:] = beta_arr
             beta_fn.x.scatter_forward()
         else:
-            raise ValueError("Unsupported type for beta in ObjectiveResult.gradient, use either fem.Function or np.ndarray.")
+            raise ValueError(
+                "Unsupported type for beta in ObjectiveResult.gradient, use either fem.Function or np.ndarray.")
 
         V_n = compute_velocity_field(
             phi=phi,
@@ -105,6 +140,6 @@ class LSMBackend(LevelSetTypeBackend):
         self.last_velocity = V_n
         V_max = float(np.max(np.abs(V_n.x.array)))
         dt = self.h_min / (V_max + 1e-8) * self.cfg.velocity_factor
-        phi_new = update_level_set(phi, V_n, dt=dt)
+        # phi_new = update_level_set(phi, V_n, dt=dt)
+        phi_new = self._compute_next_level_set(phi, V_n, dt)
         return phi_new
-

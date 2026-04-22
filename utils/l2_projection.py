@@ -10,6 +10,9 @@ def solve_l2_projection(
         V1: fem.FunctionSpace,
     ) -> fem.Function:
     r"""
+    Warning: Use CachedL2Projector instead of this function if you need to call L2 projection multiple times
+        on the same mesh and function space, as it will be much faster after the first call.
+
     Solve the L2 projection problem to project the level-set function from V0 to V1.
     This is useful for re-initializing the level-set function to be a signed distance function.
     and also for normalizing the level-set function to be in the range of (-1, 1) for better density mapping.
