@@ -63,7 +63,7 @@ class LSMBackend(LevelSetTypeBackend):
         self.last_velocity: fem.Function | None = None
         self.w = 0.0   # leave it zero intentionally
         self._precompile_levelset_update()
-        
+
     def _precompile_levelset_update(self):
         self._phi0 = fem.Function(self.V_phi)
         self._Vn = fem.Function(self.V_phi)
