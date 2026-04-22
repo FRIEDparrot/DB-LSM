@@ -51,12 +51,13 @@ class DensityLSMProblemProtocol(Protocol):
     def backward_cast(self, rho: fem.Function) -> fem.Function:
         ...
 
-    def optim_target(self, rho: np.ndarray) -> DensityLSMOptimTargetResult:
+    def optim_target(self, rho: np.ndarray, return_sens:bool=True) -> DensityLSMOptimTargetResult:
         """
         Protocol for computing the optimization target and its gradient with respect to the density field.
 
         This should also filter the density
         :param rho: current density field
+        :param return_sens: whether to return the sensitivity to compute velocity function
         :return:
             1. rho_filtered :  Filtered input density field (as np.ndarray) for the current design
             2. J: Objective value (as float) for the current design

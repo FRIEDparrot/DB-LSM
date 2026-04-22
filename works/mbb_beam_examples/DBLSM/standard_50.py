@@ -17,8 +17,8 @@ def main():
         density_filter_radius=1.5,
     )
     problem = MBBDensityLSMProblem(
-        config=config, L=4.0, H = 1.0,
-        elx=100, ely=25, hole_x=6, hole_y=2,
+        config=config, L=1.5, H = 0.5,
+        elx=100, ely=25, hole_x=3, hole_y=1,
     )
     print("Begin MBB beam optimization")
 

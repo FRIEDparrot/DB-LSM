@@ -35,8 +35,8 @@ def initialize_holes(phi0: fem.Function,
     x_tot = hole_x * 2 * radius + (hole_x - 1) * radius * void_factors[0]
     y_tot = hole_y * 2 * radius + (hole_y - 1) * radius * void_factors[1]
     z_tot = hole_z * 2 * radius + (hole_z - 1) * radius * void_factors[2]  if dim == 3 else 0
-    assert x_tot < L, "Too many holes or too large radius for the given length L"
-    assert y_tot < W, "Too many holes or too large radius for the given height H"
+    assert x_tot < L, f"Too many holes for the length L, total space needed: {x_tot}, available: {L}"
+    assert y_tot < W, f"Too many holes for the height H, total space needed: {y_tot}, available: {W}"
     if dim == 3:
         assert z_tot < H, "Too many holes or too large radius for the given height H"
 

@@ -17,7 +17,7 @@ class MBBDensityLSMProblem(DensityLSMOptimProblem):
                  hole_x=6,
                  hole_y=2):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example(
-            hole_x=hole_x, hole_y=hole_y, elx=elx, ely=ely, L=L, H=H, void_factors=(4.0, 2.0)
+            hole_x=hole_x, hole_y=hole_y, elx=elx, ely=ely, L=L, H=H, radius=0.075, void_factors=(4.0, 4.0)
         )
         V0 = fem.functionspace(msh, ("DG", 0))
         super(MBBDensityLSMProblem, self).__init__(mat=mat, msh=msh, V0=V0, V1=V1, phi0=phi0, config=config)

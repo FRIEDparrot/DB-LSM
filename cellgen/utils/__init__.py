@@ -35,4 +35,4 @@ from .hilbertian_calculus import (
     Hilbertian_product,
     Hilbertian_norm,
 )
-from .l2_projection import solve_l2_projection
+from .l2_projection import solve_l2_projection, CachedL2Projector
