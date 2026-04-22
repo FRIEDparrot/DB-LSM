@@ -71,7 +71,11 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     history_filename: str = "history.csv"
     result_dir: str = "density_lsm_optim_results/"
     result_filename: str = "density_lsm_optim.xdmf"
+    store_density_results: bool = False
+    density_results_filename: str = "density_lsm_density.npy"
     norm_factor: float = 3.0  # factor to control the normalization of level-set function
+    # use approximate sensitivity will reduce time cost
+    use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
 
     # ====================== filter settings  ======================
     apply_density_filter: bool = True
@@ -338,7 +342,7 @@ class DensityLSMOptimProblem(
         J_cell = J_i.array  # \int u^T K_0 u  dx
         J_avg = J_cell / self.elem_vols  # u^T K_0 u
 
-        rho_penal = self.config.rho_min + (1.0 - self.config.rho_min) * rho_proj ** self.config.penalty
+        rho_penal = cfg.rho_min + (1.0 -cfg.rho_min) * rho_proj ** cfg.penalty
         J_cell_penalized = rho_penal * J_cell
 
         # compute gradient, and also apply gradient filter
@@ -350,9 +354,12 @@ class DensityLSMOptimProblem(
             if self.density_filter is not None
             else dJ_drho_pre
         )
-        beta_expr =  ufl.inner(sgm_u, eps_u) * v * ufl.dx
-        beta_cell = fem.assemble_vector(fem.form(beta_expr)).array
-        shape_sens = -beta_cell / self.elem_vols
+        if cfg.use_approx_shape_sens:
+            shape_sens = -J_cell_penalized / self.elem_vols
+        else:
+            beta_expr =  ufl.inner(sgm_u, eps_u) * v * ufl.dx
+            beta_cell = fem.assemble_vector(fem.form(beta_expr)).array
+            shape_sens = -beta_cell / self.elem_vols
 
         return DensityLSMOptimTargetResult(
             rho_filtered=rho_filtered,
@@ -427,6 +434,19 @@ class DensityLSMOptimProblem(
             self._xdmf = None
         history_path = Path(cfg.result_dir) / cfg.history_filename
         self.optim_history.save_csv(str(history_path))
+        if cfg.store_density_results:
+            rho_fn, _, _ = self.forward_cast(driver.phi)
+            rho_fn.x.scatter_forward()
+            rho_local = rho_fn.x.array.copy()
+            output_path = Path(cfg.result_dir) / cfg.density_results_filename
+            comm = self.msh.comm
+            if comm.size > 1:
+                rho_all = comm.gather(rho_local, root=0)
+                if comm.rank == 0:
+                    rho_global = np.concatenate(rho_all)
+                    np.save(output_path, rho_global)
+            else:
+                np.save(output_path, rho_local)
         self._on_epoch = None
         self.phi = driver.phi
         return self.phi

@@ -26,7 +26,6 @@ def main():
         problem = MBBDensityLSMProblem(
             config=config, hole_x=0, hole_y=0,
         )
-        print("Begin MBB beam optimization")
         problem.solve(driver_config=drv_cfg)
 
 if __name__ == "__main__":

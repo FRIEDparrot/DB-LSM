@@ -29,6 +29,8 @@ class SIMPOptimProblemConfig:
     result_dir: str = "./simp_results"
     result_filename: str = "simp_result.xdmf"
     history_filename: str = "simp_history.csv"
+    store_density_results: bool = False
+    density_results_filename: str = "simp_density.npy"
     penalty: float = 3.5
     filter_radius: float = 3.0
     rho_min: float = 1e-3
@@ -67,6 +69,22 @@ class SIMPOptimProblem(
         self.backend = self._initialize_backend(config.backend)
         self.history = OptimizationHistory()
 
+    def _save_density_results(self, rho: fem.Function) -> None:
+        cfg = self.config
+        if not cfg.store_density_results:
+            return
+        rho.x.scatter_forward()
+        rho_local = rho.x.array.copy()
+        output_path = Path(cfg.result_dir) / cfg.density_results_filename
+        comm = self.msh.comm
+        if comm.size > 1:
+            rho_all = comm.gather(rho_local, root=0)
+            if comm.rank == 0:
+                rho_global = np.concatenate(rho_all)
+                np.save(output_path, rho_global)
+        else:
+            np.save(output_path, rho_local)
+
     @abstractmethod
     def compute_displacement(self, mu: Any, lmbda: Any) -> fem.Function:
         """
@@ -99,12 +117,11 @@ class SIMPOptimProblem(
         cfg = self.config
         epsilon = strain(u)
         sigma_u0  = stress_e(self.mu, self.lmbda, epsilon)
-        #  E_{ijkl}^0 \epsilon_{ij} \epsilon_{kl}  = u^T K_0 u
-        energy_density = ufl.inner(sigma_u0, epsilon)
         v = ufl.TestFunction(self.V0)
-        form = fem.form(energy_density * v * ufl.dx)
 
-        J_i = fem.assemble_vector(form)
+        #  E_{ijkl}^0 \epsilon_{ij} \epsilon_{kl}  = u^T K_0 u
+        J_expr = ufl.inner(sigma_u0, epsilon) * v * ufl.dx
+        J_i = fem.assemble_vector(fem.form(J_expr))
         J_cell = J_i.array
         J_avg = J_cell / self.elem_vols
 
@@ -114,8 +131,8 @@ class SIMPOptimProblem(
 
         # REMOVED: scatter_reverse() - not needed since we use array directly
         # Compute sensitivity dc/drho using pre-computed constants
-        dc_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * J_avg
-        return J_cell_penalized, dc_drho
+        dJ_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * J_avg
+        return J_cell_penalized, dJ_drho
 
     def optim_target(self, rho: np.ndarray, add_filter=True) -> tuple[np.ndarray, float, np.ndarray]:
         """
@@ -240,6 +257,7 @@ class SIMPOptimProblem(
 
         history_path = Path(cfg.result_dir) / cfg.history_filename
         self.history.save_csv(str(history_path))
+        self._save_density_results(rho)
         return rho
 
     def nlspace_solve(self, filename="simp_result_nlspace.xdmf"):
@@ -423,5 +441,3 @@ class SIMPOptimProblem(
         rho.x.array[~design] = parent.rho_max
         rho.x.scatter_forward()
         return rho
-
-
