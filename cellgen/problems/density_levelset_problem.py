@@ -18,12 +18,13 @@ from cellgen.backend import (
     LevelSetTypeBackend, LSMBackendConfig, LSMBackend,
     ObjectiveResult, MMADensityBackend, DensityBridgedTypeBackend
 )
-from cellgen.problems.DensityLSMProblemProtocol import (
+from cellgen.drivers import (
+    DensityLSMDriver,
+    DensityLSMDriverConfig,
     DensityLSMConfigProtocol,
     DensityLSMProblemProtocol,
     DensityLSMOptimTargetResult,
 )
-from cellgen.drivers import DensityLSMDriver, DensityLSMDriverConfig
 from cellgen.interfaces import (
     DensityDisplacementInterface,
 )
@@ -39,7 +40,7 @@ from cellgen.filters import (
     AllenCahnFilter,
 )
 
-from cellgen.utils import min_mesh_size, element_volumes, nodal_volumes
+from cellgen.utils import min_mesh_size, element_volumes, nodal_volumes, node_mask_from_elem_mask
 from cellgen.metrics import gsr, mnd
 from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMScheduler,
@@ -143,7 +144,7 @@ class DensityLSMOptimProblem(
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
                  config: DensityLSMProblemConfig = None,
-                 mask: fem.Function | None = None):
+                 design_mask: np.ndarray | None = None):
         """
         Level set optimization with density-based strategy.
 
@@ -152,6 +153,7 @@ class DensityLSMOptimProblem(
         :param V0: function space for density, DG0 space
         :param V1: function space for level-set function, typically CG1 space
         :param config: configures for the problem solver
+        :param design_mask: boolean mask of cells
         """
         if config is None:
             config = DensityLSMProblemConfig()
@@ -173,6 +175,13 @@ class DensityLSMOptimProblem(
         self._initialize_filters()
         self.Delta = 1.5 * self.h_min
         self.elem_vols = element_volumes(msh=self.msh)
+
+        # create the design mask on both density field and level set field.
+        self.elem_mask = np.ones_like(self.elem_vols, dtype=bool) if design_mask is None else design_mask.astype(bool)
+        self.nodal_mask = node_mask_from_elem_mask(V1=V1, elem_mask=self.elem_mask)
+        self.mask_func = fem.Function(self.V0, name="elem_mask")
+        self.mask_func.x.array[:] = self.elem_mask
+
         self.nodal_vols = nodal_volumes(msh=self.msh)
         self.optim_history = OptimizationHistory()
         self._prev_interface_area: float | None = None
@@ -232,16 +241,16 @@ class DensityLSMOptimProblem(
                 raise ValueError("OC backend config not initialized.")
             self.density_backend=OCBackend(
                 cfg=oc_cfg,
-                elem_vols=self.elem_vols,
+                elem_vols=self.elem_vols[self.elem_mask],
             )
         elif cfg.backend_type == "mma":
             self.density_backend = MMADensityBackend(
-                elem_vols=self.elem_vols,
+                elem_vols=self.elem_vols[self.elem_mask],
                 vf=cfg.vol_frac,
             )
         elif cfg.backend_type == "mma-bridged":
             self.density_bridged_backend = MMABridgedBackend(
-                vols=self.elem_vols,
+                vols=self.elem_vols[self.elem_mask],
                 vf=cfg.vol_frac,
             )
         else:
@@ -285,13 +294,15 @@ class DensityLSMOptimProblem(
     ) -> DensityLSMOptimTargetResult:
         r"""
         Compute the objective in density domain
-
-        objective:
-
         .. math::
             \min_{\phi} C (\rho (\phi), u(\rho(\phi))) = \int_{\Omega} \sigma(\overline{\rho}, u(\overline{\rho})) : \epsilon (u(\overline{\rho})) d\Omega
 
         strain energy density :
+
+        .. note::
+            we still need to :
+                1. apply the proj at the hole region, while
+                2. not apply the distance filter in the non-design region
 
         .. math::
             \begin{aligned}
@@ -309,8 +320,9 @@ class DensityLSMOptimProblem(
             4. shape_sensitivity : shape sensitivity in DG0 (used for level-set velocity construction)
         """
         cfg = self.config
+        rho_filtered = rho
         rho_filtered = (
-            self.density_filter.apply(rho)
+            self.density_filter.apply(rho, design_mask=self.elem_mask)
             if self.density_filter is not None
             else rho
         )
@@ -390,7 +402,12 @@ class DensityLSMOptimProblem(
         :return:
         """
         if self.sensitivity_filter is not None:
-            self.sensitivity_filter.apply_to_function(beta)
+            self.sensitivity_filter.apply_to_function(beta, design_mask=self.nodal_mask)
+
+        # set the design field of beta (constraint the masked field to be 0)
+        masked_region = ~self.nodal_mask
+        beta.x.array[masked_region] = 0.0
+        beta.x.scatter_forward()
         phi_new = self.levelset_backend.update(
             design_field=phi,
             objective=ObjectiveResult(
@@ -502,7 +519,7 @@ class DensityLSMOptimProblem(
             self._xdmf.write_function(rho_fn, iter_idx)
             phi_fn.name = "phi"
             self._xdmf.write_function(phi_fn, iter_idx)
-
+            self._xdmf.write_function(self.mask_func, iter_idx)
         if self._on_epoch is not None:
             self._on_epoch(iter_idx, phi_fn, rho_fn, objective_val)
 

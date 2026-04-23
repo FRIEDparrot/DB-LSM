@@ -11,7 +11,6 @@ from dolfinx import fem
 from typing import NamedTuple
 
 from cellgen.metrics import oia
-from cellgen.problems.DensityLSMProblemProtocol import DensityLSMProblemProtocol
 from cellgen.backend.optim_backends import ObjectiveResult
 from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMScheduler,
@@ -23,6 +22,7 @@ from cellgen.schedulers.density_lsm_scheduler import (
 from cellgen.sdf import normalize_levelset
 from cellgen.optim import optimization_criteria
 from cellgen.utils import min_mesh_size, CachedL2Projector
+from cellgen.drivers.density_lsm_protocol import DensityLSMProblemProtocol
 
 """
 Problems controls Drivers
@@ -198,7 +198,8 @@ class DensityLSMDriver:
         phi = normalize_levelset(
             self.phi,
             h_min=self.h_min,
-            factor=self.config.normalize_factor) if self.reinitialize_current_step else self.phi
+            factor=self.config.normalize_factor
+        ) if self.reinitialize_current_step else self.phi
 
         if self._have_cached_fem:
             rho_filtered, drho_dphi_arr, J, dJ_drho, shape_sens, meta = self._cached_fem_result
@@ -334,6 +335,11 @@ class DensityLSMDriver:
         r"""
         Update phi by density-based update, including OC or gradient-based optim backend
 
+        .. note::
+            in real case, if we interpolate \delta \phi into cg1 first,
+                the result will be smoother, but to keep consistency with derivative transfer,
+                we just add and interpolate phi_dg0 to cg1 space.
+
         :param rho_filtered:
         :param drho_dphi:
         :param J:
@@ -344,9 +350,16 @@ class DensityLSMDriver:
         beta = self.scheduler.get_beta()
         phi_dg0_fn = fem.Function(self.problem.V0)
         phi_dg0_fn.interpolate(phi)
-        phi_cells = phi_dg0_fn.x.array  # DG0 values at cell centers
+
+        element_mask = self.problem.elem_mask
+        phi_cells = phi_dg0_fn.x.array # DG0 values at cell centers
+        rho_filtered = rho_filtered[element_mask]     # masked rho
+        drho_dphi = drho_dphi[element_mask]           # masked drho_dphi
+        dJ_drho = dJ_drho[element_mask]
+
         # compute boundary coefficient for diminish the sensitivity on the boundary
-        exp_arg = np.exp(np.clip(-beta * phi_cells, -50.0, 50.0))
+        phi_design = phi_cells[element_mask]
+        exp_arg = np.exp(np.clip(-beta * phi_design, -50.0, 50.0))
         boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
 
         # compute density target and sensitivity
@@ -361,7 +374,7 @@ class DensityLSMDriver:
             drho_dphi_nom = drho_dphi * 4 / (alpha * beta)  # gradient normalization
             delta_phi = delta_rho / np.maximum(drho_dphi_nom, 1e-3) * boundary_coef
             # compute new phi in dg0 space
-            phi_new_dg0 = phi_cells + delta_phi
+            phi_new_design = phi_design + delta_phi
         elif self.problem.density_bridged_backend is not None:
             """
             In this part it will use alpha and beta in meta to compute gradient
@@ -371,8 +384,8 @@ class DensityLSMDriver:
             # gradient type levelset backend, use beta as gradient
             dJ_dphi_arr = dJ_drho * boundary_coef
             objective = ObjectiveResult(value=J, gradient=dJ_dphi_arr)
-            phi_new_dg0: np.ndarray = self.problem.density_bridged_backend.update(
-                design_field=phi_cells,
+            phi_new_design: np.ndarray = self.problem.density_bridged_backend.update(
+                design_field=phi_design,
                 objective=objective,
                 dc_drho=dJ_drho,
                 alpha=alpha,
@@ -381,7 +394,9 @@ class DensityLSMDriver:
         else:
             raise ValueError(f"Unsupported density backend, both density and density-bridged backend are None")
         # ensure the phi_new in range
-        phi_new_dg0 = np.clip(phi_new_dg0, -1 + 1e-5, 1 - 1e-5)
+        phi_new_dg0 = phi_cells # use original phi
+        phi_new_dg0[element_mask] = np.clip(phi_new_design, -1 + 1e-5, 1 - 1e-5)
+
         phi_new = self._l2_projector.project(self._to_function(phi_new_dg0))
         if self.config.filter_levelset_in_density:
             phi_new = self.problem.filter_level_set(phi_new)
@@ -430,6 +445,13 @@ class DensityLSMDriver:
         return phi_new, True
 
     def _update_levelset(self, phi, J: float, shape_sens: np.ndarray) -> fem.Function:
+        """
+        Update the level set field
+        :param phi:
+        :param J:
+        :param shape_sens:
+        :return:
+        """
         beta_fn = fem.Function(self.problem.V0)
         beta_fn.x.array[:] = shape_sens
         beta_cg1 = self._l2_projector.project(beta_fn)

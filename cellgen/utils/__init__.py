@@ -26,6 +26,7 @@ from .msc import (
     nodal_volumes,
     is_cg1_space,
     is_dg0_space,
+    node_mask_from_elem_mask,
 )
 from .fdm import (
     finite_difference
