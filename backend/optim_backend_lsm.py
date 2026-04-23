@@ -6,7 +6,7 @@ import numpy as np
 import ufl
 from dolfinx import fem, mesh
 
-from cellgen.top import compute_velocity_field, update_level_set
+from cellgen.top import compute_velocity_field
 from cellgen.backend.optim_backends import LevelSetTypeBackend, ObjectiveResult
 
 
@@ -140,6 +140,5 @@ class LSMBackend(LevelSetTypeBackend):
         self.last_velocity = V_n
         V_max = float(np.max(np.abs(V_n.x.array)))
         dt = self.h_min / (V_max + 1e-8) * self.cfg.velocity_factor
-        # phi_new = update_level_set(phi, V_n, dt=dt)
         phi_new = self._compute_next_level_set(phi, V_n, dt)
         return phi_new

@@ -44,6 +44,8 @@ class DensityLSMProblemProtocol(Protocol):
     levelset_backend: LevelSetTypeBackend   # Level-set type backend
     scheduler: DensityLSMScheduler
     elem_vols: np.ndarray
+    elem_mask: np.ndarray
+    nodal_mask: np.ndarray
 
     def forward_cast(self, phi: fem.Function) -> ForwardCastResult:
         ...

@@ -212,3 +212,27 @@ def evaluate_ufl_expression(expr, fallback_val=0.0):
     except (TypeError, AttributeError):
         warnings.warn(f"Could not evaluate UFL expression to float. Returning fallback value {fallback_val}.")
         return fallback_val
+
+def node_mask_from_elem_mask(
+    V1: fem.FunctionSpace,
+    elem_mask: np.ndarray,
+) -> np.ndarray:
+    """
+    To get the node mask from the element,
+
+    :param self:
+    :param V1:
+    :param elem_mask:
+    :return:
+    """
+    local_elem_cnt = V1.mesh.topology.index_map(V1.mesh.topology.dim).size_local
+    assert len(elem_mask) == local_elem_cnt, \
+        f"elem_mask length {len(elem_mask)} does not match local cell count {local_elem_cnt}"
+    dofmap = V1.dofmap
+    dofs_number = V1.dofmap.index_map.size_local + V1.dofmap.index_map.num_ghosts
+    # create a dofs mask
+    node_mask = np.zeros(dofs_number, dtype=bool)
+    free_cells = np.where(elem_mask == 1)[0]
+    free_dofs = [dofmap.cell_dofs(cell) for cell in free_cells]
+    node_mask[free_dofs] = True
+    return node_mask

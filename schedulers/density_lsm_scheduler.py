@@ -91,7 +91,7 @@ class DensityLSMScheduler:
     """Three-stage scheduler with plateau detection gating backend switches."""
 
     def __init__(self, config: DensityLSMSchedulerConfig):
-        self.config = config
+        self.config: DensityLSMSchedulerConfig = config
         self.iteration = 0  # the current iteration number
         self._beta = config.beta_init  # the beta parameter for forward/backward projection
 

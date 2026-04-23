@@ -100,10 +100,10 @@ def dof_array_to_grid(func:fem.Function, dim=2):
             grid[i, j, k] = val
         return grid, x_coords, y_coords, z_coords
 
-
 def reinitialize_sdf(
         sdf0: fem.Function,
-        add_surrounding: bool = True,
+        add_surrounding: bool = False,
+        surrounding_val: float = 0.0,
 ):
     r"""
     Reinitialize the signed distance function using the fast marching method
@@ -129,7 +129,7 @@ def reinitialize_sdf(
 
         if add_surrounding:
             # add surrounding void outside the region, so that the fast marching method can propagate the distance field correctly
-            grid = np.pad(grid, pad_width=1, mode='constant', constant_values=np.max(grid) + 1.0)
+            grid = np.pad(grid, pad_width=1, mode='constant', constant_values=surrounding_val)
             x_coords = np.concatenate(([x_coords[0] - dx], x_coords, [x_coords[-1] + dx]))
             y_coords = np.concatenate(([y_coords[0] - dy], y_coords, [y_coords[-1] + dy]))
 
@@ -198,8 +198,9 @@ def reinitialize_level_set(
     phi_neg = phi0.copy()
     phi_neg.x.array[:] = -phi0.x.array[:]
     phi_neg.x. scatter_forward()
-    
-    sdf = reinitialize_sdf(phi_neg, add_surrounding=add_surrounding)
+
+    # since we use -1.0 as level-set function
+    sdf = reinitialize_sdf(phi_neg, add_surrounding=add_surrounding, surrounding_val=1.0)
     phi_res = sdf.copy()
     phi_res.x.array[:] = -sdf.x.array[:]
     phi_res.x.scatter_forward()
