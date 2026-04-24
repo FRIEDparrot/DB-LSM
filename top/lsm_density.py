@@ -111,6 +111,7 @@ def level_set_to_density(
     rho_max: float = 1.0,
     beta=10,
     tol: float = 1e-5,
+    elem_mask: np.ndarray | None=None,
 ) -> ForwardCastResult:
     r"""
     Convert level-set function to density function space, and compute the derivative of density w.r.t. level-set for sensitivity analysis
@@ -148,7 +149,7 @@ def level_set_to_density(
     :param rho_max:
     :param beta:
     :param tol:
-    :param clip:
+    :param elem_mask:
     :return:
         rho : density function in V_rho space
         drho_dphi : derivative of density w.r.t. level-set function.
@@ -157,19 +158,20 @@ def level_set_to_density(
     assert 0 <= vol_frac <= 1, "Volume fraction must be between 0 and 1."
     msh = phi.function_space.mesh
     vols = element_volumes(msh)
-    total_volume = np.sum(vols)
+    elem_mask = elem_mask if elem_mask is not None else np.ones_like(vols, dtype=bool)
+    vols_design = vols[elem_mask]
+    total_volume = np.sum(vols_design)
 
     phi_dg0 = fem.Function(V_rho)
     phi_dg0.interpolate(phi)
     phi_dg0.x.scatter_forward()
     phi_cells = phi_dg0.x.array
-
     if np.max(np.abs(phi_cells)) > 1.1:
         warnings.warn(
             "Level-set function values exceed the expected range of (-1, 1). "
             "Consider calling `normalize_levelset` first."
         )
-
+    phi_design = phi_cells[elem_mask]
     rho = fem.Function(V_rho)
 
     upb = rho_max
@@ -177,11 +179,11 @@ def level_set_to_density(
 
     def rho_from_alpha(x: float) -> np.ndarray:
         return rho_from_phi(
-            phi_cells, V_f=vol_frac, alpha=x, beta=beta, rho_min=rho_min, rho_max=rho_max
+            phi_design, V_f=vol_frac, alpha=x, beta=beta, rho_min=rho_min, rho_max=rho_max
         )
 
     def vfrac_from_alpha(x: float) -> float:
-        return np.dot(rho_from_alpha(x), vols) / total_volume
+        return np.dot(rho_from_alpha(x), vols_design) / total_volume
 
     V_phi = vfrac_from_alpha(upb)
     if V_phi <= vol_frac:
@@ -209,20 +211,22 @@ def level_set_to_density(
                 alpha = 0.5 * (a + b)
             method = "bisection"
 
-    rho_cells, drho_dphi_cells = rho_from_phi_drv(
-        phi_cells, V_f=vol_frac, alpha=alpha, beta=beta,
+    rho_design, drho_dphi_design = rho_from_phi_drv(
+        phi_design, V_f=vol_frac, alpha=alpha, beta=beta,
     )
-    rho.x.array[:] = rho_cells
+    rho.x.array[:] = np.where(phi_dg0.x.array >= 0.0, rho_max, rho_min)
+    rho.x.array[elem_mask] = rho_design
     rho.x.scatter_forward()
     drho_dphi = fem.Function(V_rho)
-    drho_dphi.x.array[:] = drho_dphi_cells
+    drho_dphi.x.array[:] = 0
+    drho_dphi.x.array[elem_mask] = drho_dphi_design
     drho_dphi.x.scatter_forward()
 
     meta = {
         "alpha": float(alpha),
         "beta": float(beta),
         "method": method,
-        "volume_fraction": float(np.dot(rho_cells, vols) / total_volume),
+        "volume_fraction": float(np.dot(rho_design, vols_design) / total_volume),
     }
     return rho, drho_dphi, meta
 
@@ -269,4 +273,3 @@ def density_to_level_set(
     phi = problem.solve()
     phi.x.scatter_forward()
     return phi
-
