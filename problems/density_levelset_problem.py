@@ -82,6 +82,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     apply_density_filter: bool = True
     density_filter_radius: float = 1.5   # set higher (3.0) for MBB optimization
     apply_proj_filter: bool = True
+    proj_filter_beta: float = 5.0
     apply_sensitivity_filter: bool = True
     sensitivity_filter_radius: float = 2.0
     sensitivity_filter_p: float = 1.25
@@ -210,7 +211,7 @@ class DensityLSMOptimProblem(
     def _initialize_filters(self):
         config = self.config
         self.proj_filter = ThresholdProjectionFilter(
-            beta=10.0,
+            beta=self.config.proj_filter_beta,
             eta=config.vol_frac,
         ) if config.apply_proj_filter else None
         self.sensitivity_filter = DistanceBasedFilter(
