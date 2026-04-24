@@ -12,7 +12,7 @@ def initialize_L_bracket():
     msh = mesh.create_rectangle(
         MPI.COMM_WORLD,
         np.array([[0.0, 0.0], [1.0, 1.0]]),
-        n = [80, 80],
+        n = [100, 100],
         cell_type=mesh.CellType.quadrilateral,
     )
     mat = StructuralSteel
@@ -40,9 +40,10 @@ def initialize_L_bracket():
         return np.logical_and(np.logical_and(xx[0] >= 0, xx[0] <= 0.4), np.isclose(xx[1], 1.0, atol=1e-5))
 
     def load_bnd(xx):
-        return np.logical_and(np.isclose(xx[0], 1.0, atol=1e-5), np.isclose(xx[1], 0.2, atol=0.02))
+        return np.logical_and(np.isclose(xx[0], 1.0, atol=1e-5), np.isclose(xx[1], 0.38, atol=0.02))
 
-    fixed_dofs = mesh.locate_entities_boundary(msh, 1, fixed_end)
+    fixed_facets = mesh.locate_entities_boundary(msh, 1, fixed_end)
+    fixed_dofs = fem.locate_dofs_topological(V2, 1, fixed_facets)
     bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0)), fixed_dofs, V2)
     bcs = [bc]
 
