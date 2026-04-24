@@ -50,9 +50,6 @@ class DensityLSMProblemProtocol(Protocol):
     def forward_cast(self, phi: fem.Function) -> ForwardCastResult:
         ...
 
-    def backward_cast(self, rho: fem.Function) -> fem.Function:
-        ...
-
     def optim_target(self, rho: np.ndarray, return_sens:bool=True) -> DensityLSMOptimTargetResult:
         """
         Protocol for computing the optimization target and its gradient with respect to the density field.

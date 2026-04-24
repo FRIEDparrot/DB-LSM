@@ -280,11 +280,13 @@ class DensityLSMOptimProblem(
         :return:
         """
         cfg = self.config
+        # for nodal_mask place, we need to cast it using fixed heaviside function
         return level_set_to_density(
             phi,
             V_rho=self.V0,
             vol_frac=cfg.vol_frac,
             beta=self.scheduler.get_beta(),
+            elem_mask=self.elem_mask
         )
 
     def optim_target(

@@ -24,7 +24,8 @@ def initialize_holes(phi0: fem.Function,
     :return:
     """
     msh = phi0.function_space.mesh
-    coords = msh.geometry.x   # get the coordinates of the mesh points
+    V = fem.functionspace(msh, ("P", 1))
+    coords = V.tabulate_dof_coordinates()   # get the coordinates of the mesh points
     x = coords[:, 0]
     y = coords[:, 1]
     z = coords[:, 2] if dim == 3 else np.zeros_like(x)
