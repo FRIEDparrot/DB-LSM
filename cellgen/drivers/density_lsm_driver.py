@@ -396,7 +396,6 @@ class DensityLSMDriver:
         # ensure the phi_new in range
         phi_new_dg0 = phi_cells # use original phi
         phi_new_dg0[element_mask] = np.clip(phi_new_design, -1 + 1e-5, 1 - 1e-5)
-
         phi_new = self._l2_projector.project(self._to_function(phi_new_dg0))
         if self.config.filter_levelset_in_density:
             phi_new = self.problem.filter_level_set(phi_new)
