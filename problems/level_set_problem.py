@@ -417,10 +417,13 @@ class LevelSetOptimProblem(ABC):
             ))
         )
         # ---- store history ----
+        delta_t = time.time() - self.timer
+        self.timer = time.time()
         self.history.add_iteration(
             iter_num=iter_num + 1,
             volume_frac=volume_frac,
             strain_energy=E_eps,
+            delta_t=delta_t,
         )
         # ---- save PNG snapshot every N steps ----
         if iter_num % self.config.save_frequency == 0  and cfg.save_levelset_image:
@@ -443,6 +446,7 @@ class LevelSetOptimProblem(ABC):
         progress_bar.set_postfix({
             "Volume": f"{volume_frac:.4f}",
             "Energy": f"{E_eps:.4e}",
+            "DeltaT": f"{delta_t:.2f}s"
         })
         progress_bar.update(1)
         

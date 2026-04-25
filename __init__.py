@@ -20,7 +20,11 @@ from .sdf import (
     normalize_levelset,
     reinitialize_level_set,
 )
-
+from .problems import (
+    DensityLSMOptimProblem, DensityLSMProblemConfig,
+    LevelSetOptimProblem, LevelSetConfig,
+    SIMPOptimProblem, SIMPOptimProblemConfig
+)
 from .filters import (
     HelmholtzFilter,
     DistanceBasedFilter,
@@ -39,3 +43,16 @@ from .utils.region import (
     Region,
     transform_region_points
 )
+
+
+
+
+"""
+Density-Bridged LevelSet Method(DB-LSM) 
+Copyright @2026
+Author: FriedParrot 
+
+For my dear kindred, teachers, and my best friend wreg.
+
+This project is licensed under GNU Affero General Public License (AGPL) version 3.0
+"""

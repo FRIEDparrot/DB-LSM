@@ -504,7 +504,8 @@ class DensityLSMOptimProblem(
             plateau=plateau,
             beta=self.scheduler.get_beta(),
             mean_rc=self.scheduler.last_mean_rc,
-            cv=self.scheduler.last_obj_cv
+            cv=self.scheduler.last_obj_cv,
+            delta_t=elapsed
         )
 
         self.progress_bar.update()
