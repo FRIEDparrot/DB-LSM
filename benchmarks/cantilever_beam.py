@@ -8,10 +8,10 @@ from cellgen.materials import StructuralSteel
 
 
 def initialize_cantilever_example(
-    L = 0.7,
-    H = 0.3,
-    elx = 70,
-    ely = 30,
+    L = 1.0,
+    H = 0.5,
+    elx = 100,
+    ely = 50,
     hole_x = 6,
     hole_y = 4,
     cond="holes"
