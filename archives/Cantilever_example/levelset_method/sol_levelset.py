@@ -1,5 +1,7 @@
 from cellgen.problems import LevelSetConfig
 from demos.cantilever_beam.cantilever_LevelSet import CantileverBeamProblem
+import os
+os.chdir(os.path.dirname(__file__))
 
 def solve_optimization():
     # define a material property, create mesh and SDF function

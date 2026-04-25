@@ -1,17 +1,13 @@
 import ufl
-from ufl import grad, dx, inner
+from ufl import inner
 from dolfinx import fem
 import numpy as np
-import os
-from dolfinx.fem.petsc import LinearProblem
 from cellgen.benchmarks import initialize_cantilever_example
 from cellgen.problems import LevelSetConfig, LevelSetOptimProblem
 from cellgen.mechanics import effective_stress_u, strain
 from cellgen.utils import (
     heaviside, solve_linear_problem
 )
-
-os.chdir(os.path.dirname(__file__)) 
 
 """
 Level set Topology optimization solver 
