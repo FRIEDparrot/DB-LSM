@@ -8,8 +8,7 @@ from cellgen.benchmarks import initialize_cantilever_example
 from cellgen.problems import LevelSetConfig, LevelSetOptimProblem
 from cellgen.mechanics import effective_stress_u, strain
 from cellgen.utils import (
-    heaviside,
-    dirac_delta_cp
+    heaviside, solve_linear_problem
 )
 
 os.chdir(os.path.dirname(__file__)) 
@@ -18,20 +17,18 @@ os.chdir(os.path.dirname(__file__))
 Level set Topology optimization solver 
 """
 # global parameters + region load definition
-elx, ely = 100, 50    # elements in x and y direction (the mesh may affect the result) 
-
 def fixed_end(x):
-    return np.isclose(x[0], 0.0, atol=1e-6)
+    return np.isclose(x[0], 0.0, atol=1e-5)
 
 def load_surface(x, Delta):
-    x_at_range = np.isclose(x[0], 0.7, atol=Delta)
-    y_at_range = np.isclose(x[1], 0.15, atol=0.03)
+    x_at_range = np.isclose(x[0], 1, atol=Delta)
+    y_at_range = np.isclose(x[1], 0.25, atol=0.02)
     in_region = np.logical_and(x_at_range, y_at_range)
     return in_region.astype(np.float64)
 
 class CantileverBeamProblem(LevelSetOptimProblem):
-    def __init__(self, config):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(L=1.0, H=0.5, elx=elx, ely=ely, cond="holes")
+    def __init__(self, config: LevelSetConfig):
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(L=1.0, H=0.5, elx=100, ely=50, cond="holes")
         super().__init__(mat, msh, V1=V1, phi0=phi0, config=config)
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value  
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load
@@ -70,29 +67,11 @@ class CantileverBeamProblem(LevelSetOptimProblem):
         L = inner(self.f * rho, v)  * ufl.dx \
             + inner(self.traction, v) * self.ds_load   # rho * g * dx + f * v * ds
 
-        problem = LinearProblem(a, L, petsc_options_prefix="fem", bcs=self.bcs)
-        u_sol = problem.solve()
+        u_sol = fem.Function(self.V2)
+        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
         return u_sol
 
-def solve_optimization():
-    # define a material property, create mesh and SDF function
-    config =  LevelSetConfig(
-        vol_frac=0.4,
-        max_iterations=150,
-        mu_lsm=10.0,
-        velocity_factor=1.0,
-        result_dir="level_set_optim_results/",
-        apply_allenChain_filter=True,
-        apply_sensitivity_filter=True,
-        apply_helmholtz_filter=False,
-        save_levelset_image=True,
-        use_hilbertian_extension=True,
-    )
-    problem = CantileverBeamProblem(config=config)
-    problem.solve()
-    
-if __name__ == "__main__": 
-    solve_optimization()
+
     
 
 

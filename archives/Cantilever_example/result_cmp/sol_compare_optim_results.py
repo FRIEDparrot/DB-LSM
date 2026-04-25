@@ -83,9 +83,9 @@ def read_history_bounds(path: Path) -> tuple[float | None, float | None]:
 
 def main() -> None:
     repo_root = Path(__file__).resolve().parents[3]
-    simp_density_path = repo_root / "archives/Cantilever_example/simp_oc/simp_results/simp_density.npy"
+    simp_density_path = repo_root / "archives/Cantilever_example/simp_mma/simp_results/simp_density.npy"
     lsm_density_path = repo_root / "archives/Cantilever_example/dblsm_oc_density_only/results/density_lsm_density.npy"
-    simp_history_path = repo_root / "archives/Cantilever_example/simp_oc/simp_results/simp_history.csv"
+    simp_history_path = repo_root / "archives/Cantilever_example/simp_mma/simp_results/simp_history.csv"
     lsm_history_path = repo_root / "archives/Cantilever_example/dblsm_oc_density_only/results/history.csv"
 
     mat, msh, _, V2, _, bcs, ds_load = initialize_cantilever_example(

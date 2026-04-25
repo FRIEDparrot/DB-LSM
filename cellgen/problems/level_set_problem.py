@@ -11,6 +11,7 @@ from tqdm import tqdm
 import numpy as np
 import os
 import pyvista as pv
+import time
 
 
 from cellgen.materials import MaterialProperty
@@ -235,6 +236,7 @@ class LevelSetOptimProblem(ABC):
             )
         else:
             self.allen_chain_filter = None
+        self.timer = time.time()
 
     @abstractmethod
     def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> Union[np.ndarray | None]:
@@ -300,16 +302,17 @@ class LevelSetOptimProblem(ABC):
         beta_func.interpolate(
             fem.Expression(beta_expr, self.V1.element.interpolation_points)
         )
+        beta_func.x.scatter_forward()  # update ghost values after normalization
         # normalize  beta to avoid too large/small values causing instability in level set update
         beta_max = np.max(np.abs(beta_func.x.array))
-        beta_func.x.scatter_forward()  # update ghost values after normalization
 
         if beta_max > 1e-8:
             # make normalization
-            return beta_func
+            beta_func.x.array[:] /= beta_max  # normalize first
+            beta_func.x.scatter_forward()
         else:
             print(f"Warning: beta_max {beta_max} is very small, might cause instability in level set update.")
-            return beta_func
+        return beta_func
 
     def _initialize_solver(self):
         """

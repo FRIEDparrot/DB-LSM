@@ -10,6 +10,7 @@ def beam_problem():
         max_iterations=50,
         result_filename="simp_result_opt_mma.xdmf",
         backend="mma",
+        store_density_results=True
     )
     problem = CantileverSIMPProblem(
         config=config,
