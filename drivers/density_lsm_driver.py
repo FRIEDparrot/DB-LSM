@@ -91,7 +91,7 @@ class DensityLSMDriver:
         }
         self._have_cached_fem = False  # a flag to set if there is cached result for calling
         self._cached_fem_result: _ObjectiveCallingParams | None = None  # tuple result
-        self._last_epoch_time = time.time()
+        self._last_epoch_time = time.perf_counter()
         # pre-compute the switching epoch threshold
         self.lsm_force_switch_threshold = int(
             self.scheduler_cfg.force_switch_threshold * self.scheduler_cfg.max_iterations,
