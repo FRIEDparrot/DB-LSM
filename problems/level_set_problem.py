@@ -417,8 +417,9 @@ class LevelSetOptimProblem(ABC):
             ))
         )
         # ---- store history ----
-        delta_t = time.time() - self.timer
-        self.timer = time.time()
+        now = time.perf_counter()
+        delta_t = now - self.timer
+        self.timer = now
         self.history.add_iteration(
             iter_num=iter_num + 1,
             volume_frac=volume_frac,
