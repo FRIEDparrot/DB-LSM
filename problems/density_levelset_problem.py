@@ -103,8 +103,8 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     # =====================================================================================
     max_iterations: int = 100
     use_HJ_steps: bool = True
-    density_reinit_interval: int = 5
-    level_set_reinit_interval: int = 5
+    density_reinit_interval: int = 10
+    level_set_reinit_interval: int = 3
     density_iteration_prop: float = 0.30  # stage-1 proportion
     heuristic_prop: float = 0.35  # stage-2 proportion
     plateau_window: int = 10
