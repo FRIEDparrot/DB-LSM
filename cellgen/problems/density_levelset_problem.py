@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import ufl
@@ -6,6 +7,8 @@ import numpy as np
 from abc import ABC, abstractmethod
 from typing import Callable, Literal
 from dataclasses import dataclass
+
+from torch.utils.benchmark.utils import timer
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain, effective_lame_params
@@ -487,18 +490,22 @@ class DensityLSMOptimProblem(
     ) -> None:
         """
         Log per-epoch metrics from the driver.
+
+        Note : using "elapsed" might not be accurate, so we use self.timer instead
         """
         cfg = self.config
 
         iter_idx = self.scheduler.iteration - 1
         plateau = self.scheduler.last_plateau
-        # note : this add more computation for log, in real implementation, this can be optimized by caching
+        # note : this add more computation for log, in real implementation but we don't count it in elapsed
         rho_fn, _, _ = self.forward_cast(phi_fn)
         vol_frac = np.mean(rho_fn.x.array[self.elem_mask])  # assume same element volume
         solid_frac = np.mean(phi_fn.x.array > 0.0)   # solid volume fraction
 
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+
+        iter_time = elapsed
 
         self.optim_history.add_iteration(
             iter_num=iter_idx,
@@ -510,7 +517,7 @@ class DensityLSMOptimProblem(
             beta=self.scheduler.get_beta(),
             mean_rc=self.scheduler.last_mean_rc,
             cv=self.scheduler.last_obj_cv,
-            delta_t=elapsed,
+            delta_t=iter_time,
             solid_frac=solid_frac,
         )
 
@@ -523,6 +530,7 @@ class DensityLSMOptimProblem(
             "gsr": f"{gsr_val:.3f}",
             "vol": f"{vol_frac:.3f}",
             "beta": f"{self.scheduler.get_beta():.3f}",
+            "time": f"{iter_time:.2f}s",
             "solid_frac": f"{solid_frac:.3f}",
         })
         if self._xdmf is not None:

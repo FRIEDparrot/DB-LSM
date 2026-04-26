@@ -27,7 +27,7 @@ class DensityLSMSchedulerConfig:
     density_reinit_interval: int = 5
     level_set_reinit_interval: int = 3
     compare_interval: int = 10   # fixed compare heartbeat for two updating types
-    density_iteration_prop: float = 0.30  # stage-1 proportion
+    density_iteration_prop: float = 0.35  # stage-1 proportion
     heuristic_prop: float = 0.35          # stage-2 proportion
     plateau_window: int = 10
     plateau_mean_threshold: float = 5e-2  # mean |ΔJ|/|J| threshold
@@ -124,7 +124,7 @@ class DensityLSMScheduler:
         lsm_prop = 1 - config.density_iteration_prop - config.heuristic_prop
         assert 0 <= lsm_prop <= 1
         self._beta_increase_speed_noHJ = (
-            (config.beta_second - config.beta_init)/max(config.max_iterations * (1 - config.heuristic_prop), 0.01)
+            (config.beta_second - config.beta_init)/max(config.max_iterations * config.heuristic_prop, 0.01)
         )  # no HJ steps, just linear increase from init to second over all iterations
         self._successive_plateau_count = 0
 

@@ -212,7 +212,7 @@ class SIMPOptimProblem(
             xdmf.write_mesh(self.msh)
             xdmf.write_function(rho, 0)
             for it in pbar:
-                t0 = time.time()
+                t0 = time.time.perf_counter()
                 # Compute change only in design region
                 rho_filtered, obj, dc_drho_filtered = self.optim_target(rho.x.array)
                 rho_new_arr = self.backend.update(
@@ -236,7 +236,7 @@ class SIMPOptimProblem(
                 # Compute expensive metrics every 5 iterations
                 mnd_val = mnd(rho, rho_min=self.rho_min, rho_max=self.rho_max)
                 rho_mean = rho_array[design].mean()
-                iter_time = time.time() - t0
+                iter_time = time.perf_counter() - t0
                 pbar.set_postfix({
                     'J': f'{obj:.3e}',
                     'Vol': f'{volume_frac:.3f}',

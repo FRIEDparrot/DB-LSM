@@ -174,8 +174,10 @@ class DensityLSMDriver:
                 self.compare_current_step = True
                 self._last_compare_iteration = self.scheduler.iteration
             self.phi, J = self.update()  # J is the objective value before updating
-            elapsed = time.time() - self._last_epoch_time
-            self._last_epoch_time = time.time()
+
+            now = time.perf_counter()
+            elapsed = now - self._last_epoch_time
+            self._last_epoch_time = now
             decision = self.scheduler.step(self.active_update_type, J)
             self.problem.log_epoch(
                 method=self.active_update_type,

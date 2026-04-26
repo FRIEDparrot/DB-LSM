@@ -1,6 +1,5 @@
 from dolfinx import fem
 import ufl
-import os
 
 from cellgen.mechanics import strain, stress_e
 from cellgen.benchmarks import initialize_cantilever_example
@@ -10,8 +9,6 @@ from cellgen.problems import (
     DensityLSMOptimProblem,
     DensityLSMProblemConfig
 )
-
-os.chdir(os.path.dirname(__file__))
 
 class CantileverDBLSMProblem(DensityLSMOptimProblem):
     def __init__(self, config: DensityLSMProblemConfig, elx= 100, ely=50, hole_x=6, hole_y=4, cond="holes"):
