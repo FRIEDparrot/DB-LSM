@@ -132,7 +132,7 @@ class LSMBackend(LevelSetTypeBackend):
             h_min=self.h_min,
             Delta=self.Delta,
             mu_lsm=self.cfg.mu_lsm,
-            target_volume=self.cfg.vol_frac,
+            target_volume=self.cfg.vol_frac,   # this is for considering mask
             volume_penalty=self.cfg.volume_penalty,
             use_hilbertian_extension=self.cfg.use_hilbertian_extension,
             bcs=self.bcs,

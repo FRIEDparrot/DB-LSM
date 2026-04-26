@@ -260,6 +260,8 @@ class DensityLSMOptimProblem(
     def _build_levelset_backend(self) -> LevelSetTypeBackend:
         cfg = self.config
         lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(cfg)
+        # caution: we need to re-calculate the volume fraction since the
+        lsm_backend_config.vol_frac = cfg.vol_frac * np.sum(self.elem_vols[self.elem_mask]) / np.sum(self.elem_vols)
         return LSMBackend(
             cfg=lsm_backend_config,
             msh=self.msh,
@@ -490,8 +492,11 @@ class DensityLSMOptimProblem(
 
         iter_idx = self.scheduler.iteration - 1
         plateau = self.scheduler.last_plateau
+        # note : this add more computation for log, in real implementation, this can be optimized by caching
         rho_fn, _, _ = self.forward_cast(phi_fn)
-        vol_frac = np.mean(rho_fn.x.array)
+        vol_frac = np.mean(rho_fn.x.array[self.elem_mask])  # assume same element volume
+        solid_frac = np.mean(phi_fn > 0.0)   # solid volume fraction
+
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
 
@@ -505,7 +510,8 @@ class DensityLSMOptimProblem(
             beta=self.scheduler.get_beta(),
             mean_rc=self.scheduler.last_mean_rc,
             cv=self.scheduler.last_obj_cv,
-            delta_t=elapsed
+            delta_t=elapsed,
+            solid_frac=solid_frac,
         )
 
         self.progress_bar.update()
@@ -517,6 +523,7 @@ class DensityLSMOptimProblem(
             "gsr": f"{gsr_val:.3f}",
             "vol": f"{vol_frac:.3f}",
             "beta": f"{self.scheduler.get_beta():.3f}",
+            "solid_frac": f"{solid_frac:.3f}",
         })
         if self._xdmf is not None:
             rho_fn.name = "rho"
