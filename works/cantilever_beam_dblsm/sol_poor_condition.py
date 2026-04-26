@@ -7,7 +7,7 @@ from cellgen.problems import (
 def main():
     config = DensityLSMProblemConfig(
         vol_frac=0.4,
-        max_iterations=50,
+        max_iterations=100,
         penalty=3.0,
         density_reinit_interval=10,
         level_set_reinit_interval=2,
