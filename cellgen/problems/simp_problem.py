@@ -212,7 +212,7 @@ class SIMPOptimProblem(
             xdmf.write_mesh(self.msh)
             xdmf.write_function(rho, 0)
             for it in pbar:
-                t0 = time.time.perf_counter()
+                t0 = time.perf_counter()
                 # Compute change only in design region
                 rho_filtered, obj, dc_drho_filtered = self.optim_target(rho.x.array)
                 rho_new_arr = self.backend.update(

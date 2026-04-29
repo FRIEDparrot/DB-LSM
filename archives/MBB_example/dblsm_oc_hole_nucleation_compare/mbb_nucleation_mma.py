@@ -16,9 +16,9 @@ def main():
             vol_frac=0.4,
             max_iterations=100,
             use_HJ_steps=False,
-            backend_type="oc",
-            density_filter_radius=1.5,
-            result_dir="mbb_results_" + appendix,
+            backend_type="mma-bridged",
+            density_filter_radius=3.0,
+            result_dir="mbb_mma_bridged_" + appendix,
         )
         drv_cfg = DensityLSMDriverConfig(
             hole_nucleation=hole_nuc,

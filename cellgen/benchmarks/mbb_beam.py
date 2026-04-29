@@ -33,10 +33,10 @@ def initialize_mbb_beam_example(
         return np.isclose(xx[0], 0.0, atol=1e-5)
 
     def roller_point(xx):
-        return np.logical_and(np.isclose(xx[0], L, atol= 2*L/ elx), np.isclose(xx[1], 0.0, atol=2*H/ely))  # Bottom-right corner
+        return np.logical_and(np.isclose(xx[0], L, atol= 0.025), np.isclose(xx[1], 0.0, atol=0.025))  # Bottom-right corner
 
     def load_band(xx):
-        return np.logical_and(xx[0] <= 2*L/elx + 1e-10 , np.isclose(xx[1], H, atol=2*H/ely))  # Top-left corner band load
+        return np.logical_and(xx[0] <= 0.025 + 1e-10 , np.isclose(xx[1], H, atol=0.025))  # Top-left corner band load
 
     # Create mesh
     msh = mesh.create_rectangle(

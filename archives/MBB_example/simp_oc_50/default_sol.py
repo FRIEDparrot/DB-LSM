@@ -8,7 +8,7 @@ if __name__ == "__main__":
     config = SIMPOptimProblemConfig(
         vol_frac=0.4,
         max_iterations=50,
-        filter_radius=1.5,
+        filter_radius=3.0,
         result_filename="mbb_simp_results_r3.0.xdmf",
         penalty=3.0,
     )
