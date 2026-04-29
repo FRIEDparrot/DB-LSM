@@ -6,10 +6,10 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-def relative_change(prev: float, curr: float, eps: float = 1.0e-12) -> float:
-    """Absolute relative change between two scalar objectives with safe denom."""
+def relative_decrease(prev: float, curr: float, eps: float = 1.0e-12) -> float:
+    """ relative decrement between two scalar objectives with safe denom."""
     denom = max(abs(prev), eps)
-    return abs(prev - curr) / denom
+    return (prev - curr) / denom
 
 @dataclass
 class PlateauDetectorConfig:
@@ -43,7 +43,7 @@ class PlateauDetector:
             return PlateauDetectionResult(None, None, None, plateau=False)
 
         if self._objectives:
-            rc = relative_change(self._objectives[-1], objective, eps=self.cfg.eps)
+            rc = relative_decrease(self._objectives[-1], objective, eps=self.cfg.eps)
             self._rel_changes.append(rc)
         self._objectives.append(objective)
 
