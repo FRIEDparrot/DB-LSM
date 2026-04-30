@@ -1,17 +1,15 @@
 from typing import Any
-
-from mpi4py import MPI
 from dolfinx import fem
 import ufl
 
-from cellgen import solve_linear_problem, LinearSolver
+from cellgen import LinearSolver
 from cellgen.problems import SIMPOptimProblem, SIMPOptimProblemConfig
 from cellgen.benchmarks import initialize_cantilever_3d
 from cellgen.mechanics import strain, stress_e
 
 class Cantilever3dSIMPProblem(SIMPOptimProblem):
-    def __init__(self, config: SIMPOptimProblemConfig):
-        mat, msh, V1, V2, _, bcs, ds_load = initialize_cantilever_3d()
+    def __init__(self, config: SIMPOptimProblemConfig, **kwargs):
+        mat, msh, V1, V2, _, bcs, ds_load = initialize_cantilever_3d(**kwargs)
         V0 = fem.functionspace(msh, ("DG", 0))  # design variable space
         super().__init__(mat=mat, msh=msh, V0=V0, config=config)
         self.ds_load = ds_load
@@ -47,20 +45,3 @@ class Cantilever3dSIMPProblem(SIMPOptimProblem):
         self._solver.solve(self._L_form, self._u_sol)
         # self._solver.solve(self._L_form, self._u_sol)
         return self._u_sol
-
-def main():
-    import os
-    os.chdir(os.path.dirname(__file__))
-    cfg = SIMPOptimProblemConfig(
-        vol_frac=0.4,
-        penalty=3.5,
-        max_iterations=100,
-        result_dir="simp_tests"
-    )
-    print("making pre-computations, this may take a while...")
-    problem = Cantilever3dSIMPProblem(cfg)
-    print("starting optimization...")
-    problem.solve()
-
-if __name__ == "__main__":
-    main()

@@ -4,7 +4,7 @@ import ufl
 from cellgen.problems import DensityLSMOptimProblem, DensityLSMProblemConfig
 from cellgen.benchmarks import initialize_cantilever_3d
 from cellgen.mechanics import strain, stress_e
-from cellgen.utils import solve_linear_problem
+from cellgen.utils import LinearSolver
 
 class Cantilever3dDBLSMProblem(DensityLSMOptimProblem):
     def __init__(self, config: DensityLSMProblemConfig):
@@ -15,11 +15,32 @@ class Cantilever3dDBLSMProblem(DensityLSMOptimProblem):
         self.V2 = V2
         self.bcs = bcs
 
+        # here, we pre-build the linear solver to speed up the solving process
+        self._mu = fem.Function(V0)
+        self._lmbda = fem.Function(V0)
+
+        self._mu = fem.Function(V0)
+        self._lmbda = fem.Function(V0)
+        self._u_sol = fem.Function(self.V2)
+
+        u = ufl.TrialFunction(self.V2)
+        v = ufl.TestFunction(self.V2)
+        eps_u = strain(u)
+        eps_v = strain(v)
+
+        sigma_u = stress_e(self._mu, self._lmbda, eps_u)
+        a = ufl.inner(sigma_u, eps_v) * ufl.dx
+        L = ufl.dot(fem.Constant(self.msh, (0., -1.5e7, 0.)), v) * self.ds_load
+        self._L_form =  fem.form(L)
+        self._solver = LinearSolver(comm=msh.comm, a=a, bcs=bcs)
+
     def compute_displacement(self, mu, lmbda) -> fem.Function:
-        u = fem.Function(self.V2)
-        eps = strain(u)
-        sigma = stress_e(eps, mu, lmbda)
-        a = ufl.inner(sigma, eps) * ufl.dx
-        L = ufl.dot(fem.Constant(self.msh, (0., -1e6, 0.)), ufl.TestFunction(self.V2)) * self.ds_load
-        solve_linear_problem(a == L, u, bcs=self.bcs)
-        return u
+        # Create linear solver for the state equation
+        self._mu.x.array[:] = mu.x.array[:]
+        self._lmbda.x.array[:] = lmbda.x.array[:]
+        self._mu.x.scatter_forward()
+        self._lmbda.x.scatter_forward()
+        
+        self._solver.solve(self._L_form, self._u_sol)
+        # self._solver.solve(self._L_form, self._u_sol)
+        return self._u_sol
