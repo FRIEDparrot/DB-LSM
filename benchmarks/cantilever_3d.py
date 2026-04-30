@@ -17,14 +17,15 @@ from dolfinx.io import XDMFFile
 
 """
 
-def initialize_cantilever_3d():
+def initialize_cantilever_3d(
+    L =0.8, W=0.6, H=0.1, elx=40, ely=30, elz=5, hole_x=6, hole_y=3, hole_z=2, radius=0.02
+):
     msh = mesh.create_box(
         MPI.COMM_WORLD,
-        np.array([[0.0, 0.0, 0.0], [1.0, 0.5, 0.25]]),
-        n = [100, 50, 25],
+        np.array([[0.0, 0.0, 0.0], [L, W, H]]),
+        n = [elx, ely, elz], # [80, 60, 10] for real case
         cell_type=mesh.CellType.hexahedron,
     )
-    mat = StructuralSteel
     V1 = fem.functionspace(msh, ("P", 1))
     V2 = fem.functionspace(msh, ("P", 1, (msh.geometry.dim,)))
 
@@ -33,13 +34,13 @@ def initialize_cantilever_3d():
 
     # initialize 6x 3 x2 holes
     phi0 = initialize_holes(
-        phi0, L=1.0, W=0.5, H=0.25, hole_x=6, hole_y=3, hole_z=2, radius=0.02, void_factors=(6.0, 3.0, 3.0), dim=3
+        phi0, L=0.8, W=0.6, H=0.25, hole_x=5, hole_y=3, hole_z=2, radius=0.02, void_factors=(6.0, 3.0, 3.0), dim=3
     )
     h_min = min_mesh_size(msh)
     phi0 = normalize_levelset(phi0, h_min=h_min)
 
     def fixed_end(xx):
-        return np.isclose(xx[0], 0.0, atol=1e-5)   # fix all the left end
+        return np.isclose(xx[0], 0.0, atol=1e-3)   # fix all the left end
 
     def load_bnd(xx):
         """
@@ -47,20 +48,19 @@ def initialize_cantilever_3d():
         :param xx:
         :return:
         """
-        return np.isclose(xx[0], 1.0, atol=0.05) & np.isclose(xx[1], 0.0, atol=1e-5) &\
-            np.isclose(xx [2], 0.125, atol=0.025)  # apply load on the right end middle part
+        return np.isclose(xx[0], L, atol=0.05) & np.isclose(xx[1], 0.0, atol=1e-3) &\
+            np.isclose(xx[2],  H/2, atol=H/4)  # apply load on the right end middle part
 
     fixed_facets = mesh.locate_entities_boundary(msh, 2, fixed_end)
+    fixed_dofs = fem.locate_dofs_topological(V2, 2, fixed_facets)
+    fixed_bc = fem.dirichletbc(
+        fem.Constant(msh, (0., 0., 0.)), fixed_dofs, V2,
+    )
+    bcs = [fixed_bc]
     load_boundary = mesh.locate_entities_boundary(msh, 2, load_bnd)
     ds_load = ufl.Measure(
         "ds", domain=msh, subdomain_data=mesh.meshtags(
             msh, 2, load_boundary,
         np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1
     )
-    bc = fem.DirichletBC(
-        fem.Constant((0., 0., 0.)),
-        fem.locate_dofs_topological(V2, 2, fixed_facets),
-        V2,
-    )
-    bcs = [bc]
-    return mat, msh, V1, V2, phi0, bcs, ds_load
+    return StructuralSteel, msh, V1, V2, phi0, bcs, ds_load

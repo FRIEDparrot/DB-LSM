@@ -30,7 +30,9 @@ from .filters import (
     DistanceBasedFilter,
     ProjectionFilter,
 )
-from .utils.integrate_functions import (
+from .utils import (
+    solve_linear_problem,
+    LinearSolver,
     heaviside,
     heaviside_cubic,
     dirac_delta,
@@ -38,10 +40,9 @@ from .utils.integrate_functions import (
     dirac_delta_cubic,
     dirac_delta_cp,
     dirac_delta_cm,
-)
-from .utils.region import (
+    # region
     Region,
-    transform_region_points
+    transform_region_points,
 )
 
 
