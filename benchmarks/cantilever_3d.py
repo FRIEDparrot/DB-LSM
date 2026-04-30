@@ -18,7 +18,7 @@ from dolfinx.io import XDMFFile
 """
 
 def initialize_cantilever_3d(
-    L =0.8, W=0.6, H=0.1, elx=40, ely=30, elz=5, hole_x=6, hole_y=3, hole_z=2, radius=0.02
+    L =1.0, W=0.5, H=0.2, elx=80, ely=40, elz=10, hole_x=6, hole_y=4, hole_z=2, radius=0.02
 ):
     msh = mesh.create_box(
         MPI.COMM_WORLD,
@@ -34,7 +34,7 @@ def initialize_cantilever_3d(
 
     # initialize 6x 3 x2 holes
     phi0 = initialize_holes(
-        phi0, L=0.8, W=0.6, H=0.25, hole_x=5, hole_y=3, hole_z=2, radius=0.02, void_factors=(6.0, 3.0, 3.0), dim=3
+        phi0, L=L, W=W, H=H, hole_x=hole_x, hole_y=hole_y, hole_z=hole_z, radius=radius, void_factors=(4.0, 2.0, 1.0), dim=3
     )
     h_min = min_mesh_size(msh)
     phi0 = normalize_levelset(phi0, h_min=h_min)
@@ -49,7 +49,7 @@ def initialize_cantilever_3d(
         :return:
         """
         return np.isclose(xx[0], L, atol=0.05) & np.isclose(xx[1], 0.0, atol=1e-3) &\
-            np.isclose(xx[2],  H/2, atol=H/4)  # apply load on the right end middle part
+            np.isclose(xx[2],  H/2, atol=H/5)  # apply load on the right end middle part
 
     fixed_facets = mesh.locate_entities_boundary(msh, 2, fixed_end)
     fixed_dofs = fem.locate_dofs_topological(V2, 2, fixed_facets)
@@ -64,3 +64,12 @@ def initialize_cantilever_3d(
         np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1
     )
     return StructuralSteel, msh, V1, V2, phi0, bcs, ds_load
+
+
+if __name__ == "__main__":
+    import os 
+    os.chdir(os.path.dirname(__file__))
+    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_3d()
+    with XDMFFile(msh.comm, "cantilever_3d_init.xdmf", "w") as xdmf:
+        xdmf.write_mesh(msh)
+        xdmf.write_function(phi0)

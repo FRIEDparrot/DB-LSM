@@ -11,6 +11,10 @@ from .mechanics import (
     effective_strain_e,
     effective_strain_energy
 )
+from .drivers import (
+    DensityLSMDriverConfig,
+    DensityLSMDriver
+)
 from .homo import (
     CellHomogenization,
     HomogenizationVisualizer,
