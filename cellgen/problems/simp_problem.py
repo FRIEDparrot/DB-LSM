@@ -227,7 +227,7 @@ class SIMPOptimProblem(
                 rho_new_arr = rho_filtered[:]
                 rho_new_arr[design_mask] = rho_new_design
                 change = np.max(np.abs(rho_new_arr[design_mask] - rho.x.array[design_mask]))
-                if change < 1e-3:
+                if change < 1e-4:
                     pbar.close()
                     print(f"\nSolution Converged after {it+1} iterations.")
                     break

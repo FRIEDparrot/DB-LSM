@@ -49,3 +49,42 @@ def solve_linear_problem(
     solver.destroy()
     A.destroy()
     b.destroy()
+
+
+class LinearSolver:
+    """Cache PETSc solver across iterations, reusing symbolic factorization."""
+    def __init__(self, comm, a, bcs):
+        a_form = fem.form(a)
+        self.a_form = a_form
+        self.bcs = bcs
+        self.A = assemble_matrix(a_form, bcs=bcs)
+        self.A.assemble()
+
+        self.solver = PETSc.KSP().create(comm)
+        self.solver.setOperators(self.A)
+        self.solver.setType(PETSc.KSP.Type.PREONLY)
+        pc = self.solver.getPC()
+        pc.setType(PETSc.PC.Type.LU)
+        # Tell MUMPS to reuse the symbolic factorization (sparsity never changes)
+        # pc.setFactorSolverType("mumps")
+        self.solver.setFromOptions()
+        self.solver.setUp()  # do symbolic analysis once
+
+    def solve(self, L_form, u: fem.Function) -> None:
+        # Zero and reassemble A in-place (reuses allocation + symbolic ordering)
+        self.A.zeroEntries()
+        assemble_matrix(self.A, self.a_form, bcs=self.bcs)
+        self.A.assemble()
+
+        b = assemble_vector(L_form)
+        apply_lifting(b, [self.a_form], bcs=[self.bcs])
+        b.ghostUpdate(addv=PETSc.InsertMode.ADD, mode=PETSc.ScatterMode.REVERSE)
+        set_bc(b, self.bcs)
+
+        self.solver.solve(b, u.x.petsc_vec)
+        u.x.scatter_forward()
+        b.destroy()
+
+    def destroy(self):
+        self.solver.destroy()
+        self.A.destroy()

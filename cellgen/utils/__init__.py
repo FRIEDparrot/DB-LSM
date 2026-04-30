@@ -31,7 +31,7 @@ from .msc import (
 from .fdm import (
     finite_difference
 )
-from .fast_linear_solver import solve_linear_problem
+from .fast_linear_solver import solve_linear_problem, LinearSolver
 from .hilbertian_calculus import (
     Hilbertian_product,
     Hilbertian_norm,

@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+        "label": "Run MPI (4 ranks)",
+        "type": "shell",
+        "command": "mpirun",
+        "args": [
+            "-n",
+            "4",
+            "bash", "-c",
+            "PYTHONPATH=. python \"${file}\""
+        ],
+        "options": {
+            "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+            "panel": "new",
+            "reveal": "always"
+        },
+        "problemMatcher": [],
+        "group": {
+            "kind": "build",
+            "isDefault": true
+        }
+    }
+]
+}
