@@ -6,7 +6,7 @@ from cellgen.sdf import reinitialize_level_set
 def initialize_holes(phi0: fem.Function,
     L, W, hole_x, hole_y,
     H=0, hole_z = 1,
-    radius=0.05, void_factors=1.0, dim=2):
+    radius=0.05, void_factors=1.0, dim=2) -> fem.Function:
     """
     Initialize a region with normalized distributed holes
 

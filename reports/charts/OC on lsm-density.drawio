@@ -1,6 +1,6 @@
 <mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.1 Chrome/142.0.7444.265 Electron/39.8.0 Safari/537.36" version="29.6.1">
   <diagram name="Page-1" id="d9RU1Ji5QQbS-oGMcRLW">
-    <mxGraphModel dx="827" dy="561" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="1" shadow="0">
+    <mxGraphModel dx="827" dy="585" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="1" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -147,13 +147,13 @@
           <mxGeometry height="26" width="187" x="1021" y="698" as="geometry" />
         </mxCell>
         <mxCell id="l71-StA11hiq4F3K6ztV-7" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="53" width="134.0165211566591" x="1279.6" y="388" as="geometry" />
+          <mxGeometry height="53" width="143.0165211566591" x="1279.6" y="388" as="geometry" />
         </mxCell>
         <mxCell id="l71-StA11hiq4F3K6ztV-8" parent="l71-StA11hiq4F3K6ztV-7" style="rounded=1;whiteSpace=wrap;html=1;" value="" vertex="1">
           <mxGeometry height="53" width="113.22" as="geometry" />
         </mxCell>
-        <mxCell id="l71-StA11hiq4F3K6ztV-10" parent="l71-StA11hiq4F3K6ztV-7" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" value="Shape sensitivity \(\beta\)" vertex="1">
-          <mxGeometry height="26" width="153" x="-19.98347884334089" y="13.00004025365314" as="geometry" />
+        <mxCell id="l71-StA11hiq4F3K6ztV-10" parent="l71-StA11hiq4F3K6ztV-7" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" value="Shape sensitivity&amp;nbsp;&lt;div&gt;density \(\beta_{J}\)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="41" width="121" x="-3.9834788433408903" y="6.00004025365314" as="geometry" />
         </mxCell>
         <mxCell id="l71-StA11hiq4F3K6ztV-13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Update \(\phi\) by velocity and H-J equation&amp;nbsp;" vertex="1">
           <mxGeometry height="46" width="118.81" x="1279.595" y="538" as="geometry" />
@@ -378,7 +378,7 @@
         <mxCell id="NEvkfXeb8j6LPPOjgMGe-9" parent="1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" value="forward cast using \(\mathcal{H}\)" vertex="1">
           <mxGeometry height="26" width="195" x="1017" y="285" as="geometry" />
         </mxCell>
-        <mxCell id="NEvkfXeb8j6LPPOjgMGe-10" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=1;dashPattern=1 2;" target="NEvkfXeb8j6LPPOjgMGe-14">
+        <mxCell id="NEvkfXeb8j6LPPOjgMGe-10" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=1;dashPattern=1 4;" target="NEvkfXeb8j6LPPOjgMGe-14">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="NEvkfXeb8j6LPPOjgMGe-11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="$$\partial\rho/\partial\phi$$" vertex="1">
@@ -396,7 +396,7 @@
         <mxCell id="NEvkfXeb8j6LPPOjgMGe-15" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=1 2;" target="NEvkfXeb8j6LPPOjgMGe-14" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="UkryG0qC_fBiNiXA9UxX-11" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=1;dashPattern=1 1;" target="NEvkfXeb8j6LPPOjgMGe-28">
+        <mxCell id="UkryG0qC_fBiNiXA9UxX-11" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=1;dashPattern=1 4;" target="NEvkfXeb8j6LPPOjgMGe-28">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1198" y="594" />
@@ -436,13 +436,15 @@
         <mxCell id="NEvkfXeb8j6LPPOjgMGe-25" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Update \(\phi\) using element-based transfer" vertex="1">
           <mxGeometry height="48" width="114.24" x="985.63" y="537" as="geometry" />
         </mxCell>
-        <mxCell id="NEvkfXeb8j6LPPOjgMGe-26" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1.001;entryY=0.575;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;" target="NEvkfXeb8j6LPPOjgMGe-25">
+        <mxCell id="NEvkfXeb8j6LPPOjgMGe-26" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1.001;entryY=0.575;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="NEvkfXeb8j6LPPOjgMGe-25">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1114" y="337" />
+              <mxPoint x="1193" y="444" />
+              <mxPoint x="1193" y="459" />
+              <mxPoint x="1114" y="459" />
               <mxPoint x="1114" y="565" />
-              <mxPoint x="1100" y="565" />
             </Array>
+            <mxPoint x="1198" y="445" as="sourcePoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="NEvkfXeb8j6LPPOjgMGe-50" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="NEvkfXeb8j6LPPOjgMGe-20">
@@ -557,7 +559,7 @@
         <mxCell id="UkryG0qC_fBiNiXA9UxX-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="compute&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;if needed&lt;/span&gt;" vertex="1">
           <mxGeometry height="30" width="116.5" x="1232" y="346" as="geometry" />
         </mxCell>
-        <mxCell id="UkryG0qC_fBiNiXA9UxX-8" edge="1" parent="1" source="UkryG0qC_fBiNiXA9UxX-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=1;dashPattern=1 1;" target="NEvkfXeb8j6LPPOjgMGe-17">
+        <mxCell id="UkryG0qC_fBiNiXA9UxX-8" edge="1" parent="1" source="UkryG0qC_fBiNiXA9UxX-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=1;dashPattern=1 4;" target="NEvkfXeb8j6LPPOjgMGe-17">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1198" y="527" />
@@ -568,7 +570,7 @@
         <mxCell id="UkryG0qC_fBiNiXA9UxX-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;text-wrap-mode: nowrap;&quot;&gt;Compute&amp;nbsp;&lt;/span&gt;&lt;div&gt;\(dJ/d\phi\) using derivative transfer&lt;/div&gt;" vertex="1">
           <mxGeometry height="51" width="119.5" x="1137.75" y="468.75" as="geometry" />
         </mxCell>
-        <mxCell id="UkryG0qC_fBiNiXA9UxX-7" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.496;entryY=0.04;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;dashPattern=1 2;" target="UkryG0qC_fBiNiXA9UxX-6">
+        <mxCell id="UkryG0qC_fBiNiXA9UxX-7" edge="1" parent="1" source="NEvkfXeb8j6LPPOjgMGe-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.496;entryY=0.04;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;dashPattern=1 4;" target="UkryG0qC_fBiNiXA9UxX-6">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1198" y="464" />
