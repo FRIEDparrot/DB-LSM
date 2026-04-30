@@ -500,7 +500,7 @@ class DensityLSMOptimProblem(
         # note : this add more computation for log, in real implementation but we don't count it in elapsed
         rho_fn, _, _ = self.forward_cast(phi_fn)
         vol_frac = np.mean(rho_fn.x.array[self.elem_mask])  # assume same element volume
-        solid_frac = np.mean(phi_fn.x.array > 0.0)   # solid volume fraction
+        solid_frac = np.mean(rho_fn.x.array[self.elem_mask] > cfg.vol_frac)   # solid volume fraction
 
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
