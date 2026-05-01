@@ -70,7 +70,7 @@ class SIMPOptimProblem(
 
         self.config = config
         self.history = OptimizationHistory()
-        self.design_mask = design_mask if design_mask is not None else np.ones(len(self.elem_vols), dtype=bool)
+        self.design_mask = design_mask.astype(bool) if design_mask is not None else np.ones(len(self.elem_vols), dtype=bool)
 
         self.backend = self._initialize_backend(config.backend)
 
@@ -139,16 +139,16 @@ class SIMPOptimProblem(
         dJ_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * J_avg
         return J_cell_penalized, dJ_drho
 
-    def optim_target(self, rho: np.ndarray, add_filter=True) -> tuple[np.ndarray, float, np.ndarray]:
+    def optim_target(self, rho: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
         """
         resolved double-filtering problem in the rho (only apply dist filter on sensitivity)
 
         Apply the filter both in the rho and sensitivity
         :param rho:
-        :param add_filter:
         :return:
         """
-        rho_filtered = self.dist_filter.apply(rho, design_mask=self.design_mask) if (self.dist_filter is not None and add_filter) else rho
+        design_mask = self.design_mask
+        rho_filtered = self.dist_filter.apply(rho, design_mask=design_mask) if (self.dist_filter is not None) else rho
         if self.proj_filter is not None:
             rho_proj, factor = self.proj_filter.apply(rho_filtered)
         else:
@@ -169,7 +169,7 @@ class SIMPOptimProblem(
 
         return rho_filtered, float(obj), dc_drho_real
 
-    def initialize_density(self) -> tuple[fem.Function, None]:
+    def initialize_density(self) -> fem.Function:
         """
         initialize density and design domain
 
@@ -179,11 +179,12 @@ class SIMPOptimProblem(
         Non-design regions: initialized based on non_design_density dict
         """
         rho = fem.Function(self.V0)
-        design_domain = np.ones_like(self.elem_vols, dtype=bool) # By default, all elements are designable
-        rho.x.array[design_domain] = self.config.vol_frac  # Initialize design region to target volume fraction
-        rho.x.array[~design_domain] = self.rho_max  # Non-design region set to solid material 
+        design_domain = self.design_mask # By default, all elements are designable
+        # Initialize design region to target volume fraction
+        rho.x.array[design_domain] = self.config.vol_frac * len(design_domain)/np.sum(design_domain)
+        rho.x.array[~design_domain] = 0  # Non-design region set to void
         rho.x.scatter_forward()
-        return rho, None
+        return rho
 
     def _initialize_backend(self, backend_name: str) -> DensityTypeBackend:
         if backend_name == "oc":
@@ -200,7 +201,7 @@ class SIMPOptimProblem(
         """
         # initialize density
         cfg = self.config
-        rho, _ = self.initialize_density()
+        rho = self.initialize_density()
 
         # Pre-compute constant volume for design region
         design_mask = self.design_mask

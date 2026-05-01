@@ -203,10 +203,10 @@ class DistanceBasedFilter:
         np.ndarray
             Filtered sensitivity values, same shape as input.
         """
-        beta = self.H.dot(x)
+        x_filtered = self.H.dot(x)
         if design_mask is not None:
-            beta[~design_mask] = 0.0
-        return beta
+            x_filtered[~design_mask] = x[~design_mask]
+        return x_filtered
 
     # ------------------------------------------------------------------
     # High-level apply on fem.Function
