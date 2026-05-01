@@ -40,23 +40,19 @@ def initialize_gripper_2d(
     coords = V1.tabulate_dof_coordinates()
 
     def clamp_location(xx):
-        return (xx[:, 0] > 1.5) & (xx[:, 0] <= 2.0) & (xx[:, 1] > 0.73)
-
-    def clamp_support(xx):
-        return (xx[:, 0] >= 1.5) & (xx[:, 0] <= 2.0) & (xx[:, 1] >= 0.73)  & (xx [:,1] <= 0.75)
+        return (xx[:, 0] > 1.5) & (xx[:, 0] <= 2.0) & (xx[:, 1] > 0.75)
 
     # add 0.05 offset to inner for clamp
     phi0.x.array[:] = np.where(clamp_location(coords), -1.0, phi0.x.array[:])
-    phi0.x.array[:] = np.where(clamp_support(coords), 1.0, phi0.x.array[:])
 
-    def fixed_end(xx):
-        return np.isclose(xx[0], 0.0, atol=1e-5) & (xx[1] < 0.05) & (xx[1] >= 0.0)
+    def fixed_corner(xx):
+        return np.isclose(xx[0], 0.0, atol=1e-5) & (xx[1] < 0.02) & (xx[1] >= 0.0)
 
     def roller_point(xx):
         return (xx[0] >= 0) & (xx[0] < 1.5) & np.isclose(xx[1], W, atol=1e-5)
 
     bc_support = fem.dirichletbc(
-        fem.Constant(msh, (0., 0.)), fem.locate_dofs_geometrical(V2, fixed_end), V2
+        fem.Constant(msh, (0., 0.)), fem.locate_dofs_geometrical(V2, fixed_corner), V2
     )
     # roller condition
     roller_bnd = mesh.locate_entities_boundary(msh, 1, roller_point)
@@ -70,12 +66,12 @@ def initialize_gripper_2d(
 
     def F2_location(xx):
         return (
-            np.isclose(xx[0], L, atol=1e-5)   # spring (Fout location)
-            & (0.5 <= xx[1]) & (xx[1] <= 0.55)
+            (1.5 <= xx[0]) & (xx[0] <= 2)   # spring (Fout location)
+            & (0.75 <= xx[1]) & (xx[1] <= 0.8)
         )
 
     ds_Fin_idx = mesh.locate_entities_boundary(msh, 1, F1_location)
-    ds_Fout_idx = mesh.locate_entities_boundary(msh, 1, F2_location)
+    ds_Fout_idx = mesh.locate_entities(msh, 1, F2_location)
     fin_tag = 1
     fout_tag = 2
     all_facets = np.hstack([ds_Fin_idx, ds_Fout_idx])
@@ -95,6 +91,7 @@ def initialize_gripper_2d(
     ds_Fout = ds(fout_tag)
 
     elem_center = element_centroids(msh)
+
     design_mask = np.where(clamp_location(elem_center), 0, 1).astype(bool) # exclude the clamp region
     return StructuralSteel, msh, V1, V2, phi0, bcs, ds_Fin, ds_Fout, design_mask
 

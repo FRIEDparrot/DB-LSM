@@ -6,10 +6,10 @@ os.chdir(os.path.dirname(__file__))
 
 def main():
     cfg = SIMPOptimProblemConfig(
-        vol_frac=0.35,
+        vol_frac=0.40,
         penalty=3.0,
         max_iterations=100,
-        backend="oc",
+        backend="mma",
         filter_radius=3.0,
         result_dir="gripper_simp_oc_test",
         result_filename="gripper_simp_result.xdmf",

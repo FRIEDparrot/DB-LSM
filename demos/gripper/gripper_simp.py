@@ -11,8 +11,8 @@ from cellgen.utils import element_centroids
 from cellgen.utils.fast_linear_solver import LinearSolver
 
 
-K_IN = 1.0e8
-K_OUT = 1.0e8
+K_IN = 1.0e7
+K_OUT = 3.0e6
 F_IN = 1.0e7
 
 
@@ -40,7 +40,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         rho.x.array[~self.design_mask] = 1.0
 
         # 3) solid panel under void: 0.75 < y < 0.8, x > 1.5
-        void = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.8)
+        void = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.75)
         rho.x.array[void] = 0.0
         return rho
 
@@ -58,7 +58,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         sigma_u = stress_e(self._mu, self._lmbda,epsilon=epsilon_u)
 
         # prescribed displacement for traction boundary condition
-        u1 = fem.Constant(self.msh, 0.05)
+        
         # --- Material stiffness ---
         a_bulk = ufl.inner(sigma_u, epsilon_v) * ufl.dx
         a_kin = ufl.inner(k_in * u[0], v[0]) * self.ds_Fin
@@ -66,14 +66,13 @@ class GripperSIMPProblem(SIMPOptimProblem):
         # traction applied
         traction_in = fem.Constant(self.msh, (F_IN, 0.0))  # scale ~1e7
         L_in = ufl.inner(traction_in, v) * self.ds_Fin
-        L_out = ufl.inner(k_out * u1, v[1]) * self.ds_Fout
 
         self._u_sol = fem.Function(self.V2)
         # =========================================================
         # Final forms
         # =========================================================
         a = a_bulk + a_kin + a_kout
-        L = L_in + L_out
+        L = L_in
         self._solver = LinearSolver(comm=self.msh.comm, a=a, bcs=self.bcs)
         self._L_form = fem.form(L)
 
