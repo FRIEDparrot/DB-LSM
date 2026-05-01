@@ -54,5 +54,5 @@ def initialize_L_bracket():
         np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1
     )
     elem_center =element_centroids(msh)
-    design_mask = np.logical_or(elem_center[:, 0] < 0.4, elem_center[:, 1] < 0.4)  # exclude the upper right part
+    design_mask = np.logical_or(elem_center[:, 0] < 0.4, elem_center[:, 1] < 0.4).astype(bool)  # exclude the upper right part
     return mat, msh, V1, V2, phi0, bcs, ds_load, design_mask

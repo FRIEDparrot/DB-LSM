@@ -36,51 +36,42 @@ def initialize_gripper_2d(
         dim=2,
     )
     h_min = min_mesh_size(msh)
-    dx = L / elx
-    dy = W / ely
-    x_tol = 0.5 * dx
-    y_tol = 0.5 * dy
     phi0 = normalize_levelset(phi0, h_min=h_min)
     coords = V1.tabulate_dof_coordinates()
 
     def clamp_location(xx):
-        return (xx[:, 0] > 1.5) & (xx[:, 1] > 0.75)
+        return (xx[:, 0] > 1.5) & (xx[:, 0] <= 2.0) & (xx[:, 1] > 0.73)
 
     def clamp_support(xx):
-        return (xx[:, 0] >= 1.5) & (xx[:, 0] <= 2.0) & (xx[:, 1] >= 0.75)  & (xx [:,1] <= 0.8)
+        return (xx[:, 0] >= 1.5) & (xx[:, 0] <= 2.0) & (xx[:, 1] >= 0.73)  & (xx [:,1] <= 0.75)
 
     # add 0.05 offset to inner for clamp
     phi0.x.array[:] = np.where(clamp_location(coords), -1.0, phi0.x.array[:])
     phi0.x.array[:] = np.where(clamp_support(coords), 1.0, phi0.x.array[:])
 
-    def fixed_column(xx):
-        return (xx[0] - 0.5) ** 2 + (xx[1] - 0.3 / 2) ** 2 < 0.075 ** 2
+    def fixed_end(xx):
+        return np.isclose(xx[0], 0.0, atol=1e-5) & (xx[1] < 0.05) & (xx[1] >= 0.0)
 
     def roller_point(xx):
-        return (xx[0] >= 0) & (xx[0] < 1.5) & np.isclose(xx[1], W, atol=1e-3)
+        return (xx[0] >= 0) & (xx[0] < 1.5) & np.isclose(xx[1], W, atol=1e-5)
 
     bc_support = fem.dirichletbc(
-        fem.Constant(msh, (0., 0.)), fem.locate_dofs_geometrical(V2, fixed_column), V2
+        fem.Constant(msh, (0., 0.)), fem.locate_dofs_geometrical(V2, fixed_end), V2
     )
     # roller condition
     roller_bnd = mesh.locate_entities_boundary(msh, 1, roller_point)
     roller_dofs = fem.locate_dofs_topological(V2.sub(1), 1, roller_bnd)
     bc_roller = fem.dirichletbc(fem.Constant(msh, 0.0), roller_dofs, V2.sub(1))
-
-    # create the spring neumann boundary condition
+    # Prescribe a displacement at Fout
     bcs = [bc_support, bc_roller]
 
     def F1_location(xx):
-        return (
-            np.isclose(xx[0], 0.0, atol=x_tol)
-            & (xx[1] >= W - 0.05)    # spring location / Fin location
-            & (xx[1] <= W + y_tol)
-        )
+        return np.isclose(xx[0], 0.0, atol=1e-5) & np.isclose(xx[1], W, atol=0.06)
 
     def F2_location(xx):
         return (
-            np.isclose(xx[0], L, atol=0.05)   # spring (Fout location)
-            & np.isclose(xx[1], 0.8, atol=y_tol)
+            np.isclose(xx[0], L, atol=1e-5)   # spring (Fout location)
+            & (0.5 <= xx[1]) & (xx[1] <= 0.55)
         )
 
     ds_Fin_idx = mesh.locate_entities_boundary(msh, 1, F1_location)
@@ -103,12 +94,8 @@ def initialize_gripper_2d(
     ds_Fin = ds(fin_tag)
     ds_Fout = ds(fout_tag)
 
-    def fixed_column_loc(xx):
-        return (xx[:,0] - 0.5) ** 2 + (xx[:,1] - 0.3 / 2) ** 2 < 0.075 ** 2
     elem_center = element_centroids(msh)
-    design_mask = np.where(
-        clamp_location(elem_center) | fixed_column_loc(elem_center),
-    0, 1).astype(np.int32) # exclude the clamp region
+    design_mask = np.where(clamp_location(elem_center), 0, 1).astype(bool) # exclude the clamp region
     return StructuralSteel, msh, V1, V2, phi0, bcs, ds_Fin, ds_Fout, design_mask
 
 
