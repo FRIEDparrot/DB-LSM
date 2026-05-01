@@ -203,9 +203,10 @@ class DistanceBasedFilter:
         np.ndarray
             Filtered sensitivity values, same shape as input.
         """
-        x_filtered = self.H.dot(x)
-        if design_mask is not None:
-            x_filtered[~design_mask] = x[~design_mask]
+        if design_mask is None:
+            return self.H.dot(x)
+        x_filtered = self.H.dot(x.copy())
+        x_filtered[~design_mask] = x[~design_mask]
         return x_filtered
 
     # ------------------------------------------------------------------
@@ -255,9 +256,7 @@ class DistanceBasedFilter:
                 )
 
         if self._is_dg0:
-            filtered = self.apply(beta.x.array)
-            if design_mask is not None:
-                filtered[~design_mask] = 0.0
+            filtered = self.apply(beta.x.array, design_mask=design_mask)
             beta.x.array[:] = filtered
         else:
             raise ValueError(
@@ -283,9 +282,7 @@ class DistanceBasedFilter:
 
         if is_cg1:
             # Direct application — no projection needed
-            filtered = self.apply(beta.x.array)
-            if design_mask is not None:
-                filtered[~design_mask] = 0.0
+            filtered = self.apply(beta.x.array, design_mask=design_mask)
             beta.x.array[:] = filtered
         else:
             raise ValueError(

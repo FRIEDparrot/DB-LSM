@@ -328,7 +328,6 @@ class DensityLSMOptimProblem(
             4. shape_sensitivity : shape sensitivity in DG0 (used for level-set velocity construction)
         """
         cfg = self.config
-        rho_filtered = rho
         rho_filtered = (
             self.density_filter.apply(rho, design_mask=self.elem_mask)
             if self.density_filter is not None
@@ -372,10 +371,11 @@ class DensityLSMOptimProblem(
                     (rho_proj ** (self.penalty - 1.0)) * J_avg
         dJ_drho_pre = dJ_drho_b * drho_p_drho_f
         dJ_drho_filtered = (
-            self.density_filter.apply(dJ_drho_pre)
+            self.density_filter.apply(dJ_drho_pre, design_mask=self.elem_mask)
             if self.density_filter is not None
             else dJ_drho_pre
         )
+        dJ_drho_filtered[~self.elem_mask] = 0.0  # ensure the non-design region has zero sensitivity
         if not return_sens:
             shape_sens = np.zeros_like(rho)  # return 0
         elif cfg.use_approx_shape_sens:

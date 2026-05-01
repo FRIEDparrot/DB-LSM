@@ -164,6 +164,7 @@ class SIMPOptimProblem(
             if self.dist_filter is not None
             else dc_drho
         )
+        dc_drho_filtered[~design_mask] = 0.0  # zero sensitivity outside design region
         dc_drho_real = dc_drho_filtered * factor # chain rule for projection
         obj = np.sum(c_i)
 

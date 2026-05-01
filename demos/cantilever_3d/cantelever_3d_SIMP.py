@@ -32,7 +32,7 @@ class Cantilever3dSIMPProblem(SIMPOptimProblem):
         sigma_u = stress_e(self._mu, self._lmbda, eps_u)
         a = ufl.inner(sigma_u, eps_v) * ufl.dx
         L = ufl.dot(fem.Constant(self.msh, (0., -1.5e7, 0.)), v) * self.ds_load
-        self._L_form =  fem.form(L)
+        self._L_form = fem.form(L)
         self._solver = LinearSolver(comm=msh.comm, a=a, bcs=bcs)
 
     def compute_displacement(self, mu: Any, lmbda: Any) -> fem.Function:
@@ -43,5 +43,4 @@ class Cantilever3dSIMPProblem(SIMPOptimProblem):
         self._lmbda.x.scatter_forward()
 
         self._solver.solve(self._L_form, self._u_sol)
-        # self._solver.solve(self._L_form, self._u_sol)
         return self._u_sol

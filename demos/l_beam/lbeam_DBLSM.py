@@ -5,7 +5,7 @@ from cellgen.benchmarks.L_bracket import initialize_L_bracket
 from cellgen.problems import DensityLSMOptimProblem
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import DensityLSMProblemConfig
-from cellgen.utils import solve_linear_problem
+from cellgen.utils import LinearSolver
 
 class LBEAMDensityLSMProblem(DensityLSMOptimProblem):
     def __init__(self,
@@ -17,27 +17,25 @@ class LBEAMDensityLSMProblem(DensityLSMOptimProblem):
         self.V2 = V2
         self.bcs = bcs
         self.ds_load = ds_load
+        self.initialize_solver()
 
-    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
-        """
-        NOTE : Use "solve_linear_problem" instead of "LinearProblem" to solve the linear system,
-            cuz it should use preonly + cg
-
-        .. code::
-
-        :param mu:
-        :param lmbda:
-        :return:
-        """
+    def initialize_solver(self):
         u = ufl.TrialFunction(self.V2)
         v = ufl.TestFunction(self.V2)
+
+        self._mu = fem.Function(self.V0)
+        self._lmbda = fem.Function(self.V0)
         eps_u = strain(u)
-        sigma_u = stress_e(mu=mu, lmbda=lmbda, epsilon=eps_u)
+        sigma_u = stress_e(mu=self._mu, lmbda=self._lmbda, epsilon=eps_u)
         eps_v = strain(v)
         a = ufl.inner(sigma_u, eps_v) * ufl.dx
         L = ufl.inner(self.pressure, v) * self.ds_load
-        # problem = LinearProblem(a, L, petsc_options_prefix="fem", bcs=self.bcs)
+        self._u_sol = fem.Function(self.V2)
+        self._solver = LinearSolver(comm=self.msh.comm, a=a, bcs=self.bcs)
+        self._L_form = fem.form(L)
 
-        u_sol = fem.Function(self.V2)
-        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
-        return u_sol
+    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
+        self._mu.x.array[:] = mu.x.array[:]
+        self._lmbda.x.array[:] = lmbda.x.array[:]
+        self._solver.solve(L_form=self._L_form, u=self._u_sol)
+        return self._u_sol
