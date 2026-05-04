@@ -55,7 +55,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         # --- Strain & stress ---
         epsilon_u = strain(u)
         epsilon_v = strain(v)
-        sigma_u = stress_e(self._mu, self._lmbda,epsilon=epsilon_u)
+        sigma_u = stress_e(self._mu, self._lmbda, epsilon=epsilon_u)
 
         # prescribed displacement for traction boundary condition
         
