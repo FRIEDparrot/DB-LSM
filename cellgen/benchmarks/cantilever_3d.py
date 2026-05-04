@@ -18,7 +18,7 @@ from dolfinx.io import XDMFFile
 """
 
 def initialize_cantilever_3d(
-    L =1.0, W=0.5, H=0.2, elx=80, ely=40, elz=20, hole_x=6, hole_y=4, hole_z=2, radius=0.02
+    L =1.0, W=0.5, H=0.2, elx=80, ely=40, elz=14, hole_x=6, hole_y=4, hole_z=2, radius=0.02
 ):
     msh = mesh.create_box(
         MPI.COMM_WORLD,

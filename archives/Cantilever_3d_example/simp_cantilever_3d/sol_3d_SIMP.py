@@ -7,7 +7,7 @@ os.chdir(os.path.dirname(__file__))
 
 def main():
     cfg = SIMPOptimProblemConfig(
-        vol_frac=0.25,
+        vol_frac=0.4,
         penalty=3.5,
         max_iterations=100,
         result_dir="simp_oc_3d"

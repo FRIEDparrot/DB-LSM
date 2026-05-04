@@ -6,7 +6,7 @@ os.chdir(os.path.dirname(__file__))
 
 def main():
     cfg = SIMPOptimProblemConfig(
-        vol_frac=0.40,
+        vol_frac=0.3,
         penalty=3.0,
         max_iterations=100,
         backend="mma",

@@ -99,7 +99,7 @@ def initialize_gripper_2d(
 def main():
     import os
     os.chdir(os.path.dirname(__file__))
-    msh, V1, V2, phi0, bcs, ds_Fin, ds_Fout, design_mask = initialize_gripper_2d()
+    mat, msh, V1, V2, phi0, bcs, ds_Fin, ds_Fout, design_mask = initialize_gripper_2d()
     with io.XDMFFile(msh.comm, "gripper_2d.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
         phi0.name="phi0"
