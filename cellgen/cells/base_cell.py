@@ -82,16 +82,17 @@ class BaseCell(ABC):
         return mat.reshape(-1)
     
     def _generate_mesh(self, 
-                      tags,
-                      domain, 
-                      file_path: str,
-                      mesh_size: float,
-                      enforce_periodic: bool=True) -> dict:
+                       tags,
+                       domain,
+                       file_path: str,
+                       mesh_size: float,
+                       enforce_periodic: bool=True,
+                       cell_dim: int | None = None) -> dict:
         """
         Wraps the create method, enforces periodic conditions, generates the mesh,
         and returns mesh data as a dictionary instead of saving to file.
         """
-        p0, p1 = domain.cornors
+        p0, p1 = domain.corners
         
         occ.synchronize()
         gmsh.option.setNumber("Mesh.MeshSizeMax", mesh_size) # max mesh size
@@ -115,17 +116,30 @@ class BaseCell(ABC):
         occ.synchronize()
         
         # Add physical groups
-        pg1 = gmsh.model.addPhysicalGroup(3, tags, -1, name="cell")
-        all_faces = gmsh.model.getEntities(2)
-        gmsh.model.addPhysicalGroup(2, [tag for (_, tag) in all_faces], -1, name="faces")
-        all_edges = gmsh.model.getEntities(1)
-        gmsh.model.addPhysicalGroup(1, [tag for (_, tag) in all_edges], -1, name="edges")
+        cell_dim = self.gdim if cell_dim is None else cell_dim
+        boundary_dim = cell_dim - 1
+        edge_dim = cell_dim - 2
+        gmsh.model.addPhysicalGroup(cell_dim, tags, -1, name="cell")
+        all_faces = gmsh.model.getEntities(boundary_dim)
+        if all_faces:
+            gmsh.model.addPhysicalGroup(
+                boundary_dim, [tag for (_, tag) in all_faces], -1, name="faces"
+            )
+        if edge_dim >= 1:
+            all_edges = gmsh.model.getEntities(edge_dim)
+            if all_edges:
+                gmsh.model.addPhysicalGroup(
+                    edge_dim, [tag for (_, tag) in all_edges], -1, name="edges"
+                )
         all_vertices = gmsh.model.getEntities(0)
-        gmsh.model.addPhysicalGroup(0, [tag for (_, tag) in all_vertices], -1, name="vertices")
+        if all_vertices:
+            gmsh.model.addPhysicalGroup(
+                0, [tag for (_, tag) in all_vertices], -1, name="vertices"
+            )
         
         # Generate mesh
         gmsh.model.mesh.setOrder(1)
-        gmsh.model.mesh.generate(3)
+        gmsh.model.mesh.generate(cell_dim)
 
         # Retrieve mesh data
         node_tags, node_coords, _ = gmsh.model.mesh.getNodes()

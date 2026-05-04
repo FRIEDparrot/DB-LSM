@@ -10,7 +10,7 @@ def main():
         penalty=3.0,
         max_iterations=100,
         backend="mma",
-        filter_radius=3.0,
+        filter_radius=1.5,
         result_dir="gripper_simp_oc_test",
         result_filename="gripper_simp_result.xdmf",
         history_filename="gripper_simp_history.csv",

@@ -7,7 +7,7 @@ import ufl
 from cellgen.mechanics import strain,  stress_e
 from cellgen.materials import StructuralSteel
 from cellgen.problems.simp_problem import SIMPOptimProblem
-from dolfinx.io import gmshio 
+from dolfinx.io import gmsh
 
 os.chdir(os.path.dirname(__file__))
 
@@ -19,15 +19,15 @@ os.chdir(os.path.dirname(__file__))
 """
 
 file= "cell2d.msh"
-msh,_,_ = gmshio.read_from_msh(file, comm=MPI.COMM_WORLD)
+msh,_,_ = gmsh.read_from_msh(file, comm=MPI.COMM_WORLD)
 gdim = msh.geometry.dim
 
+# add 0.1 offset to the different line of the
 def load_boundary(x):
-    return np.isclose(x[0], -1.5) 
+    return np.isclose(x[0], -1.6)
 
 def fixed_boundary(x):
-    return np.isclose(x[0], 1.5)
-
+    return np.isclose(x[0], 1.6)
 
 # Density is cellwise constant
 V0 = fem.functionspace(msh, ("DG", 0))
@@ -39,7 +39,8 @@ msh.topology.create_connectivity(fdim, tdim)
 facet_tags = mesh.meshtags(
     msh, fdim, 
     mesh.locate_entities_boundary(msh, fdim, load_boundary),
-    np.full(len(mesh.locate_entities_boundary(msh, fdim, load_boundary)), 1, dtype=np.int32))
+    np.full(len(mesh.locate_entities_boundary(msh, fdim, load_boundary)), 1, dtype=np.int32)
+)
 
 ds_load = ufl.Measure("ds", domain=msh, subdomain_data=facet_tags, subdomain_id=1)
 

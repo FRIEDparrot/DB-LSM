@@ -1,7 +1,7 @@
 import numpy as np
 import os 
 from cellgen.cells.data import get_star_cube_data
-from cellgen.cells.data.strut_data_2d import get_face_center_strut_data
+from cellgen.cells.data.strut_data_2d import get_face_center_strut_data_2d
 from cellgen.cells import StrutCell 
 from cellgen.utils import Region 
 
@@ -9,7 +9,7 @@ os.chdir(os.path.dirname(__file__))
 
 def test_2d_strut_cell_creation():
     define_region = Region([0, 0], [1, 1], dim=2)
-    points_2d, grid_2d = get_face_center_strut_data()
+    points_2d, grid_2d = get_face_center_strut_data_2d()
     cell_2d = StrutCell(define_region, points_2d, grid_2d)
 
     path, meta = cell_2d.create_strut(
@@ -22,7 +22,7 @@ def test_2d_strut_cell_creation():
 
 def test_2d_mesh_cell_creation():
     define_region = Region([0, 0], [1, 1], dim=2)
-    points_2d, grid_2d = get_face_center_strut_data()
+    points_2d, grid_2d = get_face_center_strut_data_2d()
     cell_2d = StrutCell(define_region, points_2d, grid_2d)
 
     path, meta = cell_2d.create(

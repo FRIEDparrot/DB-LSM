@@ -12,8 +12,8 @@ from cellgen.utils import element_centroids
 from cellgen.utils.fast_linear_solver import LinearSolver
 
 
-K_IN = 2.0e7
-K_OUT = 2.0e7
+K_IN = 1.0e7
+K_OUT = 1.0e7
 F_IN = 1.0e8
 
 
@@ -38,9 +38,9 @@ class GripperSIMPProblem(SIMPOptimProblem):
         centroid = element_centroids(self.msh)
         rho = fem.Function(self.V0)
         rho.x.array[:] = 0.4
-        rho.x.array[~self.design_mask] = 1.0
+        rho.x.array[~self.design_mask] = 0.0
 
-        # 3) solid panel under void: 0.75 < y < 0.8, x > 1.5
+        # 3) solid panel under void: 0.70 <= y <= 0.75, x > 1.5
         void = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.75)
         rho.x.array[void] = 0.0
         return rho
@@ -76,7 +76,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         self._solver = LinearSolver(comm=self.msh.comm, a=a, bcs=self.bcs)
         self._L_pri = fem.form(L)  # primal form of L
         self._lmbda_sol = fem.Function(self.V2)
-        self._L_adj = fem.form(v[1]*self.ds_Fout)
+        self._L_adj = fem.form(F_IN * v[1] * self.ds_Fout)  # scale adjoint RHS
 
     @override
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):

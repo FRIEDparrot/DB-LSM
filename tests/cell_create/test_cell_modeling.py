@@ -1,12 +1,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from cellgen.cells.data.strut_data_2d import get_cell_strut_data
+from cellgen.cells.data.strut_data_2d import get_cell_strut_data_2d
 
 def plot_cell_strut(t=0.2):
     """
     绘制单胞结构的函数
     """
-    pts, conns = get_cell_strut_data(t)
+    pts, conns = get_cell_strut_data_2d(t)
     
     fig, ax = plt.subplots(figsize=(8, 8))
     

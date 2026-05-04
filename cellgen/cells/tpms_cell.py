@@ -71,7 +71,7 @@ class TPMSCell(BaseCell):
         gmsh.model.add("tpms")
         
         # Create bounding box
-        p0, p1 = domain.cornors
+        p0, p1 = domain.corners
         box = occ.addBox(*p0, *(p1-p0))
         occ.synchronize()
         
@@ -91,8 +91,8 @@ class TPMSCell(BaseCell):
         
         # Map coordinates to function domain for evaluation
         if domain != self.region:
-            scale = (self.region.cornors[1] - self.region.cornors[0]) / (domain.cornors[1] - domain.cornors[0])
-            eval_coords = (node_coords - domain.cornors[0]) * scale + self.region.cornors[0]
+            scale = (self.region.corners[1] - self.region.corners[0]) / (domain.corners[1] - domain.corners[0])
+            eval_coords = (node_coords - domain.corners[0]) * scale + self.region.corners[0]
         else:
             eval_coords = node_coords
         

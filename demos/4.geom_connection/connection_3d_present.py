@@ -3,8 +3,6 @@ import numpy as np
 from cellgen.sdf import (
     circle, blend_sdf, min_blend_diameter
 )
-from matplotlib import pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
 import pyvista as pv 
 
 # Grid
@@ -28,7 +26,6 @@ def create_second_sdf(width=8):
     
     sdf2 = distance_transform_edt(1 - pixel) - distance_transform_edt(pixel)
     return sdf2.reshape(n, n) 
-
 
 sdf1 = create_first_sdf(radius=3)
 sdf2 = create_second_sdf(width=4)

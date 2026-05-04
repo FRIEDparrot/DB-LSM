@@ -111,15 +111,10 @@ class Region:
         return np.array([self.dx, self.dy, self.dz])
     
     @property
-    def cornors(self):
+    def corners(self):
         if self.dim == 2:
             return np.array([self.xmin, self.ymin]), np.array([self.xmax, self.ymax])
         return np.array([self.xmin, self.ymin, self.zmin]), np.array([self.xmax, self.ymax, self.zmax])
-
-    @property
-    def corners(self):
-        """Alias for cornors (spelling correction)."""
-        return self.cornors
 
     @property
     def center(self):
@@ -140,8 +135,8 @@ class Region:
     
     def to_tuple(self) -> tuple:
         if self.dim == 2:
-            return (self.xmin, self.ymin, self.xmax, self.ymax)
-        return (self.xmin, self.ymin, self.zmin, self.xmax, self.ymax, self.zmax) 
+            return self.xmin, self.ymin, self.xmax, self.ymax
+        return self.xmin, self.ymin, self.zmin, self.xmax, self.ymax, self.zmax
     
     def to_array(self):
         return np.array(self.to_tuple())
@@ -182,17 +177,17 @@ class Region:
         return f"Domain(x=[{self.xmin}, {self.xmax}], y=[{self.ymin}, {self.ymax}], z=[{self.zmin}, {self.zmax}])"
 
 def transform_region_points(
-    points: np.array,
+    points: np.ndarray,
     region1: Region,
     region2: Region
-) -> np.array:
+) -> np.ndarray:
     """Convert point coordinates from one domain to another
     This will keep the relative position of the points in the two domains the same.
             
     Args:
         points (np.array): _description_
-        domain1 (Domain): _description_
-        domain2 (Domain): _description_
+        region1 (Domain): _description_
+        region2 (Domain): _description_
     """
     assert(region1.dim == region2.dim), f"dimension of two domains don't match, got {region1.dim} and {region2.dim}"
     if len(points.shape) == 1:
@@ -203,5 +198,5 @@ def transform_region_points(
         return points 
     else:
         scale_factors = region2.deltas / region1.deltas
-        new_points = region2.cornors[0] + (points - region1.cornors[0]) * scale_factors
+        new_points = region2.corners[0] + (points - region1.corners[0]) * scale_factors
         return new_points
