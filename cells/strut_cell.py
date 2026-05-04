@@ -1,10 +1,8 @@
 import warnings
 import numpy as np
 import gmsh
-from typing import Tuple, Callable, List 
-from pathlib import Path 
-from skimage.measure import marching_cubes
-import os 
+from typing import Tuple, List
+import os
 
 from .base_cell import BaseCell, CellSectionType
 from ..utils.region import Region, transform_region_points
@@ -21,6 +19,82 @@ NOTE : We can use microgen instead to
 
 occ = gmsh.model.occ   # short write
 geo = gmsh.model.geo   # short write
+
+def _normalize_resolution(resolution, dim: int) -> Tuple[int, ...]:
+    if isinstance(resolution, int):
+        res = (resolution,) * dim
+    else:
+        res = tuple(resolution)
+    if len(res) < dim:
+        raise ValueError(f"Resolution must have at least {dim} entries, got {len(res)}.")
+    if len(res) > dim:
+        res = res[:dim]
+    return res
+
+def _grid_points(region: Region,
+                 resolution: Tuple[int, ...],
+                 nodal: bool) -> Tuple[Tuple[int, ...], np.ndarray, np.ndarray]:
+    if region.dim == 2:
+        nx, ny = resolution
+        if nodal:
+            xs = np.linspace(region.xmin, region.xmax, nx + 1)
+            ys = np.linspace(region.ymin, region.ymax, ny + 1)
+        else:
+            x_edges = np.linspace(region.xmin, region.xmax, nx + 1)
+            y_edges = np.linspace(region.ymin, region.ymax, ny + 1)
+            xs = 0.5 * (x_edges[:-1] + x_edges[1:])
+            ys = 0.5 * (y_edges[:-1] + y_edges[1:])
+        X, Y = np.meshgrid(xs, ys, indexing="ij")
+        coords = np.stack([X, Y], axis=-1)
+        points = coords.reshape(-1, 2)
+        return X.shape, points, coords
+    nx, ny, nz = resolution
+    if nodal:
+        xs = np.linspace(region.xmin, region.xmax, nx + 1)
+        ys = np.linspace(region.ymin, region.ymax, ny + 1)
+        zs = np.linspace(region.zmin, region.zmax, nz + 1)
+    else:
+        x_edges = np.linspace(region.xmin, region.xmax, nx + 1)
+        y_edges = np.linspace(region.ymin, region.ymax, ny + 1)
+        z_edges = np.linspace(region.zmin, region.zmax, nz + 1)
+        xs = 0.5 * (x_edges[:-1] + x_edges[1:])
+        ys = 0.5 * (y_edges[:-1] + y_edges[1:])
+        zs = 0.5 * (z_edges[:-1] + z_edges[1:])
+    X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
+    coords = np.stack([X, Y, Z], axis=-1)
+    points = coords.reshape(-1, 3)
+    return X.shape, points, coords
+
+def _capsule_sdf(query_points: np.ndarray, p0: np.ndarray, p1: np.ndarray, radius: float) -> np.ndarray:
+    v = p1 - p0
+    vv = float(np.dot(v, v))
+    if vv < 1e-12:
+        return np.linalg.norm(query_points - p0, axis=1) - radius
+    t = np.dot(query_points - p0, v) / vv
+    t = np.clip(t, 0.0, 1.0)
+    closest = p0 + t[:, None] * v
+    dist = np.linalg.norm(query_points - closest, axis=1)
+    return dist - radius
+
+def strut_sdf_grid(points: np.ndarray,
+                   grid: np.ndarray,
+                   diameters: np.ndarray,
+                   region: Region,
+                   resolution: Tuple[int, ...],
+                   nodal: bool = False) -> Tuple[np.ndarray, np.ndarray]:
+    r"""
+    Compute the signed distance field for the union of struts.
+
+    The SDF is negative inside the strut volume and positive outside.
+    """
+    resolution = _normalize_resolution(resolution, region.dim)
+    grid_shape, query_points, coords = _grid_points(region, resolution, nodal)
+    sdf = np.full(query_points.shape[0], np.inf, dtype=float)
+    for idx, (i, j) in enumerate(grid):
+        radius = float(diameters[idx]) / 2.0
+        sdf_strut = _capsule_sdf(query_points, points[i].astype(float), points[j].astype(float), radius)
+        sdf = np.minimum(sdf, sdf_strut)
+    return sdf.reshape(grid_shape), coords
 
 class StrutCell(BaseCell):
     """
@@ -141,6 +215,7 @@ class StrutCell(BaseCell):
             file_path=file_name, 
             mesh_size=mesh_size, 
             enforce_periodic=False,
+            cell_dim=1,  # generate  a 1D  lattice structure
         )
         file_path = os.path.abspath(file_name)
         return file_path, metadata
@@ -236,7 +311,7 @@ class StrutCell(BaseCell):
         
         occ.synchronize()
         
-        p0, p1 = region.cornors 
+        p0, p1 = region.corners
         bnd_box = occ.addRectangle(*p0, 0, *(p1 - p0))  # add a unit square as boundary box -> return tag 1
         occ.synchronize()
         
@@ -251,7 +326,7 @@ class StrutCell(BaseCell):
         tags = [dimTag[1] for dimTag in face_res]
         
         if file_name is None:
-            file_name = f"strut_cell_2d_{region.size[0]:.3f}_{region.size[1]:.3f}.msh"
+            file_name = f"strut_cell_2d_{region.deltas[0]:.3f}_{region.deltas[1]:.3f}.msh"
         
         metadata = self._generate_mesh(
             tags,
@@ -318,7 +393,7 @@ class StrutCell(BaseCell):
             raise ValueError("No geometry created")
         occ.synchronize()
         
-        p0, p1 = region.cornors
+        p0, p1 = region.corners
         bnd_box = occ.addBox(*p0,*(p1-p0))  # add a unit cube as boundary box -> return tag 1
         occ.synchronize()
         
@@ -332,7 +407,49 @@ class StrutCell(BaseCell):
                 
         tags = [dimTag[1] for dimTag in vol_res]
         if file_name is None:
-            file_name = f"strut_cell_{region.size[0]:.3f}_{region.size[1]:.3f}_{region.size[2]:.3f}.msh"
+            file_name = f"strut_cell_{region.deltas[0]:.3f}_{region.deltas[1]:.3f}_{region.deltas[2]:.3f}.msh"
         metadata = self._generate_mesh(tags, region, file_path=file_name, mesh_size=mesh_size, enforce_periodic=True)
         file_path = os.path.abspath(file_name)
         return file_path, metadata
+
+    def to_binary(
+        self,
+        region: Region,
+        diameters: np.ndarray,
+        section: CellSectionType,
+        resolution: Tuple[int, int, int],
+    ) :
+        diameters = np.full(len(self.grid), diameters) if isinstance(diameters, (int, float)) else np.array(diameters)
+        assert len(diameters) == len(self.grid), "diameters length should match grid length"
+
+        if section != CellSectionType.CIRCLE:
+            raise NotImplementedError("Only CIRCLE section is supported for strut SDF generation.")
+
+        points = transform_region_points(self.points, self.region, region)
+        sdf, coords = strut_sdf_grid(points, self.grid, diameters, region, resolution, nodal=False)
+        return (sdf <= 0.0).astype(float), coords
+
+    def to_lsf(
+        self,
+        region: Region,
+        diameters: np.ndarray,
+        section: CellSectionType,
+        resolution: Tuple[int, ...],
+    ):
+        """
+        Levelset function is
+        :param region:
+        :param diameters:
+        :param section:
+        :param resolution:
+        :return:
+        """
+        diameters = np.full(len(self.grid), diameters) if isinstance(diameters, (int, float)) else np.array(diameters)
+        assert len(diameters) == len(self.grid), "diameters length should match grid length"
+
+        if section != CellSectionType.CIRCLE:
+            raise NotImplementedError("Only CIRCLE section is supported for strut SDF generation.")
+
+        points = transform_region_points(self.points, self.region, region)
+        sdf, coords = strut_sdf_grid(points, self.grid, diameters, region, resolution, nodal=True)
+        return -sdf, coords

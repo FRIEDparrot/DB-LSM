@@ -112,7 +112,7 @@ def get_mesh_samples(mesh: trimesh.Trimesh, resolution: int = 32, points_padding
 
 def sdf_grid_from_mesh(mesh: trimesh.Trimesh,
                        resolution: int = 32,
-                       padding: float = 0.01) -> tuple[np.array, dict]:
+                       padding: float = 0.01) -> tuple[np.ndarray, dict]:
     """
     Convert a mesh and compute its signed distance function (SDF).
     
