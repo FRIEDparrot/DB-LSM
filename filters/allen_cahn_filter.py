@@ -96,32 +96,37 @@ class AllenCahnFilter:
             "pc_hypre_boomeramg_cycle_type": "v",
         }
         self.problem = NonlinearProblem(
-            F, self.phi, petsc_options_prefix="allen_cahn_", petsc_options=petsc_options
+            F, self.phi, petsc_options_prefix="allen_cahn_", petsc_options=petsc_options,
         )
 
-    def apply(self, phi: fem.Function) -> fem.Function:
+    def apply(self, phi: fem.Function, nodal_mask:np.ndarray|None=None) -> fem.Function:
         """
         Solve the Allen-Cahn equation to smooth the input level-set function.
 
         The phi should be loosely in the range [-1, 1].
         The filter will internally clip it to ensure stability.
         :param phi:
+        :param nodal_mask: nodal mask of the function phi
         :return:
         """
         # Create a copy of phi to evolve
+        if nodal_mask == None:
+            nodal_mask = np.ones_like(phi.x)
+
         self.phi.x.array[:] = np.clip(phi.x.array, -1.0, 1.0)
+        self.phi_old.x.array[:] = self.phi.x.array
 
         # Time-stepping loop
         for _ in range(self.steps):
-            self.phi_old.x.array[:] = self.phi.x.array[:]
+            self.phi_old.x.array[nodal_mask] = self.phi.x.array[nodal_mask]
             phi_sol = self.problem.solve()
             converged = self.problem.solver.getConvergedReason()
             num_iter = self.problem.solver.getIterationNumber()
             assert converged > 0, f"Allen-Cahn solver did not converge. Reason: {converged}, Iterations: {num_iter}"
-            self.phi.x.array[:] = phi_sol.x.array[:]
+            self.phi.x.array[nodal_mask] = phi_sol.x.array[nodal_mask]
 
         # Update phi_new for the next iteration
         phi_filtered =  fem.Function(self.V)
-        phi_filtered.x.array[:] = self.phi.x.array[:]
+        phi_filtered.x.array[nodal_mask] = self.phi.x.array[nodal_mask]
         phi_filtered.x.scatter_forward()  # ensure consistency across processes
         return phi_filtered

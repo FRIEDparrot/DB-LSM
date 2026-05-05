@@ -186,7 +186,6 @@ class DensityLSMOptimProblem(
         self.mask_func = fem.Function(self.V0, name="elem_mask")
         self.mask_func.x.array[:] = self.elem_mask
 
-        self.nodal_vols = nodal_volumes(msh=self.msh)
         self.optim_history = OptimizationHistory()
         self._prev_interface_area: float | None = None
         self._on_epoch = None

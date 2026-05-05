@@ -23,6 +23,7 @@ After that, the Drivers will hooked the protocol reference
 class DensityLSMConfigProtocol(Protocol):
     vol_frac: float
     penalty: float
+    norm_factor: float
 
 
 class DensityLSMOptimTargetResult(NamedTuple):
@@ -40,7 +41,7 @@ class DensityLSMProblemProtocol(Protocol):
     msh: mesh.Mesh
     phi: fem.Function
     density_backend: DensityTypeBackend | None     # Density type backend
-    density_bridged_backend: DensityBridgedTypeBackend | None   # Density-bridged level-set backendnd
+    density_bridged_backend: DensityBridgedTypeBackend | None   # Density-bridged level-set backend
     levelset_backend: LevelSetTypeBackend   # Level-set type backend
     scheduler: DensityLSMScheduler
     elem_vols: np.ndarray
