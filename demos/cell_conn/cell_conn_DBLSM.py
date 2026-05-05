@@ -70,7 +70,7 @@ if __name__ == "__main__":
         vol_frac=0.3,
         max_iterations=60,
         backend_type="oc",
-        use_HJ_steps=False,
+        use_HJ_steps=True,
         penalty=3.0,
         density_reinit_interval=10,
         result_dir="cell_conn_dblsm_results",
