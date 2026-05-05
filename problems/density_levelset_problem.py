@@ -412,8 +412,7 @@ class DensityLSMOptimProblem(
             self.sensitivity_filter.apply_to_function(beta, design_mask=self.nodal_mask)
 
         # set the design field of beta (constraint the masked field to be 0)
-        masked_region = ~self.nodal_mask
-        beta.x.array[masked_region] = 0.0
+        beta.x.array[~self.nodal_mask] = 0.0
         beta.x.scatter_forward()
         phi_new = self.levelset_backend.update(
             design_field=phi,
@@ -428,7 +427,7 @@ class DensityLSMOptimProblem(
         # ========= post-processing of level-set function ===========
         phi_new = self.helmholtz_filter.apply(phi) if self.helmholtz_filter is not None else phi
         if self.allen_chain_filter is not None:
-            phi_new = self.allen_chain_filter.apply(phi_new)
+            phi_new = self.allen_chain_filter.apply(phi_new, nodal_mask=self.nodal_mask)
         return phi_new
 
     def solve(

@@ -200,7 +200,7 @@ class DensityLSMDriver:
         phi = normalize_levelset(
             self.phi,
             h_min=self.h_min,
-            factor=self.problem.config.nom_factor
+            factor=self.problem.config.norm_factor
         ) if self.reinitialize_current_step else self.phi
 
         if self._have_cached_fem:
@@ -354,6 +354,7 @@ class DensityLSMDriver:
         phi_dg0_fn.interpolate(phi)
 
         element_mask = self.problem.elem_mask
+        nodal_mask = self.problem.nodal_mask
         phi_cells = phi_dg0_fn.x.array # DG0 values at cell centers
         rho_filtered = rho_filtered[element_mask]     # masked rho
         drho_dphi = drho_dphi[element_mask]           # masked drho_dphi
@@ -398,7 +399,10 @@ class DensityLSMDriver:
         # ensure the phi_new in range
         phi_new_dg0 = phi_cells # use original phi
         phi_new_dg0[element_mask] = np.clip(phi_new_design, -1 + 1e-5, 1 - 1e-5)
-        phi_new = self._l2_projector.project(self._to_function(phi_new_dg0))
+        phi_updated = self._l2_projector.project(self._to_function(phi_new_dg0))
+        phi_new = fem.Function(self.problem.V1)
+        phi_new.x.array[:] = phi.x.array
+        phi_new.x.array[nodal_mask] = phi_updated.x.array[nodal_mask]
         if self.config.filter_levelset_in_density:
             phi_new = self.problem.filter_level_set(phi_new)
         return phi_new
@@ -453,14 +457,18 @@ class DensityLSMDriver:
         :param shape_sens:
         :return:
         """
+        nodal_mask = self.problem.nodal_mask
+
         beta_fn = fem.Function(self.problem.V0)
         beta_fn.x.array[:] = shape_sens
         beta_cg1 = self._l2_projector.project(beta_fn)
-        phi_new = self.problem.update_level_set(
+        phi_updated = self.problem.update_level_set(
             phi=phi, J=J, beta=beta_cg1,
         )
+        phi_new = fem.Function(self.problem.V1)
+        phi_new.x.array[:] = np.clip(phi.x.array, -1, 1)
         # clip to -1, 1 to avoid extreme values that may cause numerical issue
-        phi_new.x.array[:] = np.clip(phi_new.x.array, -1, 1)
+        phi_new.x.array[nodal_mask] = phi_updated.x.array[nodal_mask]
         phi_new.x.scatter_forward()
         return phi_new
 

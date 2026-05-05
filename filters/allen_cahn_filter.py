@@ -110,7 +110,7 @@ class AllenCahnFilter:
         :return:
         """
         # Create a copy of phi to evolve
-        if nodal_mask == None:
+        if nodal_mask is None:
             nodal_mask = np.ones_like(phi.x)
 
         self.phi.x.array[:] = np.clip(phi.x.array, -1.0, 1.0)
