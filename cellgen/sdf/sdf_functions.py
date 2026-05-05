@@ -209,7 +209,7 @@ def reinitialize_level_set(
 def normalize_levelset(
     phi,
     h_min:float,
-    factor:float=5.0,
+    factor:float=3.0,
 ):
     """
     Normalize the level-set function to be in the range of (-1, 1)

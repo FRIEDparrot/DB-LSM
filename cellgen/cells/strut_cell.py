@@ -429,27 +429,27 @@ class StrutCell(BaseCell):
 
     def to_binary(
         self,
-        diameters: int|float|np.ndarray,
+        diameter: int | float | np.ndarray,
         section: CellSectionType,
         resolution: int|Tuple[int, ...],
     ) :
-        resolution_new, diameters = self._check_build_params(resolution, diameters, section)
-        sdf, coords = strut_sdf_grid(self.points, self.grid, diameters, self.region, resolution_new, nodal=False)
+        resolution_new, diameter = self._check_build_params(resolution, diameter, section)
+        sdf, coords = strut_sdf_grid(self.points, self.grid, diameter, self.region, resolution_new, nodal=False)
         return (sdf <= 0.0).astype(float), coords
 
     def to_lsf(
         self,
-        diameters: int|float|np.ndarray,
+        diameter: int | float | np.ndarray,
         section: CellSectionType,
         resolution: int | Tuple[int, ...],
     ):
         """
         Levelset function is
-        :param diameters:
+        :param diameter:
         :param section:
         :param resolution:
         :return:
         """
-        resolution, diameters = self._check_build_params(resolution, diameters, section)
-        sdf, coords = strut_sdf_grid(self.points, self.grid, diameters, self.region, resolution, nodal=True)
+        resolution, diameter = self._check_build_params(resolution, diameter, section)
+        sdf, coords = strut_sdf_grid(self.points, self.grid, diameter, self.region, resolution, nodal=True)
         return -sdf, coords

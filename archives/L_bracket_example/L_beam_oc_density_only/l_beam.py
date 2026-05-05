@@ -18,11 +18,11 @@ def main():
         density_filter_radius=1.5,
     )
     problem = LBEAMDensityLSMProblem(config=config)
-    print("Begin MBB beam optimization")
+    print("Begin L bracket optimization")
 
     drv_cfg = DensityLSMDriverConfig()
     problem.solve(driver_config=drv_cfg)
-    print("End MBB beam optimization")
+    print("End L bracket optimization")
 
 if __name__ == "__main__":
     main()

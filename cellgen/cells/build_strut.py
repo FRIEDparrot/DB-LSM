@@ -23,7 +23,7 @@ def build_cell_density(cell: StrutCell, V0: fem.FunctionSpace, dst_region: Regio
     dias = np.ones(target_cell.grid.shape[0]) * diameter
     # density: element-centred (nx, ny), indexing="ij"  →  DG0
     rho, coords_rho = target_cell.to_binary(
-        section=CellSectionType.CIRCLE, diameters=dias, resolution=resolution,
+        section=CellSectionType.CIRCLE, diameter=dias, resolution=resolution,
     )
     c = V0.tabulate_dof_coordinates()[:, :target_cell.dim]
     inside = (
@@ -55,7 +55,7 @@ def build_cell_levelset(cell: StrutCell, V1: fem.FunctionSpace, region: Region, 
     phi_fn.x.array[:] = -1.0
     dias = np.ones(target_cell.grid.shape[0]) * diameter
     phi, coords_phi = target_cell.to_lsf(
-        section=CellSectionType.CIRCLE, diameters=dias, resolution=resolution,
+        section=CellSectionType.CIRCLE, diameter=dias, resolution=resolution,
     )
     n = V1.tabulate_dof_coordinates()[:, :target_cell.dim]
     inside = (
@@ -119,7 +119,7 @@ def write_strut_lsf(
 
     dias = np.ones(cell.grid.shape[0]) * diameter
     phi, coords_phi = cell.to_lsf(
-        section=section, diameters=dias, resolution=resolution,
+        section=section, diameter=dias, resolution=resolution,
     )
 
     n = V1.tabulate_dof_coordinates()[:, :cell.dim]
