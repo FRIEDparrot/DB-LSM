@@ -2,7 +2,6 @@ from dolfinx import fem, mesh, la
 import ufl
 import numpy as np
 from dolfinx.fem import assemble_vector
-from dolfinx.fem.petsc import assemble_matrix
 from petsc4py import PETSc
 from mpi4py import MPI
 import basix

@@ -412,44 +412,44 @@ class StrutCell(BaseCell):
         file_path = os.path.abspath(file_name)
         return file_path, metadata
 
+    def _check_build_params(
+        self,
+        resolution: int|Tuple[int, ...],
+        diameters,
+        section_type: CellSectionType,
+    ) -> tuple[tuple[int,...], np.ndarray]:
+        resolution = np.full(self.dim, resolution) if isinstance(resolution, int) else np.array(resolution)
+        assert len(resolution) == self.dim, f"resolution length should match dim, got {len(resolution)} and {self.dim}"
+        diameters: np.ndarray = np.full(len(self.grid), diameters) if (
+            isinstance(diameters, (int, float))) else np.array(diameters)
+        assert len(diameters) == len(self.grid), "diameters length should match grid length"
+        if section_type != CellSectionType.CIRCLE:
+            raise NotImplementedError("Only CIRCLE section is supported for strut SDF generation.")
+        return tuple(resolution), diameters
+
     def to_binary(
         self,
-        region: Region,
-        diameters: np.ndarray,
+        diameters: int|float|np.ndarray,
         section: CellSectionType,
-        resolution: Tuple[int, int, int],
+        resolution: int|Tuple[int, ...],
     ) :
-        diameters = np.full(len(self.grid), diameters) if isinstance(diameters, (int, float)) else np.array(diameters)
-        assert len(diameters) == len(self.grid), "diameters length should match grid length"
-
-        if section != CellSectionType.CIRCLE:
-            raise NotImplementedError("Only CIRCLE section is supported for strut SDF generation.")
-
-        points = transform_region_points(self.points, self.region, region)
-        sdf, coords = strut_sdf_grid(points, self.grid, diameters, region, resolution, nodal=False)
+        resolution_new, diameters = self._check_build_params(resolution, diameters, section)
+        sdf, coords = strut_sdf_grid(self.points, self.grid, diameters, self.region, resolution_new, nodal=False)
         return (sdf <= 0.0).astype(float), coords
 
     def to_lsf(
         self,
-        region: Region,
-        diameters: np.ndarray,
+        diameters: int|float|np.ndarray,
         section: CellSectionType,
-        resolution: Tuple[int, ...],
+        resolution: int | Tuple[int, ...],
     ):
         """
         Levelset function is
-        :param region:
         :param diameters:
         :param section:
         :param resolution:
         :return:
         """
-        diameters = np.full(len(self.grid), diameters) if isinstance(diameters, (int, float)) else np.array(diameters)
-        assert len(diameters) == len(self.grid), "diameters length should match grid length"
-
-        if section != CellSectionType.CIRCLE:
-            raise NotImplementedError("Only CIRCLE section is supported for strut SDF generation.")
-
-        points = transform_region_points(self.points, self.region, region)
-        sdf, coords = strut_sdf_grid(points, self.grid, diameters, region, resolution, nodal=True)
+        resolution, diameters = self._check_build_params(resolution, diameters, section)
+        sdf, coords = strut_sdf_grid(self.points, self.grid, diameters, self.region, resolution, nodal=True)
         return -sdf, coords
