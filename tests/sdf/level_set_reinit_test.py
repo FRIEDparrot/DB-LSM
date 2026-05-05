@@ -6,7 +6,7 @@ import pyvista as pv
 import os
 
 from cellgen.sdf import (
-    circle, reinitialize_sdf,
+    reinitialize_sdf,
     compute_gradient_variance, reinitialize_level_set,
 )
 from cellgen.filters import HelmholtzFilter

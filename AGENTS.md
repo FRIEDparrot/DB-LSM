@@ -34,6 +34,9 @@ never modify the file under `archives` folder
 - Keep the original docs for functions and classes, especially the equations should be unchanged after moving some functions, Change it unless I explicitly ask for it.
 
 
+- cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2) is the cell’s definition region, and placement into
+  another domain should be handled by region mapping/interpolation, not by redefining the cell region.
+
 ## Core Project Modules Structure
 
 

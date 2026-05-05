@@ -4,7 +4,8 @@ from mpi4py import MPI
 import os 
 import ufl
 
-from cellgen.mechanics import strain,  stress_e
+
+from cellgen.mechanics import strain, stress_e
 from cellgen.materials import StructuralSteel
 from cellgen.problems.simp_problem import SIMPOptimProblem
 from dolfinx.io import gmsh
