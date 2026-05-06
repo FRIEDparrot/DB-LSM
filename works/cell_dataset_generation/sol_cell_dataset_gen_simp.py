@@ -1,7 +1,7 @@
 import os
 
 from cellgen.cells import StrutCell
-from cellgen.cells.data import get_face_center_strut_data_2d, get_square_strut_data_2d
+from cellgen.cells.data import get_face_center_strut_data_2d, get_cell_strut_data_2d
 from cellgen.problems import SIMPOptimProblemConfig
 from cellgen.utils import Region
 from demos.cell_conn.cell_conn_SIMP import CellConnSIMPProblem
@@ -15,7 +15,7 @@ def build_custom_cell_pair() -> tuple[StrutCell, StrutCell]:
     """
     cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
 
-    points_left, grid_left = get_square_strut_data_2d()
+    points_left, grid_left = get_cell_strut_data_2d(t=0.25)  # square-like cell with pivot points
     points_right, grid_right = get_face_center_strut_data_2d()
 
     cell_left = StrutCell(region=cell_region, points=points_left, grid=grid_left)

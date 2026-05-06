@@ -15,7 +15,12 @@ os.chdir(os.path.dirname(os.path.realpath(__file__)))
 
 
 class CellConnSIMPProblem(SIMPOptimProblem):
-    def __init__(self, config: SIMPOptimProblemConfig, cell_left=None, cell_right=None):
+    def __init__(self,
+        config: SIMPOptimProblemConfig,
+        cell_left=None,
+        cell_right=None,
+        set_to_mid_vf=True,
+    ):
         cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
         points_left, grid_left = get_rect_pivot_data_2d(t=0.25)
         points_right, grid_right = get_diamond_data_2d(t=0.1)
@@ -34,8 +39,9 @@ class CellConnSIMPProblem(SIMPOptimProblem):
             center_hole_radius=0.03,
             center_void_factors=6.0,
         )
-        config.vol_frac = vf
-        print("volume fraction set to", vf)
+        if set_to_mid_vf:
+            config.vol_frac = vf
+            print("volume fraction set to", vf)
         super().__init__(mat=mat, msh=msh, V0=V0, config=config, design_mask=design_mask)
 
         self.V1 = V1
@@ -61,7 +67,7 @@ class CellConnSIMPProblem(SIMPOptimProblem):
         self._a = ufl.inner(sigma_u, eps_v) * ufl.dx
 
         # Horizontal traction on left boundary (x = -1.55).
-        t = fem.Constant(self.msh, (1e6, 0.0))
+        t = fem.Constant(self.msh, (1e5, 0.0))
         self._L = ufl.inner(t, v) * self.ds_load
         self._u_sol = fem.Function(self.V2)
 
