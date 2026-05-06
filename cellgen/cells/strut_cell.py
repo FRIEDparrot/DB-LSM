@@ -143,7 +143,7 @@ class StrutCell(BaseCell):
         Build the mesh of the strut cell geometry  and return the mesh file path and metadata.
 
         Args:
-            domain (Domain, optional): Target domain for the cell. Defaults to self.domain.
+            region (Region, optional): Target domain for the cell. Defaults to self.domain.
             mesh_size (float, optional): Mesh size for gmsh. Defaults to r/2.
             file_name (str, optional): Output mesh filename. If None, auto-generated.
             add_vertex (bool, optional): Whether to add spheres at vertices.

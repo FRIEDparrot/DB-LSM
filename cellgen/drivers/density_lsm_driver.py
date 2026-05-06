@@ -407,6 +407,29 @@ class DensityLSMDriver:
             phi_new = self.problem.filter_level_set(phi_new)
         return phi_new
 
+    def _update_levelset(self, phi, J: float, shape_sens: np.ndarray) -> fem.Function:
+        """
+        Update the level set field
+        :param phi:
+        :param J:
+        :param shape_sens:
+        :return:
+        """
+        nodal_mask = self.problem.nodal_mask
+
+        beta_fn = fem.Function(self.problem.V0)
+        beta_fn.x.array[:] = shape_sens
+        beta_cg1 = self._l2_projector.project(beta_fn)
+        phi_updated = self.problem.update_level_set(
+            phi=phi, J=J, beta=beta_cg1,
+        )
+        phi_new = fem.Function(self.problem.V1)
+        phi_new.x.array[:] = np.clip(phi.x.array, -1, 1)
+        # clip to -1, 1 to avoid extreme values that may cause numerical issue
+        phi_new.x.array[nodal_mask] = phi_updated.x.array[nodal_mask]
+        phi_new.x.scatter_forward()
+        return phi_new
+
     def _hole_nucleation(self, phi, rho, dJ_drho) -> tuple[np.ndarray, bool]:
         iteration = self.scheduler.iteration
         sch_cfg = self.scheduler_cfg
@@ -448,29 +471,6 @@ class DensityLSMDriver:
               f"(ref_sens={ref_sens:.2e}, threshold={Lmbda:.2e})")
         self._last_nucleate_iteration = iteration
         return phi_new, True
-
-    def _update_levelset(self, phi, J: float, shape_sens: np.ndarray) -> fem.Function:
-        """
-        Update the level set field
-        :param phi:
-        :param J:
-        :param shape_sens:
-        :return:
-        """
-        nodal_mask = self.problem.nodal_mask
-
-        beta_fn = fem.Function(self.problem.V0)
-        beta_fn.x.array[:] = shape_sens
-        beta_cg1 = self._l2_projector.project(beta_fn)
-        phi_updated = self.problem.update_level_set(
-            phi=phi, J=J, beta=beta_cg1,
-        )
-        phi_new = fem.Function(self.problem.V1)
-        phi_new.x.array[:] = np.clip(phi.x.array, -1, 1)
-        # clip to -1, 1 to avoid extreme values that may cause numerical issue
-        phi_new.x.array[nodal_mask] = phi_updated.x.array[nodal_mask]
-        phi_new.x.scatter_forward()
-        return phi_new
 
     def _to_function(self, value: fem.Function | np.ndarray) -> fem.Function:
         """

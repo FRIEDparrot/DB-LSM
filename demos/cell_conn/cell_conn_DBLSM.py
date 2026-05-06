@@ -12,7 +12,8 @@ from cellgen.benchmarks.cell_conn_top import initialize_cell_conn_top
 class CellConnDBLSMProblem(DensityLSMOptimProblem):
     def __init__(self, config: DensityLSMProblemConfig):
         mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, periodic_master, vf = initialize_cell_conn_top()
-        config.vol_frac = vf
+        if abs(vf - config.vol_frac) > 0.05:
+            print("Warning: Initial volume fraction ({:.3f}) differs significantly from reference ({:.3f}). Consider adjusting the volume fraction".format(vf, config.vol_frac))
         super().__init__(
             mat=mat,
             msh=msh,
@@ -46,7 +47,7 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
         self._a = ufl.inner(sigma_u, eps_v) * ufl.dx
 
         # Horizontal traction on left boundary (x = -1.55).
-        traction = fem.Constant(self.msh, (1e6, 0.0))
+        traction = fem.Constant(self.msh, (1e5, 0.0))
         self._L = ufl.inner(traction, v) * self.ds_load
         self._u_sol = fem.Function(self.V2)
 
@@ -68,17 +69,16 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
 if __name__ == "__main__":
     cfg = DensityLSMProblemConfig(
         vol_frac=0.3,
-        max_iterations=60,
-        backend_type="oc",
+        max_iterations=100,
+        backend_type="mma-bridged",
         use_HJ_steps=True,
-        penalty=3.0,
+        penalty=3.5,
         density_reinit_interval=10,
         result_dir="cell_conn_dblsm_results",
         result_filename="cell_conn_dblsm.xdmf",
         history_filename="cell_conn_dblsm_history.csv",
+        volume_penalty=2e5,  # increase volume penalty
     )
-    drv_cfg = DensityLSMDriverConfig(
-        hole_nucleation=True
-    )
+    drv_cfg = DensityLSMDriverConfig()
     problem = CellConnDBLSMProblem(config=cfg)
     problem.solve(driver_config=drv_cfg)

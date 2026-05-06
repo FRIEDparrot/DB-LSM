@@ -76,6 +76,9 @@ def compute_velocity_field(
     vol_error = vol_frac - target_volume
     volume_correction = (volume_penalty * (abs(lmbda_lsm) + 1e-8) * vol_error)
     lmbda_lsm = lmbda_lsm + volume_correction
+    if vol_error > 0.05 and abs(volume_correction/lmbda_lsm) < 0.5:
+        print("Warning: Large volume error detected (vol_frac = {:.3f}, target = {:.3f}). Consider increasing volume_penalty.".format(vol_frac, target_volume))
+        print("Volume Penalty:", volume_penalty)
     if vol_frac < target_volume:
         lmbda_lsm = 0.0
 
