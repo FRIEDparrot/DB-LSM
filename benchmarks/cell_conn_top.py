@@ -6,6 +6,7 @@ from mpi4py import MPI
 from dolfinx_mpc import MultiPointConstraint
 
 from cellgen.materials import StructuralSteel
+from cellgen.benchmarks.init_holes import initialize_holes
 from cellgen.cells import StrutCell, build_cell_levelset, build_cell_density, CellSectionType
 from cellgen.cells.data import get_diamond_data_2d, get_rect_pivot_data_2d
 from cellgen.sdf import normalize_levelset
@@ -57,6 +58,7 @@ def build_geometry(
     fill_right_boundary = (x >= 1.5) & (x <= 1.55)
     fill_mask = fill_center | fill_left_boundary | fill_right_boundary
     phi0.x.array[fill_mask] = 1.0
+    initialize_holes(phi0,)
     phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh))
 
     phi_dg0 = fem.Function(V0, name="phi0_dg0")

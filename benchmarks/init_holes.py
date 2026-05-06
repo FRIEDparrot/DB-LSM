@@ -2,28 +2,36 @@ import numpy as np
 from dolfinx import fem
 
 from cellgen.sdf import reinitialize_level_set
+from cellgen.utils import Region
 
-def initialize_holes(phi0: fem.Function,
-    L, W, hole_x, hole_y,
-    H=0, hole_z = 1,
-    radius=0.05, void_factors=1.0, dim=2) -> fem.Function:
+def _check_hole_gen_params(region:Region, holes, void_factors)->tuple[np.ndarray, np.ndarray]:
+    dim = region.dim
+    holes = np.ones(dim, dtype=int) * holes if isinstance(holes, int) else holes
+    void_factors = np.ones(dim) * void_factors if isinstance(void_factors, (int, float)) else void_factors
+    assert len(holes) == dim, f"Holes should be an integer or a list/array of length equal to the dimension ({dim})"
+    assert len(void_factors) == dim, f"Void factors should be an integer/float or a list/array of length equal to the dimension ({dim})"
+    return holes, void_factors
+
+def initialize_holes(
+    phi0: fem.Function,
+    region: Region,
+    holes: int|np.ndarray,
+    void_factors:float|np.ndarray=1.0,
+    radius: float=0.05,
+) -> fem.Function:
     """
     Initialize a region with normalized distributed holes
 
     Must be placed at origin point (0, 0)
-    :param phi0:
-    :param L:
-    :param W:
-    :param H:
-    :param hole_x:
-    :param hole_y:
-    :param hole_z:
-    :param radius:
+    :param phi0: level set function to be initialized, should be defined on the whole domain
+    :param region: target region to place the holes
+    :param holes: number of holes in each dimension, should be a list or array of length equal to the dimension (e.g. [hole_x, hole_y, hole_z])
     :param void_factors:
-    :param dim: dimension of the problem, currently only support 2D
+    :param radius: radius the holes to be placed
     :return:
     """
     msh = phi0.function_space.mesh
+    dim = region.dim
     V = fem.functionspace(msh, ("P", 1))
     coords = V.tabulate_dof_coordinates()   # get the coordinates of the mesh points
     x = coords[:, 0]

@@ -77,7 +77,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     result_filename: str = "density_lsm_optim.xdmf"
     store_density_results: bool = False
     density_results_filename: str = "density_lsm_density.npy"
-    norm_factor: float = 3.0  # factor to control the normalization of level-set function
+    norm_factor: float = 5.0  # factor to control the normalization of level-set function
     # use approximate sensitivity will reduce time cost
     use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
 
@@ -263,7 +263,15 @@ class DensityLSMOptimProblem(
         cfg = self.config
         lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(cfg)
         # caution: we need to re-calculate the volume fraction since the
-        lsm_backend_config.vol_frac = cfg.vol_frac * np.sum(self.elem_vols[self.elem_mask]) / np.sum(self.elem_vols)
+        rho_dg0 = fem.Function(self.V0)
+        rho_dg0.interpolate(self.phi0)
+        rho_dg0.x.array[:] = (rho_dg0.x.array >= 0.0).astype(np.float32)  # initial density field
+
+        non_design_vol = np.sum(rho_dg0.x.array[~self.elem_mask] * self.elem_vols[~self.elem_mask])
+        design_vol = cfg.vol_frac * np.sum(self.elem_vols[self.elem_mask])
+        v_frac = (non_design_vol + design_vol)/np.sum(self.elem_vols)
+        lsm_backend_config.vol_frac = v_frac
+
         return LSMBackend(
             cfg=lsm_backend_config,
             msh=self.msh,
