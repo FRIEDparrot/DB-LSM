@@ -6,7 +6,7 @@ import ufl
 from cellgen import normalize_levelset
 from cellgen.benchmarks.init_holes import initialize_holes
 from cellgen.materials import StructuralSteel
-from cellgen.utils import min_mesh_size, element_centroids
+from cellgen.utils import Region, min_mesh_size, element_centroids
 
 
 def initialize_gripper_2d(
@@ -27,13 +27,10 @@ def initialize_gripper_2d(
     # initialize 6x 3 holes
     phi0 = initialize_holes(
         phi0,
-        L=L,
-        W=W,
-        hole_x=hole_x,
-        hole_y=hole_y,
+        region=Region([0.0, 0.0], [L, W], dim=2),
+        holes=(hole_x, hole_y),
         radius=0.05,
         void_factors=(4.0, 2.0),
-        dim=2,
     )
     h_min = min_mesh_size(msh)
     phi0 = normalize_levelset(phi0, h_min=h_min)

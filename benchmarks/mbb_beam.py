@@ -5,6 +5,7 @@ import ufl
 
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
+from cellgen.utils import Region
 
 def initialize_mbb_beam_example(
     L = 1.5,
@@ -53,13 +54,10 @@ def initialize_mbb_beam_example(
     phi0 = fem.Function(V1)
     phi0 = initialize_holes(
         phi0=phi0,
-        L=L,
-        W=H,
-        hole_x=hole_x,
-        hole_y=hole_y,
+        region=Region([0.0, 0.0], [L, H], dim=2),
+        holes=(hole_x, hole_y),
         radius=radius,
         void_factors=void_factors,
-        dim=2,
     )
 
     # MBB boundary conditions:

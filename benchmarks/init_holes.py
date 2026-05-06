@@ -10,7 +10,7 @@ def _check_hole_gen_params(region:Region, holes, void_factors)->tuple[np.ndarray
     void_factors = np.ones(dim) * void_factors if isinstance(void_factors, (int, float)) else void_factors
     assert len(holes) == dim, f"Holes should be an integer or a list/array of length equal to the dimension ({dim})"
     assert len(void_factors) == dim, f"Void factors should be an integer/float or a list/array of length equal to the dimension ({dim})"
-    return holes, void_factors
+    return np.asarray(holes, dtype=int), np.asarray(void_factors, dtype=float)
 
 def initialize_holes(
     phi0: fem.Function,
@@ -20,46 +20,64 @@ def initialize_holes(
     radius: float=0.05,
 ) -> fem.Function:
     """
-    Initialize a region with normalized distributed holes
+    Initialize a region with distributed holes.
 
-    Must be placed at origin point (0, 0)
     :param phi0: level set function to be initialized, should be defined on the whole domain
     :param region: target region to place the holes
-    :param holes: number of holes in each dimension, should be a list or array of length equal to the dimension (e.g. [hole_x, hole_y, hole_z])
-    :param void_factors:
-    :param radius: radius the holes to be placed
-    :return:
+    :param holes: number of holes in each dimension
+    :param void_factors: spacing scale between neighboring holes, in units of radius
+    :param radius: radius of the holes to be placed
     """
     msh = phi0.function_space.mesh
     dim = region.dim
-    V = fem.functionspace(msh, ("P", 1))
-    coords = V.tabulate_dof_coordinates()   # get the coordinates of the mesh points
+    holes, void_factors = _check_hole_gen_params(region, holes, void_factors)
+
+    coords = phi0.function_space.tabulate_dof_coordinates()
     x = coords[:, 0]
     y = coords[:, 1]
     z = coords[:, 2] if dim == 3 else np.zeros_like(x)
-    void_factors= np.ones(3) * void_factors if isinstance(void_factors, (int, float)) else void_factors
 
-    phi0.x.array[:] = 1.0  # initialize the level set function to be positive (outside the holes) 
-    # auto compute the space needs for holes
-    x_tot = hole_x * 2 * radius + (hole_x - 1) * radius * void_factors[0]
-    y_tot = hole_y * 2 * radius + (hole_y - 1) * radius * void_factors[1]
-    z_tot = hole_z * 2 * radius + (hole_z - 1) * radius * void_factors[2]  if dim == 3 else 0
-
-    assert x_tot < L, f"Too many holes for the length L, total space needed: {x_tot}, available: {L}"
-    assert y_tot < W, f"Too many holes for the height H, total space needed: {y_tot}, available: {W}"
+    in_region = (
+        (x >= region.xmin) & (x <= region.xmax) &
+        (y >= region.ymin) & (y <= region.ymax)
+    )
     if dim == 3:
-        assert z_tot < H, "Too many holes or too large radius for the given height H"
+        in_region &= (z >= region.zmin) & (z <= region.zmax)
 
-    hole_centers_x = np.linspace(L/2 - x_tot/2 + radius, L/2 + x_tot/2 - radius, hole_x)
-    hole_centers_y = np.linspace(W / 2 - y_tot / 2 + radius, W / 2 + y_tot / 2 - radius, hole_y)
+    phi0.x.array[in_region] = 1.0
+    deltas = region.deltas
+    totals = holes * 2.0 * radius + (holes - 1) * radius * void_factors
+
+    assert np.all(totals < deltas), (
+        f"Too many holes or too large radius for region {region}. "
+        f"Required span: {totals}, available: {deltas}"
+    )
+
+    center = np.asarray(region.center, dtype=float)
+    hole_centers_x = np.linspace(
+        center[0] - totals[0] / 2 + radius,
+        center[0] + totals[0] / 2 - radius,
+        holes[0],
+    )
+    hole_centers_y = np.linspace(
+        center[1] - totals[1] / 2 + radius,
+        center[1] + totals[1] / 2 - radius,
+        holes[1],
+    )
     for cx in hole_centers_x:
         for cy in hole_centers_y:
             if dim == 2:
-                phi0.x.array[:] = np.minimum(phi0.x.array, np.sqrt((x - cx)**2 + (y - cy)**2) - radius)
+                hole_sdf = np.sqrt((x - cx)**2 + (y - cy)**2) - radius
+                phi0.x.array[in_region] = np.minimum(phi0.x.array[in_region], hole_sdf[in_region])
             else:
-                hole_centers_z = np.linspace(H / 2 - z_tot / 2 + radius, H / 2 + z_tot / 2-radius, hole_z)
+                hole_centers_z = np.linspace(
+                    center[2] - totals[2] / 2 + radius,
+                    center[2] + totals[2] / 2 - radius,
+                    holes[2],
+                )
                 for cz in hole_centers_z:
-                    phi0.x.array[:] = np.minimum(phi0.x.array, np.sqrt((x - cx)**2 + (y - cy)**2 + (z - cz)**2) - radius)
+                    hole_sdf = np.sqrt((x - cx)**2 + (y - cy)**2 + (z - cz)**2) - radius
+                    phi0.x.array[in_region] = np.minimum(phi0.x.array[in_region], hole_sdf[in_region])
     phi0.x.scatter_forward()
     phi0 = reinitialize_level_set(phi0)
     return phi0

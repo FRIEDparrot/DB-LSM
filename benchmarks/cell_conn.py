@@ -7,17 +7,21 @@ from dolfinx_mpc import MultiPointConstraint
 
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
-from cellgen.cells import StrutCell, build_cell_levelset, build_cell_density, CellSectionType
+from cellgen.cells import StrutCell, build_cell_levelset, CellSectionType
 from cellgen.cells.data import get_diamond_data_2d, get_rect_pivot_data_2d
 from cellgen.sdf import normalize_levelset
 from cellgen.utils import Region, min_mesh_size, element_centroids
 
-
 def build_geometry(
+        cell_left: StrutCell,
+        cell_right: StrutCell,
         nx: int = 120,
         ny: int = 32,
         resolution=(32, 32),
         diameter: float = 0.1,
+        center_holes=(4, 4),
+        center_hole_radius: float = 0.05,
+        center_void_factors: float | tuple[float, float] = 1.0,
 ):
     target_region = Region([-1.55, 0.0], [1.55, 1.0], dim=2)
     msh = mesh.create_rectangle(
@@ -28,13 +32,6 @@ def build_geometry(
     )
     V1 = fem.functionspace(msh, ("CG", 1))
     V0 = fem.functionspace(msh, ("DG", 0))
-
-    # Cell definition remains canonical; placement is through target regions.
-    cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
-    points_left, grid_left = get_rect_pivot_data_2d(t=0.25)
-    points_right, grid_right = get_diamond_data_2d(t=0.1)
-    cell_left = StrutCell(region=cell_region, points=points_left, grid=grid_left)
-    cell_right = StrutCell(region=cell_region, points=points_right, grid=grid_right)
 
     left_region = Region([-1.5, 0.0], [-0.5, 1.0], dim=2)
     right_region = Region([0.5, 0.0], [1.5, 1.0], dim=2)
@@ -58,13 +55,20 @@ def build_geometry(
     fill_right_boundary = (x >= 1.5) & (x <= 1.55)
     fill_mask = fill_center | fill_left_boundary | fill_right_boundary
     phi0.x.array[fill_mask] = 1.0
-    initialize_holes(phi0,)
+    center_hole_region = Region([-0.4, 0.1], [0.4, 0.9], dim=2)
+    phi0 = initialize_holes(
+        phi0,
+        region=center_hole_region,
+        holes=center_holes,
+        void_factors=center_void_factors,
+        radius=center_hole_radius,
+    )
     phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh))
 
     phi_dg0 = fem.Function(V0, name="phi0_dg0")
     phi_dg0.interpolate(phi0)
     rho0 = fem.Function(V0, name="rho0")
-    rho0.x.array[:] = (phi_dg0.x.array >= 0.0).astype(np.float64)
+    rho0.x.array[:] = (phi_dg0.x.array >= 0.0).astype(np.float64)  # build from > 0 part
 
     rho_arr_left, cord_l = cell_left.to_binary(diameter=diameter, resolution=resolution, section=CellSectionType.CIRCLE)
     rho_arr_right, cord_r = cell_right.to_binary(diameter=diameter, resolution=resolution, section=CellSectionType.CIRCLE)
@@ -74,12 +78,27 @@ def build_geometry(
 
 
 def initialize_cell_conn_top(
+        cell1,
+        cell2,
         nx: int = 120,
         ny: int = 32,
         resolution=(32, 32),
         diameter: float = 0.1,
+        center_holes=(4, 4),
+        center_hole_radius: float = 0.05,
+        center_void_factors: float | tuple[float, float] = 1.0,
 ):
-    msh, V0, V1, phi0, rho0, vf1, vf2 = build_geometry(nx=nx, ny=ny, resolution=resolution, diameter=diameter)
+    msh, V0, V1, phi0, rho0, vf1, vf2 = build_geometry(
+        cell_left=cell1,
+        cell_right=cell2,
+        nx=nx,
+        ny=ny,
+        resolution=resolution,
+        diameter=diameter,
+        center_holes=center_holes,
+        center_hole_radius=center_hole_radius,
+        center_void_factors=center_void_factors,
+    )
     mat = StructuralSteel
     vf = (vf1 + vf2) / 2
     V2 = fem.functionspace(msh, ("Lagrange", 1, (msh.geometry.dim,)))
