@@ -4,6 +4,7 @@ from dolfinx import fem, mesh
 from mpi4py import MPI
 
 from cellgen.benchmarks.init_holes import initialize_holes
+from cellgen.utils import Region
 
 
 def _plot_holes_2d(phi: fem.Function, title: str) -> None:
@@ -70,13 +71,10 @@ def test_initialize_holes_2d_6x3_visual() -> None:
 
     phi = initialize_holes(
         phi0=phi,
-        L=L,
-        W=W,
-        hole_x=hole_x,
-        hole_y=hole_y,
+        region=Region([0.0, 0.0], [L, W], dim=2),
+        holes=(hole_x, hole_y),
         radius=0.1,
         void_factors=1.0,
-        dim=2,
     )
     phi.x.scatter_forward()
 
@@ -108,15 +106,10 @@ def test_initialize_holes_3d_4x2x2_visual() -> None:
 
     phi = initialize_holes(
         phi0=phi,
-        L=L,
-        W=W,
-        H=H,
-        hole_x=hole_x,
-        hole_y=hole_y,
-        hole_z=hole_z,
+        region=Region([0.0, 0.0, 0.0], [L, W, H], dim=3),
+        holes=(hole_x, hole_y, hole_z),
         radius=0.08,
         void_factors=1.0,
-        dim=3,
     )
     phi.x.scatter_forward()
 

@@ -4,16 +4,36 @@ from dolfinx import fem
 from dolfinx_mpc import LinearProblem as MPCLinearProblem
 import ufl
 
+from cellgen.utils import Region
+from cellgen.cells import StrutCell
+from cellgen.cells.data import get_diamond_data_2d, get_rect_pivot_data_2d
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import SIMPOptimProblem, SIMPOptimProblemConfig
-from cellgen.benchmarks.cell_conn_top import initialize_cell_conn_top
+from cellgen.benchmarks.cell_conn import initialize_cell_conn_top
 
 os.chdir(os.path.dirname(os.path.realpath(__file__)))
 
 
 class CellConnSIMPProblem(SIMPOptimProblem):
-    def __init__(self, config: SIMPOptimProblemConfig):
-        mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, periodic_master, vf = initialize_cell_conn_top()
+    def __init__(self, config: SIMPOptimProblemConfig, cell_left=None, cell_right=None):
+        cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
+        points_left, grid_left = get_rect_pivot_data_2d(t=0.25)
+        points_right, grid_right = get_diamond_data_2d(t=0.1)
+        pivot_cell = StrutCell(region=cell_region, points=points_left, grid=grid_left)
+        diamond_cell = StrutCell(region=cell_region, points=points_right, grid=grid_right)
+
+        if cell_left is None:
+            cell_left = pivot_cell
+        if cell_right is None:
+            cell_right = diamond_cell
+
+        mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, periodic_master, vf = initialize_cell_conn_top(
+            cell1=cell_left,
+            cell2=cell_right,
+            center_holes=(3, 3),
+            center_hole_radius=0.03,
+            center_void_factors=6.0,
+        )
         config.vol_frac = vf
         print("volume fraction set to", vf)
         super().__init__(mat=mat, msh=msh, V0=V0, config=config, design_mask=design_mask)

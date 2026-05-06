@@ -6,7 +6,7 @@ import ufl
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
 from cellgen.sdf import normalize_levelset
-from cellgen.utils import element_centroids, min_mesh_size
+from cellgen.utils import Region, element_centroids, min_mesh_size
 
 from dolfinx.io import XDMFFile
 
@@ -34,7 +34,11 @@ def initialize_cantilever_3d(
 
     # initialize 6x 3 x2 holes
     phi0 = initialize_holes(
-        phi0, L=L, W=W, H=H, hole_x=hole_x, hole_y=hole_y, hole_z=hole_z, radius=radius, void_factors=(3.0, 2.0, 1.0), dim=3
+        phi0,
+        region=Region([0.0, 0.0, 0.0], [L, W, H], dim=3),
+        holes=(hole_x, hole_y, hole_z),
+        radius=radius,
+        void_factors=(3.0, 2.0, 1.0),
     )
     h_min = min_mesh_size(msh)
     phi0 = normalize_levelset(phi0, h_min=h_min)

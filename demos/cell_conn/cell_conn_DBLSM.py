@@ -1,17 +1,36 @@
-from Cython.Compiler.Errors import hold_errors
 from dolfinx import fem
 from dolfinx_mpc import LinearProblem as MPCLinearProblem
 import ufl
 
+from cellgen.utils import Region
+from cellgen.cells import StrutCell
+from cellgen.cells.data import get_diamond_data_2d, get_rect_pivot_data_2d
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import DensityLSMOptimProblem, DensityLSMProblemConfig
-from cellgen.drivers import DensityLSMDriverConfig
-from cellgen.benchmarks.cell_conn_top import initialize_cell_conn_top
+from cellgen.benchmarks.cell_conn import initialize_cell_conn_top
+
 
 
 class CellConnDBLSMProblem(DensityLSMOptimProblem):
-    def __init__(self, config: DensityLSMProblemConfig):
-        mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, periodic_master, vf = initialize_cell_conn_top()
+    def __init__(self, config: DensityLSMProblemConfig, cell_left=None, cell_right=None):
+        # Cell definition remains canonical; placement is through target regions.
+        cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
+        points_left, grid_left = get_rect_pivot_data_2d(t=0.25)
+        points_right, grid_right = get_diamond_data_2d(t=0.1)
+        pivot_cell = StrutCell(region=cell_region, points=points_left, grid=grid_left)
+        diamond_cell = StrutCell(region=cell_region, points=points_right, grid=grid_right)
+        if cell_left is None:
+            cell_left = pivot_cell
+        if cell_right is None:
+            cell_right = diamond_cell
+
+        mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, periodic_master, vf = initialize_cell_conn_top(
+            cell1=cell_left,
+            cell2=cell_right,
+            center_holes=(3, 3),
+            center_hole_radius=0.03,
+            center_void_factors=6.0,
+        )
         if abs(vf - config.vol_frac) > 0.05:
             print("Warning: Initial volume fraction ({:.3f}) differs significantly from reference ({:.3f}). Consider adjusting the volume fraction".format(vf, config.vol_frac))
         super().__init__(
@@ -64,21 +83,3 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
         )
         self._u_sol = mpc_problem.solve()
         return self._u_sol
-
-
-if __name__ == "__main__":
-    cfg = DensityLSMProblemConfig(
-        vol_frac=0.3,
-        max_iterations=100,
-        backend_type="mma-bridged",
-        use_HJ_steps=True,
-        penalty=3.5,
-        density_reinit_interval=10,
-        result_dir="cell_conn_dblsm_results",
-        result_filename="cell_conn_dblsm.xdmf",
-        history_filename="cell_conn_dblsm_history.csv",
-        volume_penalty=2e5,  # increase volume penalty
-    )
-    drv_cfg = DensityLSMDriverConfig()
-    problem = CellConnDBLSMProblem(config=cfg)
-    problem.solve(driver_config=drv_cfg)

@@ -7,6 +7,7 @@ import numpy as np
 from abc import ABC, abstractmethod
 from typing import Callable, Literal
 from dataclasses import dataclass
+from mpi4py import MPI
 
 from torch.utils.benchmark.utils import timer
 
@@ -43,7 +44,13 @@ from cellgen.filters import (
     AllenCahnFilter,
 )
 
-from cellgen.utils import min_mesh_size, element_volumes, nodal_volumes, node_mask_from_elem_mask
+from cellgen.utils import (
+    min_mesh_size,
+    element_volumes,
+    nodal_volumes,
+    node_mask_from_elem_mask,
+    heaviside_smooth,
+)
 from cellgen.metrics import gsr, mnd
 from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMScheduler,
@@ -262,14 +269,26 @@ class DensityLSMOptimProblem(
     def _build_levelset_backend(self) -> LevelSetTypeBackend:
         cfg = self.config
         lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(cfg)
-        # caution: we need to re-calculate the volume fraction since the
-        rho_dg0 = fem.Function(self.V0)
-        rho_dg0.interpolate(self.phi0)
-        rho_dg0.x.array[:] = (rho_dg0.x.array >= 0.0).astype(np.float32)  # initial density field
 
-        non_design_vol = np.sum(rho_dg0.x.array[~self.elem_mask] * self.elem_vols[~self.elem_mask])
-        design_vol = cfg.vol_frac * np.sum(self.elem_vols[self.elem_mask])
-        v_frac = (non_design_vol + design_vol)/np.sum(self.elem_vols)
+        # Compute effective global volume fraction for masked problems:
+        # design region uses prescribed target volume, non-design uses the initial level-set phase.
+        tdim = self.msh.topology.dim
+        num_cells = self.msh.topology.index_map(tdim).size_local
+        cells = np.arange(num_cells, dtype=np.int32)
+        tags = np.where(self.elem_mask, 1, 0).astype(np.int32)  # 1: design, 0: non-design
+        cell_tags = mesh.meshtags(self.msh, tdim, cells, tags)
+        dxm = ufl.Measure("dx", domain=self.msh, subdomain_data=cell_tags)
+
+        H_phi0 = heaviside_smooth(self.phi0)
+        design_vol_local = fem.assemble_scalar(fem.form(1.0 * dxm(1)))
+        non_design_solid_vol_local = fem.assemble_scalar(fem.form(H_phi0 * dxm(0)))
+        total_vol_local = fem.assemble_scalar(fem.form(1.0 * ufl.dx(domain=self.msh)))
+
+        design_vol = self.msh.comm.allreduce(design_vol_local, op=MPI.SUM)
+        non_design_solid_vol = self.msh.comm.allreduce(non_design_solid_vol_local, op=MPI.SUM)
+        total_vol = self.msh.comm.allreduce(total_vol_local, op=MPI.SUM)
+
+        v_frac = (cfg.vol_frac * design_vol + non_design_solid_vol) / total_vol
         lsm_backend_config.vol_frac = v_frac
 
         return LSMBackend(
@@ -525,6 +544,7 @@ class DensityLSMOptimProblem(
             cv=self.scheduler.last_obj_cv,
             delta_t=iter_time,
             solid_frac=solid_frac,
+            method=method.value,
         )
 
         self.progress_bar.update()

@@ -7,7 +7,7 @@ from demos.l_beam.lbeam_DBLSM import LBEAMDensityLSMProblem
 os.chdir(os.path.dirname(__file__))
 
 def main():
-    for max_iterations in [30, 50, 70, 100]:   #
+    for max_iterations in [40, 60, 80]: # [20, 30, 50, 70, 100]:   #
         config = DensityLSMProblemConfig(
             vol_frac=0.4,
             max_iterations=max_iterations,
