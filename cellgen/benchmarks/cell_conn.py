@@ -74,6 +74,7 @@ def build_geometry(
     rho_arr_right, cord_r = cell_right.to_binary(diameter=diameter, resolution=resolution, section=CellSectionType.CIRCLE)
     vf_left = np.mean(rho_arr_left)
     vf_right =np.mean(rho_arr_right)
+    print("vf1, vf2:", vf_left, vf_right)
     return msh, V0, V1, phi0, rho0, vf_left, vf_right
 
 

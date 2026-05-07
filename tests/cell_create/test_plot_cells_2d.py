@@ -87,6 +87,8 @@ def test_2d_cell_parameter_ranges():
         strut_data_2d.get_triangle_lattice_data_2d: (0.0, 1.0),
         strut_data_2d.get_octagon_spoke_data_2d: (0.0, 0.5),
         strut_data_2d.get_center_diamond_data_2d: (0.0, 0.5),
+        strut_data_2d.get_triple_contact_web_data_2d: (0.0, 0.5),
+        strut_data_2d.get_quad_contact_ladder_data_2d: (0.0, 0.25),
     }
 
     for func, (t_min, t_max) in parameter_ranges.items():
