@@ -19,7 +19,7 @@ class CellConnSIMPProblem(SIMPOptimProblem):
         config: SIMPOptimProblemConfig,
         cell_left=None,
         cell_right=None,
-        set_to_mid_vf=True,
+        set_to_mid_vf=False,
     ):
         cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
         points_left, grid_left = get_rect_pivot_data_2d(t=0.25)

@@ -185,6 +185,8 @@ class DensityLSMDriver:
                 objective_val=J,
                 elapsed=elapsed,
             )
+            if decision.should_stop:
+                break
             self._handle_scheduler_decision(decision)
             prev_stage = stage
         self._l2_projector.destroy()  # clean up the projector

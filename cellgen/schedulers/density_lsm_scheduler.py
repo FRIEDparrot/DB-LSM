@@ -45,7 +45,7 @@ class DensityLSMSchedulerConfig:
     beta_shrink_factor: float = 0.8
     cv_trend_margin: float = 0.05
     cv_trend_min_level: float = 0.1
-    stop_plateau_count: int = 30  # number of successive plateaus to trigger early stopping
+    stop_plateau_count: int = 20  # number of successive plateaus to trigger early stopping
 
     @staticmethod
     def from_problem_config(cfg: Any) -> DensityLSMSchedulerConfig:

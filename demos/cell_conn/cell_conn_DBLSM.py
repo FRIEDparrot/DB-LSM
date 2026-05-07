@@ -12,7 +12,7 @@ from cellgen.benchmarks.cell_conn import initialize_cell_conn_top
 
 
 class CellConnDBLSMProblem(DensityLSMOptimProblem):
-    def __init__(self, config: DensityLSMProblemConfig, cell_left=None, cell_right=None, mid_volume_frac=True):
+    def __init__(self, config: DensityLSMProblemConfig, cell_left=None, cell_right=None, set_to_mid_vf=False):
         # Cell definition remains canonical; placement is through target regions.
         cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
         points_left, grid_left = get_rect_pivot_data_2d(t=0.25)
@@ -31,14 +31,11 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
             center_hole_radius=0.03,
             center_void_factors=6.0,
         )
-        if mid_volume_frac:
+        if set_to_mid_vf:
             # Override volume fraction to be the average of the two cells' volume fractions.
             config.vol_frac = vf
             print("Setting initial volume fraction to {:.3f} based on cell geometries.".format(vf))
-        elif abs(vf - config.vol_frac) > 0.05:
-            print("Warning: Initial volume fraction ({:.3f}) differs significantly from reference ({:.3f}). "
-                  "Consider adjusting the volume fraction or set mid_volume_frac=True".format(vf, config.vol_frac))
-
+        
         super().__init__(
             mat=mat,
             msh=msh,
@@ -56,9 +53,7 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
         self.mpc = mpc
         self.periodic_master = periodic_master
 
-        self.initialize_solver()
-
-    def initialize_solver(self):
+        # ======  initialize_solver(self) ====================
         u = ufl.TrialFunction(self.V2)
         v = ufl.TestFunction(self.V2)
 
