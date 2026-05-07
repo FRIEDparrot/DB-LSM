@@ -83,7 +83,9 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     result_dir: str = "density_lsm_optim_results/"
     result_filename: str = "density_lsm_optim.xdmf"
     store_density_results: bool = False
-    density_results_filename: str = "density_lsm_density.npy"
+    density_results_filename: str = "dblsm_density.npy"
+    store_best_levelset: bool = False
+    best_levelset_filename: str = "dblsm_best_levelset.xdmf"
     norm_factor: float = 5.0  # factor to control the normalization of level-set function
     # use approximate sensitivity will reduce time cost
     use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
