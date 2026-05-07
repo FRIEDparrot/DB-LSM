@@ -41,11 +41,13 @@ if __name__ == "__main__":
             penalty=3.0,
             filter_radius=3.0,
             backend="oc",
+            save_result_plot=True,
+            result_plot=f"conn_simp_density_vf0.3.png",
         )
         problem_simp = CellConnSIMPProblem(config=cfg_simp, cell_left=left_cell, cell_right=right_cell)
         problem_simp.solve()
-        
-        for volume_frac in [0.2, 0.25, 0.3]:
+
+        for volume_frac in [0.2, 0.25, 0.3, 0.4]:
             cfg = DensityLSMProblemConfig(
                 vol_frac=volume_frac,
                 max_iterations=70,
@@ -69,4 +71,4 @@ if __name__ == "__main__":
                 hole_nucleation=False,
             )
             problem.solve(driver_config=driver_config)
-        print("End cell dataset generation")
+    print("End cell dataset generation")

@@ -18,6 +18,7 @@ from cellgen.filters import DistanceBasedFilter, ProjectionFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e, effective_lame_params
 from cellgen.metrics import mnd
+from cellgen.plot import save_threshold_contour_2d
 from cellgen.backend import OCBackendConfig, OCBackend, DensityTypeBackend, ObjectiveResult
 from cellgen.utils import element_volumes, min_mesh_size
 
@@ -30,6 +31,8 @@ class SIMPOptimProblemConfig:
     history_filename: str = "simp_history.csv"
     store_density_results: bool = False
     density_results_filename: str = "simp_density.npy"
+    save_result_plot: bool = False
+    result_plot: str = "simp_result.png"
     penalty: float = 3.5
     filter_radius: float = 3.0
     rho_min: float = 1e-3
@@ -267,6 +270,20 @@ class SIMPOptimProblem(
         history_path = Path(cfg.result_dir) / cfg.history_filename
         self.history.save_csv(str(history_path))
         self._save_density_results(rho)
+        if cfg.save_result_plot and self.msh.comm.size == 1:
+            rho.x.scatter_forward()
+            _, obj_final, _ = self.optim_target(rho.x.array)
+            solid_frac = float(np.mean(rho.x.array[self.design_mask] > 0.5))
+            title = f"J={obj_final:.4e}\nsolid={solid_frac:.3f}"
+            plot_path = Path(cfg.result_dir) / cfg.result_plot
+            save_threshold_contour_2d(
+                msh=self.msh,
+                values=rho.x.array,
+                threshold=0.5,
+                title=title,
+                data_type="cell",
+                output_path=plot_path,
+            )
         return rho
 
 

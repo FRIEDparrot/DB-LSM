@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -36,6 +37,34 @@ def _triangulate_vtk_topology(topology: np.ndarray) -> np.ndarray:
             for j in range(1, nverts - 1):
                 triangles.append([int(nodes[0]), int(nodes[j]), int(nodes[j + 1])])
     return np.asarray(triangles, dtype=np.int32)
+
+
+def _cell_to_point_values(
+    topology: np.ndarray,
+    cell_values: np.ndarray,
+    npoints: int,
+) -> np.ndarray:
+    r"""Approximate point values by averaging surrounding cell data."""
+    sums = np.zeros(npoints, dtype=float)
+    counts = np.zeros(npoints, dtype=float)
+    idx = 0
+    cell_idx = 0
+    total = len(topology)
+    while idx < total:
+        nverts = int(topology[idx])
+        idx += 1
+        if nverts <= 0:
+            continue
+        nodes = topology[idx:idx + nverts]
+        idx += nverts
+        val = float(cell_values[cell_idx])
+        for node in nodes:
+            node_idx = int(node)
+            sums[node_idx] += val
+            counts[node_idx] += 1.0
+        cell_idx += 1
+    counts = np.maximum(counts, 1.0)
+    return sums / counts
 
 
 def save_levelset_contour_2d(
@@ -92,3 +121,29 @@ def save_levelset_contour_2d(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=dpi, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
+
+
+def save_threshold_contour_2d(
+    *,
+    msh: mesh.Mesh,
+    values: np.ndarray,
+    threshold: float,
+    title: str,
+    output_path: str | Path,
+    data_type: Literal["point", "cell"] = "point",
+    dpi: int = 300,
+) -> None:
+    r"""Save a black/white contour plot clipped by a scalar threshold."""
+    if data_type == "cell":
+        topology, _, geometry = plot.vtk_mesh(msh)
+        values = _cell_to_point_values(topology, values, geometry.shape[0])
+    elif data_type != "point":
+        raise ValueError(f"Unsupported data_type: {data_type}")
+    phi = values - threshold
+    save_levelset_contour_2d(
+        msh=msh,
+        phi=phi,
+        title=title,
+        output_path=output_path,
+        dpi=dpi,
+    )
