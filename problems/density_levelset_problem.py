@@ -13,7 +13,8 @@ from torch.utils.benchmark.utils import timer
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain, effective_lame_params
-from cellgen.sdf import normalize_levelset
+from cellgen.sdf import normalize_levelset, reinitialize_level_set
+from cellgen.plot import save_levelset_contour_2d
 
 from cellgen.backend import (
     OCBackendConfig, OCBackend,
@@ -82,10 +83,10 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     history_filename: str = "history.csv"
     result_dir: str = "density_lsm_optim_results/"
     result_filename: str = "density_lsm_optim.xdmf"
-    store_density_results: bool = False
-    density_results_filename: str = "dblsm_density.npy"
-    store_best_levelset: bool = False
-    best_levelset_filename: str = "dblsm_best_levelset.xdmf"
+    store_best_result: bool = False
+    best_result_filename: str = "dblsm_best_result.npy"
+    save_best_result_plot: bool = False
+    best_result_plot: str = "dblsm_best_result.png"
     norm_factor: float = 5.0  # factor to control the normalization of level-set function
     # use approximate sensitivity will reduce time cost
     use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
@@ -145,6 +146,18 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     volume_penalty: float = 10.0
 
 
+@dataclass
+class DensityLSMBestResult:
+    J: float
+    phi: np.ndarray
+    rho: np.ndarray
+    mnd: float
+    solid_frac: float
+    target_vol_frac: float
+    step_type: UpdateStepType
+    iter_num: int
+
+
 class DensityLSMOptimProblem(
     ABC,
     DensityDisplacementInterface,
@@ -198,6 +211,7 @@ class DensityLSMOptimProblem(
         self.optim_history = OptimizationHistory()
         self._prev_interface_area: float | None = None
         self._on_epoch = None
+        self.best_result: DensityLSMBestResult | None = None
 
         # backend-specific configuration
         self.oc_backend_config: OCBackendConfig | None = None
@@ -472,6 +486,7 @@ class DensityLSMOptimProblem(
         cfg = self.config
         self._prev_interface_area = None
         self._on_epoch = on_epoch
+        self.best_result = None
         result_dir = Path(cfg.result_dir)
         result_dir.mkdir(parents=True, exist_ok=True)
         xdmf_path = result_dir / cfg.result_filename
@@ -485,24 +500,13 @@ class DensityLSMOptimProblem(
         )
 
         driver.run()
+        if cfg.store_best_result:
+            self._post_process_best_result(driver.phi, driver.active_update_type)
         if self._xdmf is not None:
             self._xdmf.close()
             self._xdmf = None
         history_path = Path(cfg.result_dir) / cfg.history_filename
         self.optim_history.save_csv(str(history_path))
-        if cfg.store_density_results:
-            rho_fn, _, _ = self.forward_cast(driver.phi)
-            rho_fn.x.scatter_forward()
-            rho_local = rho_fn.x.array.copy()
-            output_path = Path(cfg.result_dir) / cfg.density_results_filename
-            comm = self.msh.comm
-            if comm.size > 1:
-                rho_all = comm.gather(rho_local, root=0)
-                if comm.rank == 0:
-                    rho_global = np.concatenate(rho_all)
-                    np.save(output_path, rho_global)
-            else:
-                np.save(output_path, rho_local)
         self._on_epoch = None
         self.phi = driver.phi
         return self.phi
@@ -533,6 +537,20 @@ class DensityLSMOptimProblem(
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
 
         iter_time = elapsed
+
+        if cfg.store_best_result and (self.best_result is None or objective_val < self.best_result.J):
+            phi_fn.x.scatter_forward()
+            rho_fn.x.scatter_forward()
+            self.best_result = DensityLSMBestResult(
+                J=float(objective_val),
+                phi=phi_fn.x.array.copy(),
+                rho=rho_fn.x.array.copy(),
+                mnd=float(mnd_val),
+                solid_frac=float(solid_frac),
+                target_vol_frac=float(cfg.vol_frac),
+                step_type=method,
+                iter_num=iter_idx,
+            )
 
         self.optim_history.add_iteration(
             iter_num=iter_idx,
@@ -569,6 +587,68 @@ class DensityLSMOptimProblem(
             self._xdmf.write_function(self.mask_func, iter_idx)
         if self._on_epoch is not None:
             self._on_epoch(iter_idx, phi_fn, rho_fn, objective_val)
+
+    def _post_process_best_result(
+            self,
+            phi_final: fem.Function,
+            step_type: UpdateStepType,
+    ) -> None:
+        cfg = self.config
+        if not cfg.store_best_result:
+            return
+        phi_reinit = reinitialize_level_set(phi_final)
+        phi_reinit.x.scatter_forward()
+        rho_fn, _, _ = self.forward_cast(phi_reinit)
+        rho_fn.x.scatter_forward()
+        objective = self.optim_target(rho_fn.x.array, return_sens=False)
+        objective_val = float(objective.J)
+        mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
+        solid_frac = float(np.mean(rho_fn.x.array[self.elem_mask] > cfg.vol_frac))
+        iter_idx = self.scheduler.iteration - 1
+
+        if self.best_result is None or objective_val < self.best_result.J:
+            self.best_result = DensityLSMBestResult(
+                J=objective_val,
+                phi=phi_reinit.x.array.copy(),
+                rho=rho_fn.x.array.copy(),
+                mnd=float(mnd_val),
+                solid_frac=solid_frac,
+                target_vol_frac=float(cfg.vol_frac),
+                step_type=step_type,
+                iter_num=iter_idx,
+            )
+
+        if self.best_result is None:
+            return
+        output_path = Path(cfg.result_dir) / cfg.best_result_filename
+        comm = self.msh.comm
+        if comm.size > 1:
+            phi_all = comm.gather(self.best_result.phi, root=0)
+            rho_all = comm.gather(self.best_result.rho, root=0)
+            if comm.rank != 0:
+                return
+            best_result = DensityLSMBestResult(
+                J=self.best_result.J,
+                phi=np.concatenate(phi_all),
+                rho=np.concatenate(rho_all),
+                mnd=self.best_result.mnd,
+                solid_frac=self.best_result.solid_frac,
+                target_vol_frac=self.best_result.target_vol_frac,
+                step_type=self.best_result.step_type,
+                iter_num=self.best_result.iter_num,
+            )
+        else:
+            best_result = self.best_result
+        np.save(output_path, best_result, allow_pickle=True)
+        if cfg.save_best_result_plot and comm.size == 1:
+            plot_path = Path(cfg.result_dir) / cfg.best_result_plot
+            title = f"J={best_result.J:.4e}\nsolid={best_result.solid_frac:.3f}"
+            save_levelset_contour_2d(
+                msh=self.msh,
+                phi=best_result.phi,
+                title=title,
+                output_path=plot_path,
+            )
 
     def _compute_interface_measure(
             self,

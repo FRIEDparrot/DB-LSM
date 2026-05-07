@@ -173,7 +173,7 @@ class DensityLSMDriver:
                 # trigger comparison right after entering heuristic stage to determine the better method
                 self.compare_current_step = True
                 self._last_compare_iteration = self.scheduler.iteration
-            self.phi, J = self.update()  # J is the objective value before updating
+            phi_new, J, phi_eval = self.update()  # J is the objective value before updating
 
             now = time.perf_counter()
             elapsed = now - self._last_epoch_time
@@ -181,17 +181,18 @@ class DensityLSMDriver:
             decision = self.scheduler.step(self.active_update_type, J)
             self.problem.log_epoch(
                 method=self.active_update_type,
-                phi_fn=self.phi,
+                phi_fn=phi_eval,
                 objective_val=J,
                 elapsed=elapsed,
             )
+            self.phi = phi_new
             if decision.should_stop:
                 break
             self._handle_scheduler_decision(decision)
             prev_stage = stage
         self._l2_projector.destroy()  # clean up the projector
 
-    def update(self) -> tuple[fem.Function, float]:
+    def update(self) -> tuple[fem.Function, float, fem.Function]:
         """
         Update current level-set function phi by selected method
         :return:
@@ -241,7 +242,7 @@ class DensityLSMDriver:
         if self.compare_current_step:
             # update the method of next step (also store cache)
             return self._update_compare(phi, phi_act, obj)
-        return phi_act, J
+        return phi_act, J, phi
 
     def _update_with_select(
             self,
@@ -272,7 +273,7 @@ class DensityLSMDriver:
             phi: fem.Function,
             phi_act: fem.Function,
             obj: _ObjectiveCallingParams,
-    ) -> tuple[fem.Function, float]:
+    ) -> tuple[fem.Function, float, fem.Function]:
         """
         Compare the OIA and dynamically switch the updating method
         .. note::
@@ -317,7 +318,7 @@ class DensityLSMDriver:
                 meta=meta_i,
             )
             self.active_update_type = inactive_update_type  # switch the method for next step
-            return phi_ina, obj.J
+            return phi_ina, obj.J, phi
         else:
             self._cached_fem_result = _ObjectiveCallingParams(
                 rho_filtered=res_a.rho_filtered,
@@ -327,7 +328,7 @@ class DensityLSMDriver:
                 shape_sens=res_a.beta,
                 meta=meta_a,
             )
-            return phi_act, obj.J
+            return phi_act, obj.J, phi
 
     def _update_density(self,
                         phi: fem.Function,
