@@ -259,6 +259,62 @@ def get_center_diamond_data_2d(t=0.2):
     ])
     return points, grid
 
+def get_triple_contact_web_data_2d(t=0.2):
+    r"""
+    Create a 2D web lattice with three contacts on each vertical boundary.
+    """
+    assert 0 < t < 0.5, "t should be in (0, 0.5)"
+    points = np.array([
+        [0.0, t],
+        [0.0, 0.5],
+        [0.0, 1.0 - t],
+        [1.0, t],
+        [1.0, 0.5],
+        [1.0, 1.0 - t],
+        [0.5, t],
+        [0.5, 0.5],
+        [0.5, 1.0 - t],
+        [0.25, 0.5],
+        [0.75, 0.5],
+    ])
+    grid = np.array([
+        [0, 6], [1, 9], [2, 8],
+        [3, 6], [4, 10], [5, 8],
+        [6, 7], [7, 8],
+        [9, 7], [7, 10],
+        [6, 9], [10, 8],
+    ])
+    return points, grid
+
+def get_quad_contact_ladder_data_2d(t=0.15):
+    r"""
+    Create a ladder lattice with four contacts on each vertical boundary.
+    """
+    assert 0 < t < 0.25, "t should be in (0, 0.25)"
+    points = np.array([
+        [0.0, t],
+        [0.0, 0.5 - t],
+        [0.0, 0.5 + t],
+        [0.0, 1.0 - t],
+        [1.0, t],
+        [1.0, 0.5 - t],
+        [1.0, 0.5 + t],
+        [1.0, 1.0 - t],
+        [0.5, t],
+        [0.5, 0.5 - t],
+        [0.5, 0.5],
+        [0.5, 0.5 + t],
+        [0.5, 1.0 - t],
+    ])
+    grid = np.array([
+        [0, 8], [1, 9], [2, 11], [3, 12],
+        [4, 8], [5, 9], [6, 11], [7, 12],
+        [8, 9], [9, 10], [10, 11], [11, 12],
+        [1, 10], [2, 10], [10, 5], [10, 6],
+        [9, 11],
+    ])
+    return points, grid
+
 if __name__ == "__main__":
     pts, conns = get_cell_strut_data_2d(t=0.2)
     print("Points:\n", pts)
