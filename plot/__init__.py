@@ -1,2 +1,2 @@
 from .implicit_plotter import ImplicitPlotter
-from .contour_plot import save_levelset_contour_2d
+from .contour_plot import save_levelset_contour_2d, save_threshold_contour_2d
