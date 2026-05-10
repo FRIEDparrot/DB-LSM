@@ -56,6 +56,7 @@ from cellgen.metrics import gsr, mnd
 from cellgen.schedulers.density_lsm_scheduler import (
     DensityLSMScheduler,
     DensityLSMSchedulerConfig,
+    SchedulerStage,
     UpdateStepType,
 )
 from tqdm import tqdm
@@ -84,6 +85,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     result_dir: str = "density_lsm_optim_results/"
     result_filename: str = "density_lsm_optim.xdmf"
     store_best_result: bool = False
+    start_best_sample_iter: int = 10     # start to sample the best solution after n iteration on level-set stage begins
     best_result_filename: str = "dblsm_best_result.npy"
     save_best_result_plot: bool = False
     best_result_plot: str = "dblsm_best_result.png"
@@ -212,6 +214,7 @@ class DensityLSMOptimProblem(
         self._prev_interface_area: float | None = None
         self._on_epoch = None
         self.best_result: DensityLSMBestResult | None = None
+        self._level_set_steps: int = 0
 
         # backend-specific configuration
         self.oc_backend_config: OCBackendConfig | None = None
@@ -487,6 +490,7 @@ class DensityLSMOptimProblem(
         self._prev_interface_area = None
         self._on_epoch = on_epoch
         self.best_result = None
+        self._level_set_steps = 0
         result_dir = Path(cfg.result_dir)
         result_dir.mkdir(parents=True, exist_ok=True)
         xdmf_path = result_dir / cfg.result_filename
@@ -528,6 +532,8 @@ class DensityLSMOptimProblem(
 
         iter_idx = self.scheduler.iteration - 1
         plateau = self.scheduler.last_plateau
+        if self.scheduler.stage == SchedulerStage.LEVEL_SET:
+            self._level_set_steps += 1
         # note : this add more computation for log, in real implementation but we don't count it in elapsed
         rho_fn, _, _ = self.forward_cast(phi_fn)
         vol_frac = np.mean(rho_fn.x.array[self.elem_mask])  # assume same element volume
@@ -538,7 +544,11 @@ class DensityLSMOptimProblem(
 
         iter_time = elapsed
 
-        if cfg.store_best_result and (self.best_result is None or objective_val < self.best_result.J):
+        if (
+            cfg.store_best_result
+            and self._level_set_steps > cfg.start_best_sample_iter
+            and (self.best_result is None or objective_val < self.best_result.J)
+        ):
             phi_fn.x.scatter_forward()
             rho_fn.x.scatter_forward()
             self.best_result = DensityLSMBestResult(

@@ -27,8 +27,9 @@ def sample_random_cell_pair(seed: int | None = None) -> tuple[StrutCellRecord, S
 
 if __name__ == "__main__":
     run_seed = 42
+    sample_num = 50
     rng = np.random.default_rng(run_seed)
-    sample_seeds = rng.integers(0, 2**31 - 1, size=40, dtype=np.int64)
+    sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
     for sample_idx, seed in enumerate(sample_seeds, start=1):
         cell1, cell2 = sample_random_cell_pair(seed=int(seed))
         left_cell, right_cell = cell1.to_strut_cell(), cell2.to_strut_cell()
@@ -52,7 +53,7 @@ if __name__ == "__main__":
         problem_simp = CellConnSIMPProblem(config=cfg_simp, cell_left=left_cell, cell_right=right_cell)
         problem_simp.solve()
 
-        for volume_frac in [0.2, 0.25, 0.3, 0.4]:
+        for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5, 0.65]:
             cfg = DensityLSMProblemConfig(
                 vol_frac=volume_frac,
                 max_iterations=70,
