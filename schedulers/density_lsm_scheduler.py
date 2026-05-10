@@ -126,7 +126,8 @@ class DensityLSMScheduler:
         self._beta_increase_speed_noHJ = (
             (config.beta_second - config.beta_init)/max(config.max_iterations * config.heuristic_prop, 0.01)
         )  # no HJ steps, just linear increase from init to second over all iterations
-        self._successive_plateau_count = 0
+        self._suc_lsm_plateau = 0   # successive plateau count for level set method stage, used for early stopping
+        self._suc_heu_plateau = 0   # successive plateau count for heuristic stage
 
     def get_beta(self) -> float:
         """
@@ -202,13 +203,24 @@ class DensityLSMScheduler:
                         self._cv_queue.popleft()
 
             if plateau_flag:
-                self._successive_plateau_count +=1
-                if self._successive_plateau_count >= self.config.stop_plateau_count:
-                    print(f"Plateau detected for {self._successive_plateau_count} successive checks. Triggering early stopping.")
+                if self.stage == SchedulerStage.LEVEL_SET:
+                    self._suc_lsm_plateau +=1
+                elif self.stage == SchedulerStage.HEURISTIC:
+                    self._suc_heu_plateau +=1
+
+                if self._suc_heu_plateau >= self.config.stop_plateau_count:
+                    print("Early Switch the stage to LEVEL_SET since plateau detected for too many successive checks.")
+                    self._stage2_end = self.iteration  # switch to level set stage immediately
+                    self._suc_heu_plateau = 0  # reset after switching
+
+                if self._suc_lsm_plateau >= self.config.stop_plateau_count and stage == SchedulerStage.LEVEL_SET:
+                    print(f"Plateau detected for {self._suc_lsm_plateau} successive checks. Triggering early stopping.")
                     should_reinit = False # don't reinit if we're stopping
                     should_stop = True
+                    self._suc_lsm_plateau = 0  # reset after stopping
             else:
-                self._successive_plateau_count = 0  # reset
+                self._suc_heu_plateau = 0
+                self._suc_lsm_plateau = 0  # reset
 
         # update step counters for reinitialization
         if step_type == UpdateStepType.DENSITY:
