@@ -56,6 +56,7 @@ from .utils import (
 Density-Bridged LevelSet Method(DB-LSM) 
 Copyright @2026
 Author: FriedParrot 
+https://orcid.org/0009-0008-2937-2509
 
 For my dear kindred, teachers, and my best friend wreg.
 
