@@ -7,7 +7,7 @@ os.chdir(os.path.dirname(os.path.realpath(__file__)))
 def main():
     cfg = DensityLSMProblemConfig(
         vol_frac=0.3,
-        max_iterations=80,
+        max_iterations=50,
         backend_type="oc",
         use_HJ_steps=True,
         penalty=3.0,

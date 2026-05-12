@@ -78,8 +78,7 @@ def vol_constraint_phi(phi: np.ndarray,
     :param beta:
     :return:
     """
-    alpha_new = max(alpha + 0.01, 1.0) # ensure alpha is not too small to avoid numerical issues
-    rho = rho_from_phi(phi, alpha=alpha_new, V_f=vol_frac, beta=beta)
+    rho = rho_from_phi(phi, alpha=1.0, V_f=vol_frac, beta=beta)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
     dg_dh = nodal_vols / total_volume    # compute partial g / partial phi using chain rule
     exp_arg = np.exp(np.clip(-beta * phi, -50.0, 50.0))
@@ -94,7 +93,7 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
     backend_type = "density_bridged"
     solver_type = "ndarray"
 
-    def __init__(self, vols, vf: float = 0.4):
+    def __init__(self, vols, vf):
         """Level-Set Based backend using MMA.
         Only used for density-bridged LevelSet method
             (since the constraint for LSM directly embedded in velocity function.)

@@ -40,15 +40,15 @@ def main():
     import os 
     os.chdir(os.path.dirname(__file__))
     config = DensityLSMProblemConfig(
-        vol_frac=0.4,
+        vol_frac=0.3,
         max_iterations=100,
         use_HJ_steps=False,
         backend_type="mma-bridged",
         penalty=3.5,
         density_reinit_interval=10,
-        beta_init=10,
-        beta_second=25,
-        beta_max=25,
+        beta_init=8,
+        beta_second=100,
+        beta_max=100,
         result_dir=f"cantilever_btm_mma_bridged_iter_50",
         density_filter_radius=1.5,
         norm_factor=3.0,
