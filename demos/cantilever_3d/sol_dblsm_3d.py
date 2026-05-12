@@ -1,6 +1,6 @@
 from cellgen.drivers import DensityLSMDriverConfig
 from cellgen.problems import DensityLSMProblemConfig
-from demos.cantilever_3d.cantilever3d_DBLSM import (
+from demos.cantilever_3d.cantilever_3d_DBLSM import (
     Cantilever3dDBLSMProblem,
 )
 import os

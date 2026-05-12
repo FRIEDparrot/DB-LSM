@@ -2,7 +2,7 @@ from dolfinx import fem
 import numpy as np
 import ufl
 
-from cellgen.benchmarks import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example_mid
 from cellgen.filters import ThresholdProjectionFilter
 from cellgen.mechanics import strain, stress_e, effective_lame_params
 from cellgen.top import level_set_to_density
@@ -105,7 +105,7 @@ def compute_j_density_lsm(
 
 
 if __name__ == "__main__":
-    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
+    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(
         L=1.0,
         H=0.5,
         elx=100,

@@ -1,7 +1,7 @@
 from dolfinx import fem
 import numpy as np
 import ufl
-from cellgen.benchmarks import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example_mid
 from cellgen.top import level_set_to_density
 from cellgen.mechanics import strain, stress_e
 
@@ -13,7 +13,7 @@ os.chdir(os.path.dirname(__file__))
 
 class CantileverPoorMesh(SIMPOptimProblem):
     def __init__(self, config: SIMPOptimProblemConfig):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(
             L=1.0, H=0.5, elx=30, ely=15, hole_x=6, hole_y=4,
         )
         V_rho = fem.functionspace(msh, ("DG", 0))

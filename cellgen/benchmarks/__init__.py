@@ -1,5 +1,6 @@
 from .init_holes import initialize_holes
-from .cantilever_beam import initialize_cantilever_example
+from .cantilever_beam_mid import initialize_cantilever_example_mid
+from .cantilever_beam_btm import initialize_cantilever_example_bottom
 from .mbb_beam import initialize_mbb_beam_example
 from .L_bracket import initialize_L_bracket
 from .cantilever_3d import initialize_cantilever_3d

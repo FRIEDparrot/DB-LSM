@@ -1,5 +1,5 @@
 from cellgen.problems import SIMPOptimProblemConfig
-from demos.cantilever_3d.cantelever_3d_SIMP import Cantilever3dSIMPProblem
+from demos.cantilever_3d.cantilever_3d_SIMP import Cantilever3dSIMPProblem
 
 import os
 

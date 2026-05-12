@@ -10,7 +10,6 @@ from cellgen.problems import DensityLSMOptimProblem, DensityLSMProblemConfig
 from cellgen.benchmarks.cell_conn import initialize_cell_conn_top
 
 
-
 class CellConnDBLSMProblem(DensityLSMOptimProblem):
     def __init__(self, config: DensityLSMProblemConfig, cell_left=None, cell_right=None, set_to_mid_vf=False):
         # Cell definition remains canonical; placement is through target regions.

@@ -2,7 +2,7 @@ from dolfinx import fem
 import ufl
 
 from cellgen.mechanics import strain, stress_e
-from cellgen.benchmarks import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example_mid
 from cellgen.utils import solve_linear_problem
 
 from cellgen.problems import (
@@ -12,7 +12,7 @@ from cellgen.problems import (
 
 class CantileverDBLSMProblem(DensityLSMOptimProblem):
     def __init__(self, config: DensityLSMProblemConfig, elx= 100, ely=50, hole_x=6, hole_y=4, cond="holes"):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(
             L=1.0, H=0.5, elx=elx, ely=ely, hole_x=hole_x, hole_y=hole_y, cond=cond
         )
 

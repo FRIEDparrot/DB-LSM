@@ -5,7 +5,7 @@ import numpy as np
 import ufl
 from dolfinx import fem
 
-from cellgen.benchmarks import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example_mid
 from cellgen.filters import ThresholdProjectionFilter, ProjectionFilter
 from cellgen.mechanics import effective_lame_params, strain, stress_e
 from cellgen.utils import solve_linear_problem
@@ -88,7 +88,7 @@ def main() -> None:
     simp_history_path = repo_root / "archives/Cantilever_example/simp_mma/simp_results/simp_history.csv"
     lsm_history_path = repo_root / "archives/Cantilever_example/dblsm_oc_density_only/results/history.csv"
 
-    mat, msh, _, V2, _, bcs, ds_load = initialize_cantilever_example(
+    mat, msh, _, V2, _, bcs, ds_load = initialize_cantilever_example_mid(
         L=1.0,
         H=0.5,
         elx=100,

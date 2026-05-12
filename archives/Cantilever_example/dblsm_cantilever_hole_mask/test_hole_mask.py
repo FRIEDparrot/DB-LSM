@@ -6,7 +6,7 @@ from dolfinx.mesh import compute_midpoints
 import ufl
 import numpy as np
 
-from cellgen.benchmarks import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example_mid
 from cellgen.mechanics import strain, stress_e
 from cellgen.drivers import DensityLSMDriverConfig
 from cellgen.problems import DensityLSMProblemConfig
@@ -17,7 +17,7 @@ os.chdir(os.path.dirname(os.path.realpath(__file__)))
 
 class DBLSMHoleProblem(DensityLSMOptimProblem):
     def __init__(self,config: DensityLSMProblemConfig,  hole_x=0.6, hole_y=0.25, hole_r=0.15):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example(
+        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(
             L=1.0, H=0.5, elx=100, ely=50, hole_x=0, hole_y=0, cond="holes"
         )
         # create a hole at x = 0.6 with radius 0.15

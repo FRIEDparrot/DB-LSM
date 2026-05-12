@@ -10,7 +10,7 @@ from cellgen.sdf import (
     compute_gradient_variance, reinitialize_level_set,
 )
 from cellgen.filters import HelmholtzFilter
-from cellgen.benchmarks import initialize_cantilever_example
+from cellgen.benchmarks import initialize_cantilever_example_mid
 from cellgen.top import level_set_to_density
 from cellgen.utils import min_mesh_size
 from dolfinx.plot import vtk_mesh 
@@ -179,7 +179,7 @@ def test_helmholtz_filter_with_reinit():
         print("Helmholtz + reinitialization test passed!")
 
 def test_reinitialize_on_element():
-    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example()
+    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid()
     V0 = fem.functionspace(msh, ("DG", 0))
     rho, _, _ = level_set_to_density(phi0, V_rho=V0, vol_frac=0.4)
 
