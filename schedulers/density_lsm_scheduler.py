@@ -189,18 +189,18 @@ class DensityLSMScheduler:
         if detection is not None:
             plateau_flag = detection.plateau
             mean_rc = detection.mean_relative_change
-            if obj_cv is not None:
-                obj_cv = detection.objective_cv
-                if self._check_oscillate(obj_cv):
-                    should_reinit = True
-                    self.shrink_beta(
-                        factor=self.config.beta_shrink_factor,
-                        pause_epochs=self.config.shrink_stagnation_epochs,
-                    )
-                    # clear half of the cv queue
-                    half = len(self._cv_queue) // 2
-                    for _ in range(half):
-                        self._cv_queue.popleft()
+            obj_cv = detection.objective_cv
+            # not check and shrink beta 
+            # if self._check_oscillate(obj_cv):
+            #     should_reinit = True
+            #     self.shrink_beta(
+            #         factor=self.config.beta_shrink_factor,
+            #         pause_epochs=self.config.shrink_stagnation_epochs,
+            #     )
+            #     # clear half of the cv queue
+            #     half = len(self._cv_queue) // 2
+            #     for _ in range(half):
+            #         self._cv_queue.popleft()
 
             if plateau_flag:
                 if self.stage == SchedulerStage.LEVEL_SET:

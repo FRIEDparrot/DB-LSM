@@ -365,11 +365,11 @@ class DensityLSMDriver:
 
         # compute boundary coefficient for diminish the sensitivity on the boundary
         phi_design = phi_cells[element_mask]
-        exp_arg = np.exp(np.clip(-beta * phi_design, -50.0, 50.0))
-        boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
 
         # compute density target and sensitivity
         if self.problem.density_backend is not None:
+            exp_arg = np.exp(np.clip(-beta * phi_design, -50.0, 50.0))
+            boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
             objective = ObjectiveResult(value=J, gradient=dJ_drho)
             rho_new = self.problem.density_backend.update(
                 design_field=rho_filtered,
@@ -387,7 +387,10 @@ class DensityLSMDriver:
             
             note here we use symmetric boundary coefficient for sensitivity 
             """
-            # gradient type levelset backend, use beta as gradient
+            # use a smaller beta to feed into optimizer to ensure a smoother gradient
+            beta_g = 8
+            exp_arg = np.exp(np.clip(-beta_g * phi_design, -50.0, 50.0))
+            boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
             dJ_dphi_arr = dJ_drho * boundary_coef
             objective = ObjectiveResult(value=J, gradient=dJ_dphi_arr)
             phi_new_design: np.ndarray = self.problem.density_bridged_backend.update(
@@ -395,7 +398,7 @@ class DensityLSMDriver:
                 objective=objective,
                 dc_drho=dJ_drho,
                 alpha=alpha,
-                beta=beta,
+                beta=beta_g,
             )
         else:
             raise ValueError(f"Unsupported density backend, both density and density-bridged backend are None")
