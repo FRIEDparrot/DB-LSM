@@ -1,4 +1,4 @@
-from scipy.sparse import csr_matrix
+from scipy.sparse import csr_matrix, coo_matrix, diags
 import numpy as np
 from dolfinx import fem
 from scipy.spatial import cKDTree
@@ -95,64 +95,63 @@ class DistanceBasedFilter:
     # Matrix builders
     # ------------------------------------------------------------------
 
-    def _compute_weights(
+    def _build_distance_filter_matrix(
         self,
-        point: np.ndarray,
-        all_points: np.ndarray,
-        volumes: np.ndarray = None,
-    ) -> tuple[np.ndarray, np.ndarray]:
+        points: np.ndarray,
+        volumes: np.ndarray | None = None,
+    ) -> csr_matrix:
         """
-        Compute normalized weights for neighbors within filter radius.
+        Build a row-normalized distance filter matrix using ``cKDTree`` neighbor queries.
 
         Parameters
         ----------
-        point : np.ndarray
-            Reference point coordinates.
-        all_points : np.ndarray
-            Array of all point coordinates (shape: num_points x dim).
-        volumes : np.ndarray, optional
-            Volume weights for each point. If None, no volume weighting is applied.
-
-        Returns
-        -------
-        neighbors : np.ndarray
-            Indices of neighboring points within filter radius.
-        w_normalized : np.ndarray
-            Normalized weights for each neighbor.
+        points : np.ndarray
+            Coordinates of the filtered entities with shape ``(n, dim)``.
+        volumes : np.ndarray | None
+            Optional volume/measure weighting applied on source indices ``j``.
+            For DG0 element filtering, this should be element volumes.
         """
-        distances = np.linalg.norm(all_points - point, axis=1)
-        neighbors = np.where(distances <= self.filter_radius)[0]
+        points = np.asarray(points, dtype=np.float64)
+        n = points.shape[0]
+        r = float(self.filter_radius)
 
-        w = np.maximum(
-            0.0,
-            ((self.filter_radius - distances[neighbors]) / self.filter_radius) ** self.p,
-        )
+        if r <= 0.0:
+            return diags(np.ones(n), format="csr")
+
+        tree = cKDTree(points)
+        pairs = tree.query_pairs(r, output_type="ndarray")
+        diag = np.arange(n, dtype=np.int64)
+
+        if pairs.size == 0:
+            row = diag
+            col = diag
+        else:
+            pairs = pairs.reshape(-1, 2).astype(np.int64, copy=False)
+            row = np.concatenate([pairs[:, 0], pairs[:, 1], diag])
+            col = np.concatenate([pairs[:, 1], pairs[:, 0], diag])
+
+        dist = np.linalg.norm(points[row] - points[col], axis=1)
+        w = np.maximum(0.0, ((r - dist) / r) ** self.p)
 
         if volumes is not None:
-            w = w * volumes[neighbors]
+            w = w * volumes[col]
 
-        w_normalized = w / (np.sum(w) + 1e-16)
-        return neighbors, w_normalized
+        H = coo_matrix((w, (row, col)), shape=(n, n)).tocsr()
+
+        row_sum = np.asarray(H.sum(axis=1)).ravel()
+        inv_row_sum = np.divide(
+            1.0,
+            row_sum,
+            out=np.zeros_like(row_sum),
+            where=row_sum > 1e-16,
+        )
+
+        return diags(inv_row_sum).dot(H).tocsr()
 
     def _build_element_filter_matrix(self):
         """Build element-to-element weight matrix based on centroid distances."""
         centroids = element_centroids(self.msh)
-        num_cells = len(centroids)
-
-        row_idx, col_idx, weights = [], [], []
-
-        for i in range(num_cells):
-            neighbors, w_normalized = self._compute_weights(
-                centroids[i], centroids, self.volumes
-            )
-            row_idx.extend([i] * len(neighbors))
-            col_idx.extend(neighbors)
-            weights.extend(w_normalized)
-
-        self.H = csr_matrix(
-            (weights, (row_idx, col_idx)),
-            shape=(num_cells, num_cells),
-        )
+        self.H = self._build_distance_filter_matrix(centroids, volumes=self.volumes)
 
     def _build_node_filter_matrix(self):
         """
@@ -168,20 +167,7 @@ class DistanceBasedFilter:
             w_{ij} = \\left(\\frac{r - d_{ij}}{r}\\right)^{p}, \\quad d_{ij} \\le r
         """
         coords = self.msh.geometry.x          # shape (num_nodes, 3)
-        num_nodes = coords.shape[0]
-
-        row_idx, col_idx, weights = [], [], []
-
-        for i in range(num_nodes):
-            neighbors, w_normalized = self._compute_weights(coords[i], coords)
-            row_idx.extend([i] * len(neighbors))
-            col_idx.extend(neighbors)
-            weights.extend(w_normalized)
-
-        self.H = csr_matrix(
-            (weights, (row_idx, col_idx)),
-            shape=(num_nodes, num_nodes),
-        )
+        self.H = self._build_distance_filter_matrix(coords)
 
     # ------------------------------------------------------------------
     # Core apply
