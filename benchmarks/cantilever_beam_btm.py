@@ -5,18 +5,22 @@ import ufl
 
 from cellgen.sdf import reinitialize_level_set
 from cellgen.materials import StructuralSteel
+from cellgen.benchmarks import initialize_holes
+from cellgen.utils import Region
+
+"""
+Cantilever beam with loads applied at the bottom face
+"""
 
 
-def initialize_cantilever_example(
+def initialize_cantilever_example_bottom(
     L = 1.0,
     H = 0.5,
     elx = 100,
-    ely = 50,
-    hole_x = 6,
-    hole_y = 4,
-    cond="holes"
+    ely = 70,
+    hole_x = 5,
+    hole_y = 3,
 ):
-    # Create mesh
     msh = mesh.create_rectangle(
         MPI.COMM_WORLD,
         np.array([[0.0, 0.0], [L, H]]),
@@ -25,22 +29,12 @@ def initialize_cantilever_example(
     )
     # Define material properties (dummy for now)
     mat = StructuralSteel
+    # initialize the level-set function, set it as cos functions
     V1 = fem.functionspace(msh,("P", 1))
 
-    # initialize the level-set function, set it as cos functions
     phi0 = fem.Function(V1)
-    coords = msh.geometry.x   # get the coordinates of the mesh points
-    x = coords[:, 0]
-    y = coords[:, 1]
-    if cond == "holes":
-        phi0.x.array[:] = np.cos(hole_x * np.pi * x/L) * np.cos(hole_y * np.pi * y/H) + 0.15
-    elif cond == "single hole":
-        cx, cy = L/2, H/2
-        r = 0.1
-        phi0.x.array[:] = np.sqrt((x - cx)**2 + (y - cy)**2) - r
-    else:
-        raise ValueError(f"Unknown condition: {cond}")
-    phi0.x.scatter_forward()
+    region = Region([0.0, 0.0], [L, H], dim=2)
+    phi0 = initialize_holes(phi0=phi0, region=region, holes=np.array([hole_x, hole_y]), void_factors=(4.0, 2.0), radius=0.025)
     phi0 = reinitialize_level_set(phi0)
 
     V2 = fem.functionspace(msh, ("Lagrange", 1, (msh.geometry.dim,)))
@@ -50,11 +44,12 @@ def initialize_cantilever_example(
     bcs = [fixed_bc]
     load_boundary = mesh.locate_entities_boundary(
         msh, 1,
-        lambda x:np.logical_and(np.isclose(x[0], L), np.isclose(x[1], H/2, atol=0.02))
+        lambda x:np.logical_and(np.isclose(x[0], L, atol=0.05), np.isclose(x[1], 0, atol=1e-3))
     )
     ds_load = ufl.Measure(
         "ds", domain=msh, subdomain_data=mesh.meshtags(
         msh, 1, load_boundary,
-        np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1)
+        np.full(len(load_boundary), 1, dtype=np.int32)),
+    subdomain_id=1)
 
     return mat, msh, V1, V2, phi0, bcs, ds_load

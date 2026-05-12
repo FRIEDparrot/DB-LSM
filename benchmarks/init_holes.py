@@ -28,7 +28,6 @@ def initialize_holes(
     :param void_factors: spacing scale between neighboring holes, in units of radius
     :param radius: radius of the holes to be placed
     """
-    msh = phi0.function_space.mesh
     dim = region.dim
     holes, void_factors = _check_hole_gen_params(region, holes, void_factors)
 
