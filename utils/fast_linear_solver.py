@@ -39,7 +39,17 @@ def solve_linear_problem(
     solver = PETSc.KSP().create(comm)
     solver.setOperators(A)
     solver.setType(PETSc.KSP.Type.PREONLY)  # direct step_forward
-    solver.getPC().setType(PETSc.PC.Type.LU)  # LU factorization
+    pc = solver.getPC()
+    pc.setType(PETSc.PC.Type.LU)  # LU factorization
+    pc.setFactorSolverType("mumps")
+
+    # MUMPS-specific options via PETSc options DB
+    opts = PETSc.Options()
+    opts["mat_mumps_icntl_14"] = 80  # memory relaxation (%), raise if OOM
+    opts["mat_mumps_icntl_24"] = 1  # detect null pivots (robustness)
+    opts["mat_mumps_icntl_28"] = 2  # parallel analysis (vs sequential)
+    opts["mat_mumps_icntl_29"] = 2  # ParMetis for parallel ordering (vs 1=PT-SCOTCH)
+
     solver.setFromOptions()  # allow command line override of solver options
 
     solver.solve(b, u.x.petsc_vec)
@@ -66,7 +76,15 @@ class LinearSolver:
         pc = self.solver.getPC()
         pc.setType(PETSc.PC.Type.LU)
         # Tell MUMPS to reuse the symbolic factorization (sparsity never changes)
-        # pc.setFactorSolverType("mumps")
+        pc.setFactorSolverType("mumps")
+
+        # MUMPS-specific options via PETSc options DB
+        opts = PETSc.Options()
+        opts["mat_mumps_icntl_14"] = 80  # memory relaxation (%), raise if OOM
+        opts["mat_mumps_icntl_24"] = 1  # detect null pivots (robustness)
+        opts["mat_mumps_icntl_28"] = 2  # parallel analysis (vs sequential)
+        opts["mat_mumps_icntl_29"] = 2  # ParMetis for parallel ordering (vs 1=PT-SCOTCH)
+
         self.solver.setFromOptions()
         self.solver.setUp()  # do symbolic analysis once
 
