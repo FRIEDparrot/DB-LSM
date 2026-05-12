@@ -9,20 +9,13 @@ def main():
     cfg = SIMPOptimProblemConfig(
         vol_frac=0.4,
         penalty=3.5,
-        max_iterations=1,
+        max_iterations=100,
         result_dir="simp_oc_3d"
     )
     print("making pre-computations, this may take a while...")
-    profiler = Profiler()
-    profiler.start()
     problem = Cantilever3dSIMPProblem(cfg)
-    profiler.stop()
-
-    with open("3D_cantilever_init.html", "w") as f:
-        f.write(profiler.output_html())
-
     print("starting optimization...")
-    # problem.solve()
+    problem.solve()
 
 if __name__ == "__main__":
     main()
