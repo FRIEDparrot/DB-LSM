@@ -1,6 +1,7 @@
 from scipy.sparse import csr_matrix
 import numpy as np
 from dolfinx import fem
+from scipy.spatial import cKDTree
 from scipy.special import comb
 from typing import Any, Literal
 from cellgen.utils import (
@@ -173,7 +174,6 @@ class DistanceBasedFilter:
 
         for i in range(num_nodes):
             neighbors, w_normalized = self._compute_weights(coords[i], coords)
-
             row_idx.extend([i] * len(neighbors))
             col_idx.extend(neighbors)
             weights.extend(w_normalized)

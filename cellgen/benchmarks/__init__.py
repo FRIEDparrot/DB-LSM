@@ -4,3 +4,4 @@ from .cantilever_beam_btm import initialize_cantilever_example_bottom
 from .mbb_beam import initialize_mbb_beam_example
 from .L_bracket import initialize_L_bracket
 from .cantilever_3d import initialize_cantilever_3d
+from .plate_support_3d import initialize_plate_support_3d

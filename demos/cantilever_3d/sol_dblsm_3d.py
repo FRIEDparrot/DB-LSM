@@ -9,9 +9,9 @@ os.chdir(os.path.dirname(__file__))
 def main():
     config = DensityLSMProblemConfig(
         vol_frac=0.4,
-        max_iterations=50,
+        max_iterations=100,
         backend_type="mma-bridged",
-        penalty=3.0,
+        penalty=3.5,
         density_reinit_interval=10,
         result_dir=f"results_mma_bridged_100_epoch",
         result_filename=f"density_3d_result.xdmf",

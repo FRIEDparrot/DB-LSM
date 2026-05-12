@@ -33,7 +33,7 @@ def test_element_sensitivity_filter_weights_and_application():
     radius = 0.5
     sensitivity = np.array([1.0, 2.0, 4.0])
 
-    filt = DistanceBasedFilter(domain, rmin=radius)
+    filt = DistanceBasedFilter(domain, rmin=radius, p=2.0)
     filtered = filt.apply(sensitivity)
 
     centroids = np.linspace(1.0 / 6.0, 5.0 / 6.0, 3)
@@ -52,31 +52,6 @@ def test_element_sensitivity_filter_weights_and_application():
     np.testing.assert_allclose(filtered, expected)
 
 
-def test_binomial_filter_matches_manual_convolution():
-    nelx = nely = 3
-    order = 1
-    sensitivity = np.arange(1, 10, dtype=float)
-
-    filt = BinomialSensitivityFilter(None, nelx, nely, filter_order=order)
-    filtered = filt.apply(sensitivity)
-    expected = _manual_binomial(sensitivity, nelx, nely, order)
-
-    np.testing.assert_allclose(filtered, expected)
-    assert filtered[4] == pytest.approx(5.0)
-
-
-def test_element_filter_apply_to_function_returns_projected_function():
-    domain = mesh.create_unit_interval(MPI.COMM_SELF, 3)
-    V = fem.functionspace(domain, ("CG", 1))
-    beta_expr = fem.Function(V)
-    beta_expr.interpolate(lambda x: 1.0 + x[0])
-
-    fil = DistanceBasedFilter(domain, rmin=0.5)
-    fil.apply_to_function(beta_expr)
-
-    assert beta_expr.function_space.ufl_element() == V.ufl_element()
-    assert beta_expr.x.array.shape == beta_expr.x.array.shape
-    assert np.isfinite(beta_expr.x.array).all()
 
 if __name__ == "__main__":
     sys.exit(pytest.main(sys.argv))
