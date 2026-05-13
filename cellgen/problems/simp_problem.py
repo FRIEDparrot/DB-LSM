@@ -77,6 +77,23 @@ class SIMPOptimProblem(
 
         self.backend = self._initialize_backend(config.backend)
 
+    def initialize_density(self) -> fem.Function:
+        """
+        initialize density and design domain (by default, initialize all the elements without the design mask as 0)
+
+        Override this method if you want to specify a custom initial density or design domain.
+
+        Design region: initialized to vol_frac
+        Non-design regions: initialized based on non_design_density dict
+        """
+        rho = fem.Function(self.V0)
+        design_domain = self.design_mask  # By default, all elements are designable
+        # Initialize design region to target volume fraction
+        rho.x.array[design_domain] = self.config.vol_frac * len(design_domain) / np.sum(design_domain)
+        rho.x.array[~design_domain] = 0  # Non-design region set to void
+        rho.x.scatter_forward()
+        return rho
+
     def _save_density_results(self, rho: fem.Function) -> None:
         cfg = self.config
         if not cfg.store_density_results:
@@ -172,23 +189,6 @@ class SIMPOptimProblem(
         obj = np.sum(c_i)
 
         return rho_filtered, float(obj), dc_drho_real
-
-    def initialize_density(self) -> fem.Function:
-        """
-        initialize density and design domain
-
-        Override this method if you want to specify a custom initial density or design domain.
-        
-        Design region: initialized to vol_frac
-        Non-design regions: initialized based on non_design_density dict
-        """
-        rho = fem.Function(self.V0)
-        design_domain = self.design_mask # By default, all elements are designable
-        # Initialize design region to target volume fraction
-        rho.x.array[design_domain] = self.config.vol_frac * len(design_domain)/np.sum(design_domain)
-        rho.x.array[~design_domain] = 0  # Non-design region set to void
-        rho.x.scatter_forward()
-        return rho
 
     def _initialize_backend(self, backend_name: str) -> DensityTypeBackend:
         if backend_name == "oc":
