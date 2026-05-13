@@ -9,7 +9,7 @@ def main():
     cfg = SIMPOptimProblemConfig(
         vol_frac=0.4,
         penalty=3.5,
-        max_iterations=100,
+        max_iterations=50,
         result_dir="simp_oc_3d"
     )
     print("making pre-computations, this may take a while...")

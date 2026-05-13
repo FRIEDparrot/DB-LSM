@@ -16,10 +16,10 @@ def main():
         use_HJ_steps=True,
         backend_type="mma-bridged",
         density_filter_radius=3.0,   # this would be crucial for MBB beam example 
-        result_dir="mbb_mma_with_nuc_full",
+        result_dir="mbb_mma_without_nuc_full",
     )
     drv_cfg = DensityLSMDriverConfig(
-        hole_nucleation=True,
+        hole_nucleation=False,
     )
     problem = MBBDensityLSMProblem(
         config=config, hole_x=0, hole_y=0,

@@ -19,6 +19,7 @@ from cellgen.plot import save_levelset_contour_2d
 from cellgen.backend import (
     OCBackendConfig, OCBackend,
     DensityTypeBackend,
+    MMAConfig,
     MMABridgedBackend,
     LevelSetTypeBackend, LSMBackendConfig, LSMBackend,
     ObjectiveResult, MMADensityBackend, DensityBridgedTypeBackend
@@ -140,6 +141,15 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     backend_type: DENSITY_LSM_BACKEND_TYPE = "oc"
     rho_min: float = 1e-3
     rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
+    # MMA backend controls (used by both "mma" and "mma-bridged" backends)
+    mma_asyinit: float = 0.5
+    mma_asydecr: float = 0.7
+    mma_max_subproblem_iter: int = 50
+    mma_pdip_tol: float = 1e-3
+    mma_move: float = 0.1
+    mma_auxiliary_penalty: float = 1e6
+    mma_auxiliary_penalty_sq: float = 1.0
+    mma_log_constraint: bool = False
 
     # velocity / smoothing controls (mirrored from level-set config)
     mu_lsm: float = 0.1
@@ -223,10 +233,9 @@ class DensityLSMOptimProblem(
         self.density_bridged_backend: DensityBridgedTypeBackend | None = None
         self._build_density_backend()
         self.levelset_backend: LevelSetTypeBackend = self._build_levelset_backend()
-
-        self.progress_bar = tqdm(iterable=range(config.max_iterations), desc="Optimizing", unit="iter")
         self.scheduler: DensityLSMScheduler = self._build_scheduler()
         self._xdmf: io.XDMFFile | None = None
+        self.progress_bar = tqdm(iterable=range(config.max_iterations), desc="Optimizing", unit="iter")
 
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
@@ -273,14 +282,18 @@ class DensityLSMOptimProblem(
                 elem_vols=self.elem_vols[self.elem_mask],
             )
         elif cfg.backend_type == "mma":
+            mma_cfg = MMAConfig.from_problem_config(cfg)
             self.density_backend = MMADensityBackend(
                 elem_vols=self.elem_vols[self.elem_mask],
                 vf=cfg.vol_frac,
+                cfg=mma_cfg,
             )
         elif cfg.backend_type == "mma-bridged":
+            mma_cfg = MMAConfig.from_problem_config(cfg)
             self.density_bridged_backend = MMABridgedBackend(
                 vols=self.elem_vols[self.elem_mask],
                 vf=cfg.vol_frac,
+                cfg=mma_cfg,
             )
         else:
             raise NotImplementedError(f"Backend {cfg.backend_type} not implemented yet")

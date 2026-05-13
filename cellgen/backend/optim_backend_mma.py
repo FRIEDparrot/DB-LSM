@@ -29,13 +29,18 @@ def vol_constraint_rho(rho, elem_vols, vol_frac):
 class MMADensityBackend(DensityTypeBackend):
     backend_type = "density"
 
-    def __init__(self, elem_vols: np.ndarray, vf: float = 0.4):
+    def __init__(
+            self,
+            elem_vols: np.ndarray,
+            vf: float = 0.4,
+            cfg: MMAConfig | None = None,
+    ):
         super().__init__()
-        cfg = MMAConfig()
+        mma_cfg = cfg if cfg is not None else MMAConfig()
         self.mma_problem = MMASolver(
             low_bnd=np.ones_like(elem_vols) * 1e-3,
             up_bnd=np.ones_like(elem_vols),
-            config=cfg
+            config=mma_cfg
         )
         self.mma_problem.add_constraint(
             f=lambda x: vol_constraint_rho(x, elem_vols=elem_vols, vol_frac=vf),
@@ -93,7 +98,12 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
     backend_type = "density_bridged"
     solver_type = "ndarray"
 
-    def __init__(self, vols, vf):
+    def __init__(
+            self,
+            vols: np.ndarray,
+            vf: float,
+            cfg: MMAConfig | None = None,
+    ):
         """Level-Set Based backend using MMA.
         Only used for density-bridged LevelSet method
             (since the constraint for LSM directly embedded in velocity function.)
@@ -101,13 +111,10 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
 
         :param vols: used for compute the total volume of Volume Constraint,
         :param vf: volume fraction
+        :param cfg: optional MMA solver configuration
         """
         super().__init__()
-        cfg = MMAConfig(
-            auxiliary_penalty=1e6,  # relaxed penalty to avoid overwhelming objective
-            auxiliary_penalty_sq=1.0,
-            log_constraint=False,
-        )
+        mma_cfg = cfg if cfg is not None else MMAConfig()
         # for the normalized level-set, the design variable is in the range of [-1, 1]
         self.alpha = None
         self.beta = None
@@ -115,7 +122,7 @@ class MMABridgedBackend(DensityBridgedTypeBackend):
         self.mma_solver = MMASolver(
             low_bnd=np.ones_like(vols) * -1.0,
             up_bnd=np.ones_like(vols),
-            config=cfg,
+            config=mma_cfg,
         )
         total_volume = np.sum(vols)
         self.mma_solver.add_constraint(

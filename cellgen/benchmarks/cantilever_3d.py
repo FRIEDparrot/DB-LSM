@@ -11,19 +11,18 @@ from cellgen.utils import Region, element_centroids, min_mesh_size
 from dolfinx.io import XDMFFile
 
 
-
 """
 3d cantilever problem, used for the simplest 3d case test
 
 """
 
 def initialize_cantilever_3d(
-    L =1.0, W=0.5, H=0.2, elx=80, ely=40, elz=14, hole_x=6, hole_y=4, hole_z=2, radius=0.02
+    L =1.0, W=0.5, H=0.2, elx=80, ely=40, elz=20, hole_x=6, hole_y=3, hole_z=2, radius=0.03
 ):
     msh = mesh.create_box(
         MPI.COMM_WORLD,
         np.array([[0.0, 0.0, 0.0], [L, W, H]]),
-        n = [elx, ely, elz], # [80, 60, 10] for real case
+        n = [elx, ely, elz], # [100, 50, 20] for real case
         cell_type=mesh.CellType.hexahedron,
     )
     V1 = fem.functionspace(msh, ("P", 1))
@@ -38,7 +37,7 @@ def initialize_cantilever_3d(
         region=Region([0.0, 0.0, 0.0], [L, W, H], dim=3),
         holes=(hole_x, hole_y, hole_z),
         radius=radius,
-        void_factors=(3.0, 2.0, 1.0),
+        void_factors=(2.0, 2.0, 1.0),
     )
     h_min = min_mesh_size(msh)
     phi0 = normalize_levelset(phi0, h_min=h_min)

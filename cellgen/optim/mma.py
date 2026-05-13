@@ -1,6 +1,6 @@
 import warnings
 import numpy as np
-from typing import Callable
+from typing import Callable, Any
 from dataclasses import dataclass, field
 from mmapy import subsolv
 
@@ -40,6 +40,34 @@ class MMAConfig:
         default=False,
         metadata={"help": "Whether to log constraint difference during optimization."},
     )
+
+    @classmethod
+    def from_problem_config(cls, cfg: Any) -> "MMAConfig":
+        """
+        Build MMA config from a generic problem config object.
+
+        The mapper accepts both generic names (e.g. ``move``) and
+        MMA-prefixed names (e.g. ``mma_move``), with prefixed names taking
+        precedence when both are present.
+        """
+        return cls(
+            asyinit=getattr(cfg, "mma_asyinit", getattr(cfg, "asyinit", 0.5)),
+            asydecr=getattr(cfg, "mma_asydecr", getattr(cfg, "asydecr", 0.7)),
+            max_subproblem_iter=getattr(
+                cfg, "mma_max_subproblem_iter", getattr(cfg, "max_subproblem_iter", 50)
+            ),
+            pdip_tol=getattr(cfg, "mma_pdip_tol", getattr(cfg, "pdip_tol", 1e-3)),
+            move=getattr(cfg, "mma_move", getattr(cfg, "move", 0.1)),
+            auxiliary_penalty=getattr(
+                cfg, "mma_auxiliary_penalty", getattr(cfg, "auxiliary_penalty", 1e6)
+            ),
+            auxiliary_penalty_sq=getattr(
+                cfg, "mma_auxiliary_penalty_sq", getattr(cfg, "auxiliary_penalty_sq", 1.0)
+            ),
+            log_constraint=getattr(
+                cfg, "mma_log_constraint", getattr(cfg, "log_constraint", False)
+            ),
+        )
 
 
 class MMASolver:
