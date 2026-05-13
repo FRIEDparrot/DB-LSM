@@ -19,7 +19,7 @@ from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e, effective_lame_params
 from cellgen.metrics import mnd
 from cellgen.plot import save_threshold_contour_2d
-from cellgen.backend import OCBackendConfig, OCBackend, DensityTypeBackend, ObjectiveResult
+from cellgen.backend import OCBackendConfig, OCBackend, DensityTypeBackend, ObjectiveResult, MMAConfig
 from cellgen.utils import element_volumes, min_mesh_size
 
 @dataclass
@@ -195,7 +195,12 @@ class SIMPOptimProblem(
             oc_config = OCBackendConfig.from_problem_config(self.config)
             return OCBackend(cfg=oc_config, elem_vols=self.elem_vols[self.design_mask])
         elif backend_name == "mma":
-            return MMADensityBackend(elem_vols=self.elem_vols[self.design_mask], vf=self.config.vol_frac)
+            mma_cfg = MMAConfig.from_problem_config(self.config)
+            return MMADensityBackend(
+                elem_vols=self.elem_vols[self.design_mask],
+                vf=self.config.vol_frac,
+                cfg=mma_cfg,
+            )
         else:
             raise ValueError(f"Unknown optimization backend: {backend_name}, use 'oc' or 'mma'.")
 
