@@ -8,8 +8,6 @@ import ufl
 import time
 from dataclasses import dataclass
 from tqdm import tqdm
-# from mpi4py import MPI
-# from nullspace_optimizer import EuclideanOptimizable, nlspace_solve
 
 from cellgen.optim import OptimizationHistory
 from cellgen.backend.optim_backend_mma import MMADensityBackend
@@ -43,6 +41,15 @@ class SIMPOptimProblemConfig:
     backend: str = "oc"
     oc_method: str = "asymptotic"
     enable_early_stop: bool = False
+    mma_asyinit: float = 0.5
+    mma_asydecr: float = 0.7
+    mma_max_subproblem_iter: int = 50
+    mma_pdip_tol: float = 1e-3
+    mma_move: float = 0.1
+    mma_auxiliary_penalty: float = 1e6
+    mma_auxiliary_penalty_sq: float = 1.0
+    mma_log_constraint: bool = False
+
 
 class SIMPOptimProblem(
     ABC,
@@ -122,6 +129,7 @@ class SIMPOptimProblem(
 
     def _get_lame_params(self, rho: np.ndarray) -> tuple[fem.Function, fem.Function]:
         cfg = self.config
+        assert self.mat.E is not None and self.mat.nu is not None, "lack elastic parameters"
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu, rho=rho, penalty=cfg.penalty, rho_min=cfg.rho_min,
             rho_max=cfg.rho_max
@@ -159,6 +167,16 @@ class SIMPOptimProblem(
         dJ_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * J_avg
         return J_cell_penalized, dJ_drho
 
+    def filter_density(self, rho: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        design_mask = self.design_mask
+        rho_filtered = self.dist_filter.apply(rho, design_mask=design_mask) if (self.dist_filter is not None) else rho
+        if self.proj_filter is not None:
+            rho_proj, proj_factor = self.proj_filter.apply(rho_filtered)
+        else:
+            rho_proj = rho_filtered
+            proj_factor = np.ones_like(rho)
+        return rho_filtered, rho_proj, proj_factor
+
     def optim_target(self, rho: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
         """
         resolved double-filtering problem in the rho (only apply dist filter on sensitivity)
@@ -167,14 +185,7 @@ class SIMPOptimProblem(
         :param rho:
         :return:
         """
-        design_mask = self.design_mask
-        rho_filtered = self.dist_filter.apply(rho, design_mask=design_mask) if (self.dist_filter is not None) else rho
-        if self.proj_filter is not None:
-            rho_proj, factor = self.proj_filter.apply(rho_filtered)
-        else:
-            rho_proj = rho_filtered
-            factor = np.ones_like(rho)
-
+        rho_filtered, rho_proj, factor = self.filter_density(rho)
         mu, lmbda = self._get_lame_params(rho_proj)
         u: fem.Function = self.compute_displacement(mu, lmbda)
 
@@ -184,7 +195,7 @@ class SIMPOptimProblem(
             if self.dist_filter is not None
             else dc_drho
         )
-        dc_drho_filtered[~design_mask] = 0.0  # zero sensitivity outside design region
+        dc_drho_filtered[~self.design_mask] = 0.0  # zero sensitivity outside design region
         dc_drho_real = dc_drho_filtered * factor # chain rule for projection
         obj = np.sum(c_i)
 

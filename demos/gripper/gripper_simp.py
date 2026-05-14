@@ -30,26 +30,12 @@ class GripperSIMPProblem(SIMPOptimProblem):
         self.V2 = V2
         self.ds_Fin = ds_Fin
         self.ds_Fout = ds_Fout
-        self.initialize_solver()
 
-
-    @override
-    def initialize_density(self) -> fem.Function:
-        centroid = element_centroids(self.msh)
-        rho = fem.Function(self.V0)
-        rho.x.array[:] = 0.4
-        rho.x.array[~self.design_mask] = 0.0
-
-        # 3) solid panel under void: 0.70 <= y <= 0.75, x > 1.5
-        void = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.75)
-        rho.x.array[void] = 0.0
-        return rho
-
-    def initialize_solver(self):
+        # ============= initialize solver =======================
         u = ufl.TrialFunction(self.V2)
         v = ufl.TestFunction(self.V2)
-        k_in = fem.Constant(self.msh, K_IN)  # scale ~1e8
-        k_out = fem.Constant(self.msh, K_OUT)  # same magnitude scale
+        # k_in = fem.Constant(self.msh, K_IN)  # scale ~1e8
+        # k_out = fem.Constant(self.msh, K_OUT)  # same magnitude scale
 
         self._mu = fem.Function(self.V0)
         self._lmbda = fem.Function(self.V0)
@@ -61,29 +47,44 @@ class GripperSIMPProblem(SIMPOptimProblem):
         # prescribed displacement for traction boundary condition
         # --- Material stiffness ---
         a_bulk = ufl.inner(sigma_u, epsilon_v) * ufl.dx
-        a_kin = ufl.inner(k_in * u[0], v[0]) * self.ds_Fin
-        a_kout = ufl.inner(k_out * u[1], v[1]) * self.ds_Fout
+        # a_kin = ufl.inner(k_in * u[0], v[0]) * self.ds_Fin
+        # a_kout = ufl.inner(k_out * u[1], v[1]) * self.ds_Fout
         # traction applied
         traction_in = fem.Constant(self.msh, (F_IN, 0.0))  # scale ~1e7
         L_in = ufl.inner(traction_in, v) * self.ds_Fin
-
         self._u_sol = fem.Function(self.V2)
-        # =========================================================
-        # Final forms
-        # =========================================================
-        a = a_bulk + a_kin + a_kout
+        a = a_bulk  # + a_kin + a_kout
         L = L_in
         self._solver = LinearSolver(comm=self.msh.comm, a=a, bcs=self.bcs)
-        self._L_pri = fem.form(L)  # primal form of L
+        self._L_pri_form = fem.form(L)  # primal form of L
+        # =========================================================
+        # For adjoint solution, we reuse a,
+        # =========================================================
+        traction_out = fem.Constant(self.msh, (0.0, 1.0))
+        L_adj = ufl.inner(traction_out, v) *  self.ds_Fout  # adjoint RHS: dJ/du_out = w_y
+        self._L_adj_form = fem.form(L_adj)
         self._lmbda_sol = fem.Function(self.V2)
-        self._L_adj = fem.form(F_IN * v[1] * self.ds_Fout)  # scale adjoint RHS
+
+    @override
+    def initialize_density(self) -> fem.Function:
+        centroid = element_centroids(self.msh)
+        rho = fem.Function(self.V0)
+        rho.x.array[:] = 0.4
+        rho.x.array[~self.design_mask] = 0.0
+
+        # 3) solid panel under void: 0.70 <= y <= 0.75, x > 1.5
+        void = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.75)
+        rho.x.array[void] = 0.0
+        solid = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.75) & (centroid[:, 1] < 0.8)
+        rho.x.array[solid] = 1.0
+        return rho
 
     @override
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
         # --- Solve ---
         self._mu.x.array[:] = mu.x.array[:]
         self._lmbda.x.array[:] = lmbda.x.array[:]
-        self._solver.solve(u=self._u_sol, L_form=self._L_pri)
+        self._solver.solve(u=self._u_sol, L_form=self._L_pri_form)
         return self._u_sol
 
     def compute_sensitivity_mech(self, rho: np.ndarray, u: fem.Function) \
@@ -98,27 +99,25 @@ class GripperSIMPProblem(SIMPOptimProblem):
         cfg = self.config
         v = ufl.TestFunction(self.V0)
         # compute u_out
-        J = fem.assemble_scalar(fem.form(u[1] * self.ds_Fout))
-        self._solve_adjoint_problem()
+        J = -fem.assemble_scalar(fem.form(u[1] * self.ds_Fout))  # the displacement as J
         epsilon_lmbda = strain(self._lmbda_sol)
         epsilon_u = strain(u)   # epsilon(u_out)
-        sigma_lam = stress_e(
+        sigma_u = stress_e(
             self.mat.mu,
             self.mat.lmbda,
-            epsilon= epsilon_lmbda
+            epsilon= epsilon_u
         )
         mutual_form = fem.form(
-            ufl.inner(sigma_lam, epsilon_u) * v * ufl.dx
+            ufl.inner(sigma_u, epsilon_lmbda) * v * ufl.dx
         )
         mutual_vec = assemble_vector(mutual_form)
         mutual_vec.ghostUpdate()
-        me = mutual_vec.array.copy()          # shape: (n_elements,)
-        me_avg = me / self.elem_vols          # normalize by element volume
+        mu_avg = mutual_vec.array.copy() / self.elem_vols          # normalize by element volume
 
         # ── SIMP chain rule ──────────────────────────────────────────
         # dJ/dρ_e = -p*(1-ρ_min)*ρ^(p-1) * mutual_avg_e
-        dJ_drho = - cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * me_avg
-        return float(-J), -dJ_drho
+        dJ_drho = - cfg.penalty * (1.0 - cfg.rho_min) * rho ** (cfg.penalty - 1.0) * mu_avg
+        return J, -dJ_drho
 
     def _solve_adjoint_problem(self):
         r"""
@@ -128,7 +127,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         :return:
         """
         # create4 the adjoint problem L
-        self._solver.solve(u=self._lmbda_sol, L_form=self._L_adj)
+        self._solver.solve(u=self._lmbda_sol, L_form=self._L_adj_form)
 
     @override
     def optim_target(self, rho: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
@@ -137,16 +136,10 @@ class GripperSIMPProblem(SIMPOptimProblem):
         :param rho:
         :return:
         """
-        design_mask = self.design_mask
-        rho_filtered = self.dist_filter.apply(rho, design_mask=design_mask) if (self.dist_filter is not None) else rho
-        if self.proj_filter is not None:
-            rho_proj, factor = self.proj_filter.apply(rho_filtered)
-        else:
-            rho_proj = rho_filtered
-            factor = np.ones_like(rho)
-
+        rho_filtered, rho_proj, factor = self.filter_density(rho)
         mu, lmbda = self._get_lame_params(rho_proj)
-        self.compute_displacement(mu, lmbda)
+        self.compute_displacement(mu, lmbda)  # get u_sol
+        self._solve_adjoint_problem()  # get lmbda_sol
         J, dJ_drho = self.compute_sensitivity_mech(
             rho_proj, self._u_sol
         )
@@ -155,6 +148,6 @@ class GripperSIMPProblem(SIMPOptimProblem):
             if self.dist_filter is not None
             else dJ_drho
         )
-        dJ_drho_filtered[~design_mask] = 0.0  # zero sensitivity outside design region
+        dJ_drho_filtered[~self.design_mask] = 0.0  # zero sensitivity outside design region
         dJ_drho_real = dJ_drho_filtered * factor  # chain rule for projection
         return rho_filtered, J, dJ_drho_real

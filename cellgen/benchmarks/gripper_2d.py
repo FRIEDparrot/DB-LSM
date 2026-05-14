@@ -39,11 +39,16 @@ def initialize_gripper_2d(
     def clamp_location(xx):
         return (xx[:, 0] > 1.5) & (xx[:, 0] <= 2.0) & (xx[:, 1] > 0.75)
 
+    def gripper_contact(xx):
+        return (xx[:, 0] > 1.5) & (xx[:, 0] <= 2.0) & (xx[:, 1] > 0.75) & (xx[:, 1] < 0.8)
+
     # add 0.05 offset to inner for clamp
     phi0.x.array[:] = np.where(clamp_location(coords), -1.0, phi0.x.array[:])
+    phi0.x.array[:] = np.where(gripper_contact(coords), 1.0, phi0.x.array[:])   # set the contact region
 
+    # give a small fixed corner to
     def fixed_corner(xx):
-        return np.isclose(xx[0], 0.0, atol=1e-5) & (xx[1] < 0.02) & (xx[1] >= 0.0)
+        return np.isclose(xx[0], 0.0, atol=0.02) & np.isclose(xx[1], 0.0, atol=0.02)
 
     def roller_point(xx):
         return (xx[0] >= 0) & (xx[0] < 1.5) & np.isclose(xx[1], W, atol=1e-5)
@@ -64,7 +69,7 @@ def initialize_gripper_2d(
     def F2_location(xx):
         return (
             (1.5 <= xx[0]) & (xx[0] <= 2)   # spring (Fout location)
-            & (0.75 <= xx[1]) & (xx[1] <= 0.8)
+            & np.isclose(xx[1], 0.8, atol=1e-5)
         )
 
     ds_Fin_idx = mesh.locate_entities_boundary(msh, 1, F1_location)

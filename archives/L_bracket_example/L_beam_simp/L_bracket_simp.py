@@ -1,7 +1,7 @@
 import os
 
 from cellgen.problems import SIMPOptimProblemConfig
-from demos.l_beam.lbeam_SIMP import LBEAMSIMPProblem
+from demos.L_bracket.lbeam_SIMP import LBEAMSIMPProblem
 
 os.chdir(os.path.dirname(__file__))
 

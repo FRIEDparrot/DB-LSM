@@ -2,7 +2,7 @@ import os
 
 from cellgen.problems import DensityLSMProblemConfig
 from cellgen.drivers import DensityLSMDriverConfig
-from demos.l_beam.lbeam_DBLSM import LBEAMDensityLSMProblem
+from demos.L_bracket.lbeam_DBLSM import LBEAMDensityLSMProblem
 
 os.chdir(os.path.dirname(__file__))
 
