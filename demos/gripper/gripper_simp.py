@@ -39,8 +39,10 @@ class GripperSIMPProblem(SIMPOptimProblem):
         # ============= initialize solver =======================
         u = ufl.TrialFunction(self.V2)
         v = ufl.TestFunction(self.V2)
-        k_in = fem.Constant(self.msh, K_IN)  # scale ~1e8
-        k_out = fem.Constant(self.msh, K_OUT)  # same magnitude scale
+        k_in = fem.Constant(self.msh, K_IN) if not use_compliance_target \
+            else fem.Constant(self.msh, K_IN*10) # scale ~1e8
+        k_out = fem.Constant(self.msh, K_OUT) if not use_compliance_target \
+            else fem.Constant(self.msh, K_OUT*10)  # same magnitude scale
 
         self._mu = fem.Function(self.V0)
         self._lmbda = fem.Function(self.V0)
@@ -59,7 +61,9 @@ class GripperSIMPProblem(SIMPOptimProblem):
         L_in = ufl.inner(traction_in, v) * self.ds_Fin
         self._u_sol = fem.Function(self.V2)
         a = a_bulk  + a_kin + a_kout
-        L = L_in
+        # add a 0.05 pre-compute displacement for compliance case
+        L = L_in if not use_compliance_target \
+            else L_in + ufl.inner(k_out * 0.02, ufl.avg(v)[1]) * self.dS_Fout
         self._solver = LinearSolver(comm=self.msh.comm, a=a, bcs=self.bcs)
         self._L_pri_form = fem.form(L)  # primal form of L
         # =========================================================
