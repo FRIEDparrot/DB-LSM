@@ -59,7 +59,7 @@ def initialize_gripper_2d(
         return np.isclose(xx[0], 0.0, atol=0.02) & np.isclose(xx[1], 0.0, atol=0.02)
 
     def roller_point(xx):
-        return (xx[0] >= 0) & (xx[0] < 1.5) & np.isclose(xx[1], W, atol=1e-5)
+        return np.isclose(xx[1], W, atol=1e-5)
 
     bc_support = fem.dirichletbc(
         fem.Constant(msh, (0., 0.)), fem.locate_dofs_geometrical(V2, fixed_corner), V2
