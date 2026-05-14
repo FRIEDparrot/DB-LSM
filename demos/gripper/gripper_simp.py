@@ -11,14 +11,17 @@ from cellgen.problems.simp_problem import SIMPOptimProblem, SIMPOptimProblemConf
 from cellgen.utils import element_centroids
 from cellgen.utils.fast_linear_solver import LinearSolver
 
+"""
+Mechanical Displacement maximization of the Gripper Problem
+    (Also another option is to set the target as the compliance)
+"""
 
-K_IN = 1.0e7
+K_IN = 1.0e7    # smaller stiffness compare to force
 K_OUT = 1.0e7
 F_IN = 1.0e8
 
-
 class GripperSIMPProblem(SIMPOptimProblem):
-    def __init__(self, config: SIMPOptimProblemConfig):
+    def __init__(self, config: SIMPOptimProblemConfig, use_compliance_target=False):
         mat, msh, V1, V2, phi0, bcs, ds_Fin, dS_Fout, design_mask = initialize_gripper_2d(hole_x=0, hole_y=0)
         V0 = fem.functionspace(msh, ("DG", 0))
         super().__init__(
@@ -34,8 +37,8 @@ class GripperSIMPProblem(SIMPOptimProblem):
         # ============= initialize solver =======================
         u = ufl.TrialFunction(self.V2)
         v = ufl.TestFunction(self.V2)
-        # k_in = fem.Constant(self.msh, K_IN)  # scale ~1e8
-        # k_out = fem.Constant(self.msh, K_OUT)  # same magnitude scale
+        k_in = fem.Constant(self.msh, K_IN)  # scale ~1e8
+        k_out = fem.Constant(self.msh, K_OUT)  # same magnitude scale
 
         self._mu = fem.Function(self.V0)
         self._lmbda = fem.Function(self.V0)
@@ -47,13 +50,13 @@ class GripperSIMPProblem(SIMPOptimProblem):
         # prescribed displacement for traction boundary condition
         # --- Material stiffness ---
         a_bulk = ufl.inner(sigma_u, epsilon_v) * ufl.dx
-        # a_kin = ufl.inner(k_in * u[0], v[0]) * self.ds_Fin
-        # a_kout = ufl.inner(k_out * u[1], v[1]) * self.dS_Fout
+        a_kin = ufl.inner(k_in * u[0], v[0]) * self.ds_Fin
+        a_kout = ufl.inner(k_out * ufl.avg(u)[1], ufl.avg(v)[1]) * self.dS_Fout
         # traction applied
         traction_in = fem.Constant(self.msh, (F_IN, 0.0))  # scale ~1e7
         L_in = ufl.inner(traction_in, v) * self.ds_Fin
         self._u_sol = fem.Function(self.V2)
-        a = a_bulk  # + a_kin + a_kout
+        a = a_bulk  + a_kin + a_kout
         L = L_in
         self._solver = LinearSolver(comm=self.msh.comm, a=a, bcs=self.bcs)
         self._L_pri_form = fem.form(L)  # primal form of L
@@ -73,7 +76,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         rho.x.array[~self.design_mask] = 0.0
 
         # 3) solid panel under void: 0.70 <= y <= 0.75, x > 1.5
-        void = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.75)
+        void = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.8)
         rho.x.array[void] = 0.0
         solid = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.75) & (centroid[:, 1] < 0.8)
         rho.x.array[solid] = 1.0
