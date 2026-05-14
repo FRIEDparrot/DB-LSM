@@ -19,7 +19,7 @@ F_IN = 1.0e8
 
 class GripperSIMPProblem(SIMPOptimProblem):
     def __init__(self, config: SIMPOptimProblemConfig):
-        mat, msh, V1, V2, phi0, bcs, ds_Fin, ds_Fout, design_mask = initialize_gripper_2d(hole_x=0, hole_y=0)
+        mat, msh, V1, V2, phi0, bcs, ds_Fin, dS_Fout, design_mask = initialize_gripper_2d(hole_x=0, hole_y=0)
         V0 = fem.functionspace(msh, ("DG", 0))
         super().__init__(
             mat, msh, V0=V0, config=config, design_mask=design_mask,
@@ -29,7 +29,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         self.V1 = V1
         self.V2 = V2
         self.ds_Fin = ds_Fin
-        self.ds_Fout = ds_Fout
+        self.dS_Fout = dS_Fout
 
         # ============= initialize solver =======================
         u = ufl.TrialFunction(self.V2)
@@ -48,7 +48,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         # --- Material stiffness ---
         a_bulk = ufl.inner(sigma_u, epsilon_v) * ufl.dx
         # a_kin = ufl.inner(k_in * u[0], v[0]) * self.ds_Fin
-        # a_kout = ufl.inner(k_out * u[1], v[1]) * self.ds_Fout
+        # a_kout = ufl.inner(k_out * u[1], v[1]) * self.dS_Fout
         # traction applied
         traction_in = fem.Constant(self.msh, (F_IN, 0.0))  # scale ~1e7
         L_in = ufl.inner(traction_in, v) * self.ds_Fin
@@ -61,7 +61,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         # For adjoint solution, we reuse a,
         # =========================================================
         traction_out = fem.Constant(self.msh, (0.0, 1.0))
-        L_adj = ufl.inner(traction_out, v) *  self.ds_Fout  # adjoint RHS: dJ/du_out = w_y
+        L_adj = ufl.inner(traction_out, ufl.avg(v)) * self.dS_Fout  # adjoint RHS: dJ/du_out = w_y
         self._L_adj_form = fem.form(L_adj)
         self._lmbda_sol = fem.Function(self.V2)
 
@@ -77,6 +77,10 @@ class GripperSIMPProblem(SIMPOptimProblem):
         rho.x.array[void] = 0.0
         solid = (centroid[:, 0] >= 1.5) & (centroid[:, 1] >= 0.75) & (centroid[:, 1] < 0.8)
         rho.x.array[solid] = 1.0
+        fixed_corner = (centroid[:, 0] < 0.04) & (centroid[:, 1] < 0.04)
+        rho.x.array[fixed_corner] = 1.0   # fixed corner must be solid
+        load_pos = (centroid[:, 0] <= 0.04) & (centroid[:, 1] >= 0.96)
+        rho.x.array[load_pos] = 1.0
         return rho
 
     @override
@@ -90,7 +94,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
     def compute_sensitivity_mech(self, rho: np.ndarray, u: fem.Function) \
             -> tuple[float, np.ndarray]:
         """
-        Compute objective J = ∫ u_y ds_Fout and its sensitivity.
+        Compute objective J = ∫ u_y dS_Fout and its sensitivity.
 
         dJ/dρ_e = -p*(1-ρ_min)*ρ^(p-1) * (1/vol_e) * ∫_e ε(λ):C0:ε(u) dx
 
@@ -99,7 +103,7 @@ class GripperSIMPProblem(SIMPOptimProblem):
         cfg = self.config
         v = ufl.TestFunction(self.V0)
         # compute u_out
-        J = -fem.assemble_scalar(fem.form(u[1] * self.ds_Fout))  # the displacement as J
+        J = -fem.assemble_scalar(fem.form(u[1] * self.dS_Fout))  # the displacement as J
         epsilon_lmbda = strain(self._lmbda_sol)
         epsilon_u = strain(u)   # epsilon(u_out)
         sigma_u = stress_e(

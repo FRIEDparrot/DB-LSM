@@ -10,7 +10,7 @@ def main():
         penalty=3.5,
         max_iterations=100,
         backend="mma",
-        mma_auxiliary_penalty=1e8,
+        mma_auxiliary_penalty=1e6,
         filter_radius=1.5,
         result_dir="gripper_simp_oc_test",
         result_filename="gripper_simp_result.xdmf",
