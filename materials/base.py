@@ -130,6 +130,8 @@ class MaterialProperty:
         nu = self._nu_from_lambda_mu(lmbda, mu)
         return {"E": E, "nu": nu, "lmbda": lmbda, "mu": mu}
 
+    # NOTE : In 2D this corresponds to the usual plane strain reduction, not plane stress
+    # This is cuz the u_z = 0
     @staticmethod
     def _lambda_from_E_nu(E: float, nu: float) -> float:
         return (E * nu) / ((1 + nu) * (1 - 2 * nu))
