@@ -133,7 +133,7 @@ def main():
     os.chdir(os.path.dirname(__file__))
     mat, msh, V1, V2, phi0, bcs, ds_load, design_mask = initialize_plate_support_3d()
     
-    with XDMFFile(msh.comm, "plate_support_3d.xdmf", "w") as xdmf:
+    with XDMFFile(msh.comm, "./exm_init/plate_support_3d.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
         phi0.name = "phi0"
         xdmf.write_function(phi0)

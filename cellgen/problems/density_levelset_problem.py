@@ -353,6 +353,19 @@ class DensityLSMOptimProblem(
             elem_mask=self.elem_mask
         )
 
+    def filter_density(self, rho: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        rho_filtered = (
+            self.density_filter.apply(rho, design_mask=self.elem_mask)
+            if self.density_filter is not None
+            else rho
+        )
+        if self.proj_filter is not None:
+            rho_proj, drho_p_drho_f = self.proj_filter.apply(rho_filtered)
+        else:
+            rho_proj = rho_filtered
+            drho_p_drho_f = np.ones_like(rho_proj)
+        return rho_filtered, rho_proj, drho_p_drho_f
+
     def optim_target(
             self,
             rho: np.ndarray,
@@ -386,16 +399,7 @@ class DensityLSMOptimProblem(
             4. shape_sensitivity : shape sensitivity in DG0 (used for level-set velocity construction)
         """
         cfg = self.config
-        rho_filtered = (
-            self.density_filter.apply(rho, design_mask=self.elem_mask)
-            if self.density_filter is not None
-            else rho
-        )
-        if self.proj_filter is not None:
-            rho_proj, drho_p_drho_f = self.proj_filter.apply(rho_filtered)
-        else:
-            rho_proj = rho_filtered
-            drho_p_drho_f = np.ones_like(rho_proj)
+        rho_filtered, rho_proj, drho_p_drho_f = self.filter_density(rho)
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
             rho=rho_proj, penalty=self.penalty,

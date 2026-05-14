@@ -84,7 +84,6 @@ def initialize_gripper_2d(
     ds_Fout_idx = mesh.locate_entities(msh, 1, F2_location)  # interior faces
     fin_tag = np.full(ds_Fin_idx.shape, 1, dtype=np.int32)
     fout_tag = np.full(ds_Fout_idx.shape, 2, dtype=np.int32)
-    # --- build ONE meshtags object ---
     facet_tags_input = mesh.meshtags(msh, 1, ds_Fin_idx, fin_tag)
     facet_tags_output = mesh.meshtags(msh, 1, ds_Fout_idx, fout_tag)   # create tags
 
@@ -103,7 +102,7 @@ def main():
     import os
     os.chdir(os.path.dirname(__file__))
     mat, msh, V1, V2, phi0, bcs, ds_Fin, ds_Fout, design_mask = initialize_gripper_2d()
-    with io.XDMFFile(msh.comm, "gripper_2d.xdmf", "w") as xdmf:
+    with io.XDMFFile(msh.comm, "./exm_init/gripper_2d.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
         phi0.name="phi0"
         xdmf.write_function(phi0)

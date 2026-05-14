@@ -27,6 +27,8 @@ class GripperSIMPProblem(SIMPOptimProblem):
         super().__init__(
             mat, msh, V0=V0, config=config, design_mask=design_mask,
         )
+        # override the default displacement maximization
+        self.use_compliance_target = use_compliance_target
         # create the function space for displacement
         self.bcs = bcs
         self.V1 = V1
@@ -143,6 +145,10 @@ class GripperSIMPProblem(SIMPOptimProblem):
         :param rho:
         :return:
         """
+        if self.use_compliance_target:
+            # directly use compliance as target. not override the function
+            return super().optim_target(rho)
+
         rho_filtered, rho_proj, factor = self.filter_density(rho)
         mu, lmbda = self._get_lame_params(rho_proj)
         self.compute_displacement(mu, lmbda)  # get u_sol
