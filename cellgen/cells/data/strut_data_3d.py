@@ -76,6 +76,38 @@ def get_octet_truss_data():
 
     return points, grid
 
+def get_kelvin_data():
+    """
+    Get points and grid data for a Kelvin (truncated octahedron) structure.
+    :return: tuple of (points, grid, diameter)
+    """
+    base_points = []
+    for zero_axis in range(3):
+        axes = [0, 1, 2]
+        axes.remove(zero_axis)
+        for perm in ((1, 2), (2, 1)):
+            for sign1 in (-1, 1):
+                for sign2 in (-1, 1):
+                    coord = [0, 0, 0]
+                    coord[zero_axis] = 0
+                    coord[axes[0]] = sign1 * perm[0]
+                    coord[axes[1]] = sign2 * perm[1]
+                    base_points.append(coord)
+
+    base_points = np.array(base_points, dtype=np.int64)
+    points = (base_points.astype(np.float64) + 2.0) / 4.0
+
+    grid = []
+    for i in range(len(base_points)):
+        for j in range(i + 1, len(base_points)):
+            diff = base_points[i] - base_points[j]
+            if diff @ diff == 2:
+                grid.append([i, j])
+
+    grid = np.array(grid, dtype=np.int64)
+
+    return points, grid
+
 def get_tetrahedron_data():
     """
     Get points and grid data for a tetrahedron structure.

@@ -2,6 +2,7 @@ from cellgen.drivers import DensityLSMDriverConfig
 from cellgen.problems import DensityLSMProblemConfig
 from demos.cell_conn.cell_conn_DBLSM import CellConnDBLSMProblem
 import os
+from build_test_cell import diamond_cell, pivot_cell
 os.chdir(os.path.dirname(os.path.realpath(__file__)))
 
 def main():
@@ -18,7 +19,7 @@ def main():
         volume_penalty=1e4,  # increase volume penalty
     )
     drv_cfg = DensityLSMDriverConfig()
-    problem = CellConnDBLSMProblem(config=cfg)
+    problem = CellConnDBLSMProblem(config=cfg, cell_left=diamond_cell, cell_right=pivot_cell)
     problem.solve(driver_config=drv_cfg)
 
 if __name__ == "__main__":

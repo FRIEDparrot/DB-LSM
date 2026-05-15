@@ -9,36 +9,37 @@ from cellgen.cells import StrutCell
 from cellgen.cells.data import get_diamond_data_2d, get_rect_pivot_data_2d
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import SIMPOptimProblem, SIMPOptimProblemConfig
-from cellgen.benchmarks.cell_conn import initialize_cell_conn_top
+from cellgen.benchmarks.cell_conn_2d import initialize_cell_conn_2d
 
 os.chdir(os.path.dirname(os.path.realpath(__file__)))
 
+"""
+Reused for 2d and 3d lattice connection dataset generation problem 
+"""
 
 class CellConnSIMPProblem(SIMPOptimProblem):
     def __init__(self,
         config: SIMPOptimProblemConfig,
-        cell_left=None,
-        cell_right=None,
+        cell_left:StrutCell,
+        cell_right:StrutCell,
         set_to_mid_vf=False,
+        dim: int = 2,
+         **kwargs,
     ):
-        cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
-        points_left, grid_left = get_rect_pivot_data_2d(t=0.25)
-        points_right, grid_right = get_diamond_data_2d(t=0.1)
-        pivot_cell = StrutCell(region=cell_region, points=points_left, grid=grid_left)
-        diamond_cell = StrutCell(region=cell_region, points=points_right, grid=grid_right)
+        if dim == 2:
+            mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_2d(
+                cell1=cell_left,
+                cell2=cell_right,
+                **kwargs,
+            )
+        elif dim == 3:
+            from cellgen.benchmarks.cell_conn_3d import initialize_cell_conn_3d
+            mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_3d(
+                cell1=cell_left,
+                cell2=cell_right,
+                **kwargs,
+            )
 
-        if cell_left is None:
-            cell_left = pivot_cell
-        if cell_right is None:
-            cell_right = diamond_cell
-
-        mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, periodic_master, vf = initialize_cell_conn_top(
-            cell1=cell_left,
-            cell2=cell_right,
-            center_holes=(3, 3),
-            center_hole_radius=0.03,
-            center_void_factors=6.0,
-        )
         if set_to_mid_vf:
             config.vol_frac = vf
             print("volume fraction set to", vf)
@@ -51,7 +52,6 @@ class CellConnSIMPProblem(SIMPOptimProblem):
         self.bcs = bcs
         self.ds_load = ds_load
         self.mpc = mpc
-        self.periodic_master = periodic_master
 
         # ======== initialize_solver ===================
         u = ufl.TrialFunction(self.V2)
@@ -92,20 +92,15 @@ class CellConnSIMPProblem(SIMPOptimProblem):
             self._L,
             self.mpc,
             bcs=self.bcs,
-            petsc_options={"ksp_type": "preonly", "pc_type": "lu"},
+            petsc_options={
+                "ksp_type": "preonly",
+                "pc_type": "lu",
+                "pc_factor_mat_solver_type": "mumps",  # use mumps solver for 3D problem
+                "mat_mumps_icntl_14": 80,  # memory relaxation %
+                "mat_mumps_icntl_24": 1,  # null pivot detection
+            },
         )
         self._u_sol = mpc_problem.solve()
         return self._u_sol
 
 
-if __name__ == "__main__":
-    cfg = SIMPOptimProblemConfig(
-        vol_frac=0.3,
-        max_iterations=50,
-        result_dir="cell_conn_simp_results",
-        result_filename="cell_conn_simp.xdmf",
-        history_filename="cell_conn_history.csv",
-        backend="oc",
-    )
-    problem = CellConnSIMPProblem(cfg)
-    problem.solve()

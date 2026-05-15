@@ -4,32 +4,37 @@ import ufl
 
 from cellgen.utils import Region
 from cellgen.cells import StrutCell
-from cellgen.cells.data import get_diamond_data_2d, get_rect_pivot_data_2d
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import DensityLSMOptimProblem, DensityLSMProblemConfig
-from cellgen.benchmarks.cell_conn import initialize_cell_conn_top
+from cellgen.benchmarks import initialize_cell_conn_2d, initialize_cell_conn_3d
 
+"""
+reused for the 2D and 3D lattice dataset generation 
+"""
 
 class CellConnDBLSMProblem(DensityLSMOptimProblem):
-    def __init__(self, config: DensityLSMProblemConfig, cell_left=None, cell_right=None, set_to_mid_vf=False):
+    def __init__(self,
+                 config: DensityLSMProblemConfig,
+                 cell_left:StrutCell,
+                 cell_right:StrutCell,
+                 set_to_mid_vf=False,
+                 dim: int = 2,
+                 **kwargs):
         # Cell definition remains canonical; placement is through target regions.
-        cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
-        points_left, grid_left = get_rect_pivot_data_2d(t=0.25)
-        points_right, grid_right = get_diamond_data_2d(t=0.1)
-        pivot_cell = StrutCell(region=cell_region, points=points_left, grid=grid_left)
-        diamond_cell = StrutCell(region=cell_region, points=points_right, grid=grid_right)
-        if cell_left is None:
-            cell_left = pivot_cell
-        if cell_right is None:
-            cell_right = diamond_cell
-
-        mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, periodic_master, vf = initialize_cell_conn_top(
-            cell1=cell_left,
-            cell2=cell_right,
-            center_holes=(3, 3),
-            center_hole_radius=0.03,
-            center_void_factors=6.0,
-        )
+        if dim == 2:
+            mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_2d(
+                cell1=cell_left,
+                cell2=cell_right,
+                **kwargs,
+            )
+        elif dim == 3:
+            mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_3d(
+                cell1=cell_left,
+                cell2=cell_right,
+                **kwargs,
+            )
+        else:
+            raise ValueError("Unsupported dimension: {}".format(dim))
         if set_to_mid_vf:
             # Override volume fraction to be the average of the two cells' volume fractions.
             config.vol_frac = vf
@@ -50,7 +55,6 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
         self.bcs = bcs
         self.ds_load = ds_load
         self.mpc = mpc
-        self.periodic_master = periodic_master
 
         # ======  initialize_solver(self) ====================
         u = ufl.TrialFunction(self.V2)
@@ -79,7 +83,13 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
             self._L,
             self.mpc,
             bcs=self.bcs,
-            petsc_options={"ksp_type": "preonly", "pc_type": "lu"},
+            petsc_options={
+                "ksp_type": "preonly",
+                "pc_type": "lu",
+                "pc_factor_mat_solver_type": "mumps",  # use mumps solver for 3D problem
+                "mat_mumps_icntl_14": 80,  # memory relaxation %
+                "mat_mumps_icntl_24": 1,  # null pivot detection
+            },
         )
         self._u_sol = mpc_problem.solve()
         return self._u_sol
