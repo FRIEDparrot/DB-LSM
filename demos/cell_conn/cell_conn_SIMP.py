@@ -4,9 +4,7 @@ from dolfinx import fem
 from dolfinx_mpc import LinearProblem as MPCLinearProblem
 import ufl
 
-from cellgen.utils import Region
 from cellgen.cells import StrutCell
-from cellgen.cells.data import get_diamond_data_2d, get_rect_pivot_data_2d
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import SIMPOptimProblem, SIMPOptimProblemConfig
 from cellgen.benchmarks.cell_conn_2d import initialize_cell_conn_2d
@@ -26,6 +24,7 @@ class CellConnSIMPProblem(SIMPOptimProblem):
         dim: int = 2,
          **kwargs,
     ):
+        assert dim == cell_left.dim == cell_right.dim, "Dimension mismatch between input cells and specified dimension."
         if dim == 2:
             mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_2d(
                 cell1=cell_left,
@@ -39,6 +38,8 @@ class CellConnSIMPProblem(SIMPOptimProblem):
                 cell2=cell_right,
                 **kwargs,
             )
+        else:
+            raise ValueError("Unsupported dimension: {}".format(dim))
 
         if set_to_mid_vf:
             config.vol_frac = vf
@@ -67,7 +68,7 @@ class CellConnSIMPProblem(SIMPOptimProblem):
         self._a = ufl.inner(sigma_u, eps_v) * ufl.dx
 
         # Horizontal traction on left boundary (x = -1.55).
-        t = fem.Constant(self.msh, (1e5, 0.0))
+        t = fem.Constant(self.msh, (1e5, 0.0)) if dim == 2 else fem.Constant(self.msh, (1e5, 0.0, 0.0))
         self._L = ufl.inner(t, v) * self.ds_load
         self._u_sol = fem.Function(self.V2)
 

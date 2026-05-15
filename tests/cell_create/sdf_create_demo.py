@@ -9,7 +9,7 @@ from cellgen.cells import (
     CellSectionType,
     write_strut_lsf,
     build_cell_density,
-    build_cell_levelset,
+    build_strut_levelset,
 )
 from cellgen.cells.data import get_diamond_data_2d
 from cellgen.utils import Region
@@ -58,7 +58,7 @@ def test_build_density_and_levelset_on_offset_mesh():
         resolution=(32, 32),
         diameter=0.1,
     )
-    phi_fn = build_cell_levelset(
+    phi_fn = build_strut_levelset(
         cell=cell,
         V1=V1,
         region=placed_region,

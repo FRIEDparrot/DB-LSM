@@ -7,7 +7,7 @@ from dolfinx_mpc import MultiPointConstraint
 
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
-from cellgen.cells import StrutCell, build_cell_levelset, CellSectionType
+from cellgen.cells import StrutCell, build_strut_levelset, CellSectionType
 from cellgen.sdf import normalize_levelset
 from cellgen.utils import Region, min_mesh_size, element_centroids
 
@@ -35,11 +35,11 @@ def build_geometry(
     left_region = Region([-1.5, 0.0], [-0.5, 1.0], dim=2)
     right_region = Region([0.5, 0.0], [1.5, 1.0], dim=2)
 
-    phi_left = build_cell_levelset(
-        cell=cell_left, V1=V1, region=left_region, resolution=resolution, diameter=diameter
+    phi_left = build_strut_levelset(
+        cell=cell_left, V1=V1, region=left_region, diameter=diameter
     )
-    phi_right = build_cell_levelset(
-        cell=cell_right, V1=V1, region=right_region, resolution=resolution, diameter=diameter
+    phi_right = build_strut_levelset(
+        cell=cell_right, V1=V1, region=right_region, diameter=diameter
     )
 
     # Union in level-set convention (phi > 0 is solid).
@@ -162,13 +162,21 @@ def initialize_cell_conn_2d(
     )
 
 def main():
-    mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_2d()
-    hmin = min_mesh_size(msh)
-    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "test_nom.xdmf", "w") as xdmf:
+    import dolfinx
+    from cellgen.cells.data import get_diamond_data_2d, get_face_center_strut_data_2d
+    nodes_octet, grids_octet = get_diamond_data_2d()
+    unit_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
+    diamond_cell = StrutCell(points=nodes_octet, grid=grids_octet, region=unit_region)
+    nodes_kelvin, grids_kelvin = get_face_center_strut_data_2d()
+    face_center_cell = StrutCell(points=nodes_kelvin, grid=grids_kelvin, region=unit_region)
+    mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_2d(
+        cell1=diamond_cell,
+        cell2=face_center_cell,
+        diameter=0.1
+    )
+    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "test_nom_2d.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
-        for t in range(5):
-            phi0 = normalize_levelset(phi0, h_min=hmin)
-            xdmf.write_function(phi0, t)
+        xdmf.write_function(phi0)
 
 if __name__ == "__main__":
     main()
