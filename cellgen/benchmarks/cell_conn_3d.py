@@ -128,7 +128,8 @@ def initialize_cell_conn_3d(
     )
 
     def periodic_slave_y(xx):
-        return np.isclose(xx[1], 1.0, atol=1e-6)
+        # exclude edges/corners to avoid over-constraining
+        return np.isclose(xx[1], 1.0, atol=1e-5) & ~np.isclose(xx[2], 0.0, atol=1e-5) &~np.isclose(xx[2], 1.0, atol=1e-5)
 
     def periodic_relation_y(xx):
         out_x = np.copy(xx)
@@ -136,7 +137,8 @@ def initialize_cell_conn_3d(
         return out_x
 
     def periodic_slave_z(xx):
-        return np.isclose(xx[2], 1.0, atol=1e-6)
+        # exclude edges/corners to avoid over-constraining
+        return np.isclose(xx[2], 1.0, atol=1e-5) & ~np.isclose(xx[1], 0.0, atol=1e-5) &~np.isclose(xx[1], 1.0, atol=1e-5)
 
     def periodic_relation_z(xx):
         out_x = np.copy(xx)

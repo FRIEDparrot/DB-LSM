@@ -19,7 +19,7 @@ def build_cells():
 def main():
     Octet_Cell, Kelvin_Cell = build_cells()
     cfg = SIMPOptimProblemConfig(
-        vol_frac=0.3,
+        vol_frac=0.2,
         max_iterations=50,
         result_dir="cell_conn_3d_simp_results",
         result_filename="cell_conn_3d_simp.xdmf",

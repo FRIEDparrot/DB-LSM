@@ -19,11 +19,11 @@ def build_cells():
     return Octet_Cell, Kelvin_Cell
 
 def main():
-    for vol_frac in np.arange(0.1, 0.5, 0.05):
+    for vol_frac in np.arange(0.1, 0.4, 0.05):
         print(f"Running optimization with volume fraction: {vol_frac}")
         Octet_Cell, Kelvin_Cell = build_cells()
         cfg = DensityLSMProblemConfig(
-            vol_frac=0.3,
+            vol_frac=vol_frac,
             max_iterations=70,
             backend_type="mma-bridged",
             penalty=3.0,
