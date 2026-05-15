@@ -162,6 +162,8 @@ def initialize_cell_conn_2d(
     )
 
 def main():
+    import os 
+    os.chdir(os.path.dirname(__file__))
     import dolfinx
     from cellgen.cells.data import get_diamond_data_2d, get_face_center_strut_data_2d
     nodes_octet, grids_octet = get_diamond_data_2d()
@@ -174,7 +176,7 @@ def main():
         cell2=face_center_cell,
         diameter=0.1
     )
-    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "test_nom_2d.xdmf", "w") as xdmf:
+    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "./exm_init/test_nom_2d.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
         xdmf.write_function(phi0)
 
