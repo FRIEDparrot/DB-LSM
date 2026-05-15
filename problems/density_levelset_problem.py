@@ -203,7 +203,6 @@ class DensityLSMOptimProblem(
         self.V1 = V1
         self.h_min = min_mesh_size(msh)
         self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=config.norm_factor)
-        self.phi = self.phi0.copy()  # copy an exact function
 
         self.penalty = config.penalty
         self.density_filter = DistanceBasedFilter(
@@ -217,6 +216,8 @@ class DensityLSMOptimProblem(
         # create the design mask on both density field and level set field.
         self.elem_mask = np.ones_like(self.elem_vols, dtype=bool) if design_mask is None else design_mask.astype(bool)
         self.nodal_mask = node_mask_from_elem_mask(V1=V1, elem_mask=self.elem_mask)
+        self.phi = self.phi0.copy()  # copy an exact function
+        self.phi0.x.array[~self.nodal_mask] = phi0.x.array[~self.nodal_mask]
         self.mask_func = fem.Function(self.V0, name="elem_mask")
         self.mask_func.x.array[:] = self.elem_mask
 
@@ -597,7 +598,7 @@ class DensityLSMOptimProblem(
         self.progress_bar.update()
         self.progress_bar.set_postfix({
             "method": method.value,
-            "J": f"{objective_val:.4f}",
+            "J": f"{objective_val:.3e}",
             "plateau": plateau,
             "mnd": f"{mnd_val:.3f}",
             "gsr": f"{gsr_val:.3f}",

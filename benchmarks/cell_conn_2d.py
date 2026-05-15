@@ -8,7 +8,6 @@ from dolfinx_mpc import MultiPointConstraint
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
 from cellgen.cells import StrutCell, build_cell_levelset, CellSectionType
-from cellgen.cells.data import get_diamond_data_2d, get_rect_pivot_data_2d
 from cellgen.sdf import normalize_levelset
 from cellgen.utils import Region, min_mesh_size, element_centroids
 
@@ -77,16 +76,16 @@ def build_geometry(
     return msh, V0, V1, phi0, rho0, vf_left, vf_right
 
 
-def initialize_cell_conn_top(
+def initialize_cell_conn_2d(
         cell1,
         cell2,
         nx: int = 120,
         ny: int = 32,
         resolution=(32, 32),
         diameter: float = 0.1,
-        center_holes=(4, 4),
-        center_hole_radius: float = 0.05,
-        center_void_factors: float | tuple[float, float] = 1.0,
+        center_holes=(3, 3),
+        center_hole_radius: float = 0.03,
+        center_void_factors: float | tuple[float, float] = 6.0,
 ):
     msh, V0, V1, phi0, rho0, vf1, vf2 = build_geometry(
         cell_left=cell1,
@@ -127,9 +126,6 @@ def initialize_cell_conn_top(
         subdomain_id=1,
     )
 
-    def periodic_master(xx):
-        return np.isclose(xx[1], 0.0, atol=1e-6)
-
     def periodic_slave(xx):
         return np.isclose(xx[1], 1.0, atol=1e-6)
 
@@ -162,12 +158,11 @@ def initialize_cell_conn_top(
         ds_load,
         design_mask,
         mpc,
-        periodic_master,
         vf
     )
 
 def main():
-    mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, periodic_master, vf = initialize_cell_conn_top()
+    mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_2d()
     hmin = min_mesh_size(msh)
     with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "test_nom.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
