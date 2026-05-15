@@ -65,7 +65,7 @@ def _grid_points(region: Region,
     points = coords.reshape(-1, 3)
     return X.shape, points, coords
 
-def _capsule_sdf(query_points: np.ndarray, p0: np.ndarray, p1: np.ndarray, radius: float) -> np.ndarray:
+def capsule_strut_sdf(query_points: np.ndarray, p0: np.ndarray, p1: np.ndarray, radius: float) -> np.ndarray:
     v = p1 - p0
     vv = float(np.dot(v, v))
     if vv < 1e-12:
@@ -92,7 +92,7 @@ def strut_sdf_grid(points: np.ndarray,
     sdf = np.full(query_points.shape[0], np.inf, dtype=float)
     for idx, (i, j) in enumerate(grid):
         radius = float(diameters[idx]) / 2.0
-        sdf_strut = _capsule_sdf(query_points, points[i].astype(float), points[j].astype(float), radius)
+        sdf_strut = capsule_strut_sdf(query_points, points[i].astype(float), points[j].astype(float), radius)
         sdf = np.minimum(sdf, sdf_strut)
     return sdf.reshape(grid_shape), coords
 
@@ -453,3 +453,5 @@ class StrutCell(BaseCell):
         resolution, diameter = self._check_build_params(resolution, diameter, section)
         sdf, coords = strut_sdf_grid(self.points, self.grid, diameter, self.region, resolution, nodal=True)
         return -sdf, coords
+
+

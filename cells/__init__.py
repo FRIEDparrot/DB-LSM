@@ -1,7 +1,7 @@
 from .base_cell import BaseCell, CellSectionType
 from .strut_cell import StrutCell 
 from .tpms_cell import TPMSCell
-from .build_strut import build_cell_density, build_cell_levelset, write_strut_lsf
+from .build_strut import build_cell_density, build_strut_levelset, write_strut_lsf
 from .database import StrutLatticeDatabase, StrutCellRecord
 
 """

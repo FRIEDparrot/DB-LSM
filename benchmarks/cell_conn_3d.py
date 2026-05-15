@@ -6,7 +6,7 @@ from dolfinx_mpc import MultiPointConstraint
 
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
-from cellgen.cells import StrutCell, build_cell_levelset, CellSectionType
+from cellgen.cells import StrutCell, build_strut_levelset, CellSectionType
 from cellgen.sdf import normalize_levelset
 from cellgen.utils import Region, min_mesh_size, element_centroids
 
@@ -14,10 +14,10 @@ from cellgen.utils import Region, min_mesh_size, element_centroids
 def build_geometry(
         cell_left: StrutCell,
         cell_right: StrutCell,
-        nx: int = 120,
-        ny: int = 32,
-        nz: int = 32,
-        resolution=(32, 32, 32),
+        nx: int = 86,
+        ny: int = 28,
+        nz: int = 28,
+        resolution=(28, 28, 28),
         diameter: float = 0.1,
         center_holes=(4, 4, 4),
         center_hole_radius: float = 0.05,
@@ -36,11 +36,11 @@ def build_geometry(
     left_region = Region([-1.5, 0.0, 0.0], [-0.5, 1.0, 1.0], dim=3)
     right_region = Region([0.5, 0.0, 0.0], [1.5, 1.0, 1.0], dim=3)
 
-    phi_left = build_cell_levelset(
-        cell=cell_left, V1=V1, region=left_region, resolution=resolution, diameter=diameter
+    phi_left = build_strut_levelset(
+        cell=cell_left, V1=V1, region=left_region, diameter=diameter
     )
-    phi_right = build_cell_levelset(
-        cell=cell_right, V1=V1, region=right_region, resolution=resolution, diameter=diameter
+    phi_right = build_strut_levelset(
+        cell=cell_right, V1=V1, region=right_region, diameter=diameter
     )
     # Union in level-set convention (phi > 0 is solid).
     phi0 = fem.Function(V1, name="phi0")
@@ -78,10 +78,10 @@ def build_geometry(
 def initialize_cell_conn_3d(
         cell1,
         cell2,
-        nx: int = 120,
-        ny: int = 32,
-        nz: int = 32,
-        resolution=(32, 32, 32),
+        nx: int = 86,
+        ny: int = 28,
+        nz: int = 28,
+        resolution=(28, 28, 28),
         diameter: float = 0.1,
         center_holes=(6, 6, 6),
         center_hole_radius: float = 0.03,
@@ -98,7 +98,7 @@ def initialize_cell_conn_3d(
         center_holes=center_holes,
         center_hole_radius=center_hole_radius,
         center_void_factors=center_void_factors,
-     )
+    )
     mat = StructuralSteel
     vf = (vf1 + vf2) / 2
     V2 = fem.functionspace(msh, ("Lagrange", 1, (msh.geometry.dim,)))
@@ -174,3 +174,23 @@ def initialize_cell_conn_3d(
         mpc,
         vf
     )
+
+def main():
+    import dolfinx
+    from cellgen.cells.data import get_octet_truss_data, get_kelvin_data
+    nodes_octet, grids_octet = get_octet_truss_data()
+    unit_region = Region([0.0, 0.0, 0.0], [1.0, 1.0, 1.0], dim=3)
+    Octet_Cell = StrutCell(points=nodes_octet, grid=grids_octet, region=unit_region)
+    nodes_kelvin, grids_kelvin = get_kelvin_data()
+    Kelvin_Cell = StrutCell(points=nodes_kelvin, grid=grids_kelvin, region=unit_region)
+    mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_3d(
+        cell1=Octet_Cell,
+        cell2=Kelvin_Cell,
+        diameter=0.1
+    )
+    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "test_nom.xdmf", "w") as xdmf:
+        xdmf.write_mesh(msh)
+        xdmf.write_function(phi0)
+
+if __name__ == "__main__":
+    main()

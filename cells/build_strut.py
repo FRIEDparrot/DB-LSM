@@ -3,8 +3,8 @@ import numpy as np
 from mpi4py import MPI
 from scipy.interpolate import RegularGridInterpolator
 
-from .strut_cell import StrutCell
-from .base_cell import CellSectionType
+from cellgen.cells.strut_cell import StrutCell, capsule_strut_sdf
+from cellgen.cells.base_cell import CellSectionType
 from cellgen.utils import Region, transform_region_points
 
 
@@ -47,38 +47,35 @@ def build_cell_density(cell: StrutCell, V0: fem.FunctionSpace, dst_region: Regio
         rho_fn.x.array[inside] = interpolator(c[inside])
     return rho_fn
 
-
-def build_cell_levelset(cell: StrutCell, V1: fem.FunctionSpace, region: Region, resolution=(32, 32), diameter=0.1):
+def build_strut_levelset(cell: StrutCell, V1: fem.FunctionSpace, region: Region, diameter=0.1):
+    """
+    Place a strut cell in the given region and build the level-set function for the strut geometry.
+    :param cell:
+    :param V1:
+    :param region:
+    :param diameter:
+    :return:
+    """
     target_cell = _map_cell_to_region(cell, region)
 
-    phi_fn = fem.Function(V1, name="level_set")
-    phi_fn.x.array[:] = -1.0
-    dias = np.ones(target_cell.grid.shape[0]) * diameter
-    phi, coords_phi = target_cell.to_lsf(
-        section=CellSectionType.CIRCLE, diameter=dias, resolution=resolution,
-    )
     n = V1.tabulate_dof_coordinates()[:, :target_cell.dim]
-    inside = (
-            (n[:, 0] >= region.xmin) & (n[:, 0] <= region.xmax) &
-            (n[:, 1] >= region.ymin) & (n[:, 1] <= region.ymax)
-    )
-    if np.any(inside):
-        if target_cell.dim == 2:
-            x_coords = coords_phi[:, 0, 0]
-            y_coords = coords_phi[0, :, 1]
-            interpolator = RegularGridInterpolator(
-                (x_coords, y_coords), phi, bounds_error=False, fill_value=-1.0
-            )
-        else:
-            x_coords = coords_phi[:, 0, 0, 0]
-            y_coords = coords_phi[0, :, 0, 1]
-            z_coords = coords_phi[0, 0, :, 2]
-            interpolator = RegularGridInterpolator(
-                (x_coords, y_coords, z_coords), phi, bounds_error=False, fill_value=-1.0
-            )
-        phi_fn.x.array[inside] = interpolator(n[inside])
-    return phi_fn
+    dias = np.ones(target_cell.grid.shape[0]) * diameter
 
+    sdf = np.full(n.shape[0], np.inf, dtype=float)
+    for idx, (i, j) in enumerate(target_cell.grid):
+        radius = float(dias[idx]) / 2.0
+        sdf_strut = capsule_strut_sdf(
+            n,
+            target_cell.points[i].astype(float),
+            target_cell.points[j].astype(float),
+            radius,
+        )
+        sdf = np.minimum(sdf, sdf_strut)
+
+    phi_fn = fem.Function(V1, name="level_set")
+    phi_fn.x.array[:] = np.clip(-sdf, -1.0, 1.0)
+    phi_fn.x.scatter_forward()
+    return phi_fn
 
 def write_strut_lsf(
         cell: StrutCell,
