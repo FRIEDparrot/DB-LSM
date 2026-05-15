@@ -1,0 +1,3 @@
+from .catilever_SIMP import CantileverSIMPProblem
+from .cantilever_DBLSM import CantileverDBLSMProblem
+from .cantilever_LevelSet import CantileverBeamProblem

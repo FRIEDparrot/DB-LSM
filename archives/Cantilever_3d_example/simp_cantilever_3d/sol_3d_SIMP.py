@@ -1,6 +1,5 @@
 from cellgen.problems import SIMPOptimProblemConfig
 from demos.cantilever_3d.cantilever_3d_SIMP import Cantilever3dSIMPProblem
-from pyinstrument import Profiler
 import os
 
 os.chdir(os.path.dirname(__file__))
