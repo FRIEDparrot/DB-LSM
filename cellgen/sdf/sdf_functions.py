@@ -225,8 +225,10 @@ def normalize_levelset(
     if nodal_mask is None:
         nodal_mask = np.ones_like(phi.x.array, dtype=bool)
     # reinitialize the level-set function to be a signed distance function
-    phi_reinit = reinitialize_level_set(phi)
-    phi_array = phi_reinit.x.array / (h_min * factor)
+    phi_reinit = fem.Function(phi.function_space)
+    phi_reinit.x.array[~nodal_mask] = phi.x.array[~nodal_mask] # keep phi as it is 
+    phi_new = reinitialize_level_set(phi)
+    phi_array = phi_new.x.array / (h_min * factor)
     phi_reinit.x.array[nodal_mask] = np.clip(phi_array[nodal_mask], -1.0, 1.0)
     phi_reinit.x.scatter_forward()
     return phi_reinit

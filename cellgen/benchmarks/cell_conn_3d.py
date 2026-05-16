@@ -192,9 +192,19 @@ def main():
         cell2=Kelvin_Cell,
         diameter=0.1
     )
+    from cellgen.sdf import normalize_levelset 
+    from cellgen.utils import node_mask_from_elem_mask 
+    nodal_mask = node_mask_from_elem_mask(V1, design_mask, strict=True)
+    nodal_mask_fn = fem.Function(V1, name="nodal_mask")
+    nodal_mask_fn.x.array[:] = nodal_mask.astype(np.float64)
+    
     with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "./3d_cell_conn.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
-        xdmf.write_function(phi0)
-
+        xdmf.write_function(phi0, 0.0)
+        xdmf.write_function(nodal_mask_fn, 0.0)
+        for time in range(10):
+            phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh), nodal_mask=nodal_mask)
+            xdmf.write_function(phi0, float(time+1))
+            xdmf.write_function(nodal_mask_fn, float(time+1))
 if __name__ == "__main__":
     main()
