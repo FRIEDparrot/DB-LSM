@@ -9,8 +9,6 @@ from typing import Callable, Literal
 from dataclasses import dataclass
 from mpi4py import MPI
 
-from torch.utils.benchmark.utils import timer
-
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain, effective_lame_params
 from cellgen.sdf import normalize_levelset, reinitialize_level_set
