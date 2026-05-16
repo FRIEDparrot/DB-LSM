@@ -25,14 +25,16 @@ def main():
         Octet_Cell, Kelvin_Cell = build_cells()
         cfg = DensityLSMProblemConfig(
             vol_frac=vol_frac,
-            max_iterations=80,
+            max_iterations=50,
             backend_type="mma-bridged",
+            use_HJ_steps=False,
             penalty=3.0,
             result_dir=f"results_oc_vol_frac_{vf_str}",
             result_filename=f"cell_conn_dblsm_vol_frac_{vf_str}.xdmf",
             history_filename=f"cell_conn_dblsm_history_vol_frac_{vf_str}.csv",
             mma_auxiliary_penalty=1e8,
             density_filter_radius=1.5,
+            velocity_factor=0.7,
             norm_factor=3.0,
             volume_penalty=1e6,  # increase volume penalty
         )
