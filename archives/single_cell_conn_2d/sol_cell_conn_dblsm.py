@@ -2,13 +2,14 @@ from cellgen.drivers import DensityLSMDriverConfig
 from cellgen.problems import DensityLSMProblemConfig
 from demos.cell_conn.cell_conn_DBLSM import CellConnDBLSMProblem
 import os
-from build_test_cell import diamond_cell, pivot_cell
 os.chdir(os.path.dirname(os.path.realpath(__file__)))
+from build_test_cell import diamond_cell, pivot_cell
+
 
 def main():
     cfg = DensityLSMProblemConfig(
         vol_frac=0.3,
-        max_iterations=50,
+        max_iterations=60,
         backend_type="oc",
         use_HJ_steps=True,
         penalty=3.0,

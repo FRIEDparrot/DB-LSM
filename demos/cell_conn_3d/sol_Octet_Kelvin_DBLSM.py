@@ -19,20 +19,22 @@ def build_cells():
     return Octet_Cell, Kelvin_Cell
 
 def main():
-    for vol_frac in np.arange(0.1, 0.4, 0.05):
-        print(f"Running optimization with volume fraction: {vol_frac}")
+    for vol_frac in np.arange(0.05, 0.5, 0.05):
+        vf_str = f"{vol_frac:.2f}".replace(".", "_")
+        print(f"Running optimization with volume fraction: {vf_str}")
         Octet_Cell, Kelvin_Cell = build_cells()
         cfg = DensityLSMProblemConfig(
             vol_frac=vol_frac,
-            max_iterations=70,
+            max_iterations=80,
             backend_type="mma-bridged",
             penalty=3.0,
-            result_dir=f"results_oc_vol_frac_{vol_frac}",
-            result_filename=f"cell_conn_dblsm_vol_frac_{vol_frac}.xdmf",
-            history_filename=f"cell_conn_dblsm_history_vol_frac_{vol_frac}.csv",
+            result_dir=f"results_oc_vol_frac_{vf_str}",
+            result_filename=f"cell_conn_dblsm_vol_frac_{vf_str}.xdmf",
+            history_filename=f"cell_conn_dblsm_history_vol_frac_{vf_str}.csv",
             mma_auxiliary_penalty=1e8,
             density_filter_radius=1.5,
             norm_factor=3.0,
+            volume_penalty=1e6,  # increase volume penalty
         )
         print("Starting optimization...")
         problem = CellConnDBLSMProblem(

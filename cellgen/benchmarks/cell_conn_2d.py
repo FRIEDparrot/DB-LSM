@@ -5,6 +5,7 @@ from dolfinx import fem, mesh
 from mpi4py import MPI
 from dolfinx_mpc import MultiPointConstraint
 
+from cellgen.cells.build_strut import build_strut_density
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
 from cellgen.cells import StrutCell, build_strut_levelset, CellSectionType
@@ -64,10 +65,14 @@ def build_geometry(
     )
     phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh))
 
-    phi_dg0 = fem.Function(V0, name="phi0_dg0")
-    phi_dg0.interpolate(phi0)
+    rho_left = build_strut_density(cell=cell_left,V0=V0, region=left_region, diameter=diameter)
+    rho_right = build_strut_density(cell=cell_right,V0=V0, region=right_region, diameter=diameter)
     rho0 = fem.Function(V0, name="rho0")
-    rho0.x.array[:] = (phi_dg0.x.array >= 0.0).astype(np.float64)  # build from > 0 part
+    rho0.x.array[:] = np.maximum(rho_left.x.array, rho_right.x.array)
+    cell_cords = V0.tabulate_dof_coordinates()[:, :2]
+    xc = cell_cords[:, 0]
+    fill_mask_cell = (xc >= -0.5) & (xc <= 0.5) | (xc >= -1.55) & (xc <= -1.5) | (xc >= 1.5) & (xc <= 1.55)
+    rho0.x.array[fill_mask_cell] = 1.0 # Force solid density in center and boundary strips.
 
     rho_arr_left, cord_l = cell_left.to_binary(diameter=diameter, resolution=resolution, section=CellSectionType.CIRCLE)
     rho_arr_right, cord_r = cell_right.to_binary(diameter=diameter, resolution=resolution, section=CellSectionType.CIRCLE)
