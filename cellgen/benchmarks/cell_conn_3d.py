@@ -83,8 +83,8 @@ def initialize_cell_conn_3d(
     nz: int = 28,
     resolution=(28, 28, 28),
     diameter: float = 0.1,
-    center_holes=(5, 5, 5),
-    center_hole_radius: float = 0.05,
+    center_holes=(3, 3, 3),
+    center_hole_radius: float = 0.08,
     center_void_factors: float | tuple[float, float] = 1.8,
 ):
     msh, V0, V1, phi0, rho0, vf1, vf2 = build_geometry(
