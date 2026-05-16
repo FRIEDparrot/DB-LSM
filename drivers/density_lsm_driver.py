@@ -432,8 +432,8 @@ class DensityLSMDriver:
             phi=phi, J=J, beta=beta_cg1,
         )
         phi_new = fem.Function(self.problem.V1)
-        phi_new.x.array[nodal_mask] = phi_updated.x.array[nodal_mask]
-        phi_new.x.array[:] = np.clip(phi.x.array, -1, 1)
+        phi_new.x.array[:] = np.clip(phi.x.array, -1, 1)   # initial state
+        phi_new.x.array[nodal_mask] = np.clip(phi_updated.x.array[nodal_mask], -1, 1)  # update on design mask only
         # clip to -1, 1 to avoid extreme values that may cause numerical issue
         phi_new.x.scatter_forward()
         return phi_new
