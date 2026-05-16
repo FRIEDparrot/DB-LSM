@@ -91,6 +91,8 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     save_best_result_plot: bool = False
     best_result_plot: str = "dblsm_best_result.png"
     norm_factor: float = 5.0  # factor to control the normalization of level-set function
+    strict_boundary_mask: bool = False   # fixed phi near the boundary
+
     # use approximate sensitivity will reduce time cost
     use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
 
@@ -202,7 +204,6 @@ class DensityLSMOptimProblem(
         self.V0 = V0
         self.V1 = V1
         self.h_min = min_mesh_size(msh)
-        self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=config.norm_factor)
 
         self.penalty = config.penalty
         self.density_filter = DistanceBasedFilter(
@@ -215,7 +216,8 @@ class DensityLSMOptimProblem(
 
         # create the design mask on both density field and level set field.
         self.elem_mask = np.ones_like(self.elem_vols, dtype=bool) if design_mask is None else design_mask.astype(bool)
-        self.nodal_mask = node_mask_from_elem_mask(V1=V1, elem_mask=self.elem_mask)
+        self.nodal_mask = node_mask_from_elem_mask(V1=V1, elem_mask=self.elem_mask, strict=config.strict_boundary_mask) # fix boundary phi to avoid
+        self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=config.norm_factor, nodal_mask=self.nodal_mask)
         self.phi = self.phi0.copy()  # copy an exact function
         self.phi0.x.array[~self.nodal_mask] = phi0.x.array[~self.nodal_mask]
         self.mask_func = fem.Function(self.V0, name="elem_mask")

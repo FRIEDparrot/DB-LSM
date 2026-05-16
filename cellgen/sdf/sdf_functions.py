@@ -210,6 +210,7 @@ def normalize_levelset(
     phi,
     h_min:float,
     factor:float=3.0,
+    nodal_mask:np.ndarray=None,
 ):
     """
     Normalize the level-set function to be in the range of (-1, 1)
@@ -218,12 +219,15 @@ def normalize_levelset(
     :param phi:
     :param h_min:
     :param factor:
+    :param nodal_mask: mask when reinit the level-set
     :return:
     """
+    if nodal_mask is None:
+        nodal_mask = np.ones_like(phi.x.array, dtype=bool)
     # reinitialize the level-set function to be a signed distance function
     phi_reinit = reinitialize_level_set(phi)
     phi_array = phi_reinit.x.array / (h_min * factor)
-    phi_reinit.x.array[:] = np.clip(phi_array, -1.0, 1.0)
+    phi_reinit.x.array[nodal_mask] = np.clip(phi_array[nodal_mask], -1.0, 1.0)
     phi_reinit.x.scatter_forward()
     return phi_reinit
 
@@ -264,7 +268,6 @@ def normalize_levelset(
 #         phi_old = phi.copy()
 #         phi.x.array[:] = phi_old.x.array[:] + dtau * S.x.array[:] * (1.0 - norm_grad_phi.x.array)
 #         phi.x.scatter_forward()
-        
 #         # compute the max change
 #         dev = max_deviation(phi)
 #         max_change = np.max(np.abs(phi.x.array - phi_old.x.array))
