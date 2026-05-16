@@ -85,7 +85,7 @@ def initialize_cell_conn_3d(
     diameter: float = 0.1,
     center_holes=(5, 5, 5),
     center_hole_radius: float = 0.05,
-    center_void_factors: float | tuple[float, float] = 2.0,
+    center_void_factors: float | tuple[float, float] = 1.8,
 ):
     msh, V0, V1, phi0, rho0, vf1, vf2 = build_geometry(
         cell_left=cell1,
@@ -192,7 +192,7 @@ def main():
         cell2=Kelvin_Cell,
         diameter=0.1
     )
-    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "./exm_init/3d_cell_conn.xdmf", "w") as xdmf:
+    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "./3d_cell_conn.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
         xdmf.write_function(phi0)
 

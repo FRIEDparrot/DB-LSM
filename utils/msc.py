@@ -2,6 +2,7 @@ from dolfinx import fem, mesh, la
 import ufl
 import numpy as np
 from dolfinx.fem import assemble_vector
+from fontTools.misc import fixedTools
 from petsc4py import PETSc
 from mpi4py import MPI
 import basix
@@ -215,23 +216,42 @@ def evaluate_ufl_expression(expr, fallback_val=0.0):
 def node_mask_from_elem_mask(
     V1: fem.FunctionSpace,
     elem_mask: np.ndarray,
+    strict: bool = False,
 ) -> np.ndarray:
     """
-    To get the node mask from the element,
+    Get node/dof mask from element mask.
 
-    :param self:
-    :param V1:
-    :param elem_mask:
-    :return:
+    strict=True:
+        Start with all dofs free, then fix dofs belonging to solid elements.
+        Boundary dofs shared by free and solid cells become fixed.
+
+    strict=False:
+        Start with all dofs fixed, then free dofs belonging to free elements.
+        Boundary dofs shared by free and solid cells become free.
     """
     local_elem_cnt = V1.mesh.topology.index_map(V1.mesh.topology.dim).size_local
-    assert len(elem_mask) == local_elem_cnt, \
+    assert len(elem_mask) == local_elem_cnt, (
         f"elem_mask length {len(elem_mask)} does not match local cell count {local_elem_cnt}"
+    )
+
     dofmap = V1.dofmap
-    dofs_number = V1.dofmap.index_map.size_local + V1.dofmap.index_map.num_ghosts
-    # create a dofs mask
-    node_mask = np.zeros(dofs_number, dtype=bool)
-    free_cells = np.where(elem_mask == 1)[0]
-    free_dofs = [dofmap.cell_dofs(cell) for cell in free_cells]
-    node_mask[free_dofs] = True
+    dofs_number = dofmap.index_map.size_local + dofmap.index_map.num_ghosts
+    if strict:
+        node_mask = np.ones(dofs_number, dtype=bool)
+        fixed_cells = np.flatnonzero(elem_mask == 0)
+        if len(fixed_cells) > 0:
+            fixed_dofs = np.unique(
+                np.concatenate([dofmap.cell_dofs(int(cell)) for cell in fixed_cells])
+            )
+            node_mask[fixed_dofs] = False
+    else:
+        node_mask = np.zeros(dofs_number, dtype=bool)
+
+        free_cells = np.flatnonzero(elem_mask == 1)
+        if len(free_cells) > 0:
+            free_dofs = np.unique(
+                np.concatenate([dofmap.cell_dofs(int(cell)) for cell in free_cells])
+            )
+            node_mask[free_dofs] = True
+
     return node_mask

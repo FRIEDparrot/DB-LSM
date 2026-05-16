@@ -205,7 +205,8 @@ class DensityLSMDriver:
         phi = normalize_levelset(
             self.phi,
             h_min=self.h_min,
-            factor=self.problem.config.norm_factor
+            factor=self.problem.config.norm_factor,
+            nodal_mask=self.problem.nodal_mask,
         ) if self.reinitialize_current_step else self.phi
 
         if self._have_cached_fem:
