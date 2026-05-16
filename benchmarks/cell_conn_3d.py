@@ -54,7 +54,7 @@ def build_geometry(
     fill_right_boundary = (x >= 1.5) & (x <= 1.55)
     fill_mask = fill_center | fill_left_boundary | fill_right_boundary
     phi0.x.array[fill_mask] = 1.0
-    center_hole_region = Region([-0.4, 0.05, 0.05], [0.4, 0.95, 0.95], dim=3)
+    center_hole_region = Region([-0.45, 0.05, 0.05], [0.45, 0.95, 0.95], dim=3)
     phi0 = initialize_holes(
         phi0,
         region=center_hole_region,
@@ -76,16 +76,16 @@ def build_geometry(
     return msh, V0, V1, phi0, rho0, vf_left, vf_right
 
 def initialize_cell_conn_3d(
-        cell1,
-        cell2,
-        nx: int = 86,
-        ny: int = 28,
-        nz: int = 28,
-        resolution=(28, 28, 28),
-        diameter: float = 0.1,
-        center_holes=(4, 4, 4),
-        center_hole_radius: float = 0.05,
-        center_void_factors: float | tuple[float, float] = 2.0,
+    cell1,
+    cell2,
+    nx: int = 86,
+    ny: int = 28,
+    nz: int = 28,
+    resolution=(28, 28, 28),
+    diameter: float = 0.1,
+    center_holes=(5, 5, 5),
+    center_hole_radius: float = 0.05,
+    center_void_factors: float | tuple[float, float] = 2.0,
 ):
     msh, V0, V1, phi0, rho0, vf1, vf2 = build_geometry(
         cell_left=cell1,
