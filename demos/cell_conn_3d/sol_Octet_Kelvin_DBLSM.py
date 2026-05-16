@@ -25,7 +25,7 @@ def main():
         Octet_Cell, Kelvin_Cell = build_cells()
         cfg = DensityLSMProblemConfig(
             vol_frac=vol_frac,
-            max_iterations=50,
+            max_iterations=5,
             backend_type="mma-bridged",
             use_HJ_steps=False,
             penalty=3.0,
@@ -44,7 +44,7 @@ def main():
             cell_right=Kelvin_Cell,
             config=cfg,
             dim=3,
-            diameter=0.2
+            diameter=0.1,
         )
         print("Optimization problem initialized. Starting solve...")
         problem.solve()
