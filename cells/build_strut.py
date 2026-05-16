@@ -77,6 +77,36 @@ def build_strut_levelset(cell: StrutCell, V1: fem.FunctionSpace, region: Region,
     phi_fn.x.scatter_forward()
     return phi_fn
 
+def build_strut_density(cell: StrutCell, V0: fem.FunctionSpace, region: Region, diameter=0.1):
+    """
+    Place a strut cell in the given region and build the density function for the strut geometry.
+    :param cell:
+    :param V0:
+    :param region:
+    :param diameter:
+    :return:
+    """
+    target_cell = _map_cell_to_region(cell, region)
+
+    rho_fn = fem.Function(V0, name="density")
+    rho_fn.x.array[:] = 0.0
+
+    dias = np.ones(target_cell.grid.shape[0]) * diameter
+    c = V0.tabulate_dof_coordinates()[:, :target_cell.dim]
+    sdf = np.full(c.shape[0], np.inf, dtype=float)
+    for idx, (i, j) in enumerate(target_cell.grid):
+        radius = float(dias[idx]) / 2.0
+        sdf_center = capsule_strut_sdf(
+            c,
+            target_cell.points[i].astype(float),
+            target_cell.points[j].astype(float),
+            radius,
+        )
+        sdf = np.minimum(sdf, sdf_center)
+    rho_cell = (sdf <= 0).astype(float)
+    rho_fn.x.array[:] = rho_cell
+    return rho_fn
+
 def write_strut_lsf(
         cell: StrutCell,
         out_path: str,

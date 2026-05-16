@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Protocol, Literal, Union, Optional
+from typing import Any, Protocol, Literal, Union, Optional, override
 
 import numpy as np
 from dolfinx import fem
@@ -120,3 +120,25 @@ class LevelSetTypeBackend(OptimBackend):
 
     backend_type: Literal["level_set"] = "level_set"
     solver_type: Literal["ndarray", "Function"]
+
+    @override
+    def update(
+        self,
+        design_field: Union[fem.Function],
+        objective: ObjectiveResult,
+        **kwargs: Any,
+    ) -> Union[fem.Function]:
+        """
+        Apply one optimizer update on the given design field using the supplied
+        objective/gradient. Implementations may consume backend-specific kwargs
+        (e.g., filtered fields) and must return the updated design field.
+
+        ************** Design standard **********************
+
+        To reduce the unpack and re-pack process, the design field
+            should be the same dtype as the objective, depends on `solver_type` e.g.,
+
+        When design_field is a fem.Function, the objective.gradient should also be a fem.Function defined on the same function space.
+        When design_field is a np.ndarray, the objective.gradient should also be a np.ndarray of the same shape.
+        """
+        ...

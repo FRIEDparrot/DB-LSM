@@ -485,7 +485,9 @@ class DensityLSMOptimProblem(
                 gradient=beta
             )
         )
-        return self.filter_level_set(phi_new)
+        phi_new_filtered = self.filter_level_set(phi_new)
+        phi_new.x.array[self.nodal_mask] = phi_new_filtered.x.array[self.nodal_mask]
+        return phi_new
 
     def filter_level_set(self, phi: fem.Function) -> fem.Function:
         # ========= post-processing of level-set function ===========

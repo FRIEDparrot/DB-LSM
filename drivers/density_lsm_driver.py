@@ -195,6 +195,8 @@ class DensityLSMDriver:
     def update(self) -> tuple[fem.Function, float, fem.Function]:
         """
         Update current level-set function phi by selected method
+
+        TODO: compatibility with masking
         :return:
             J: float, value of objective
             phi_new: Function,
@@ -430,9 +432,9 @@ class DensityLSMDriver:
             phi=phi, J=J, beta=beta_cg1,
         )
         phi_new = fem.Function(self.problem.V1)
+        phi_new.x.array[nodal_mask] = phi_updated.x.array[nodal_mask]
         phi_new.x.array[:] = np.clip(phi.x.array, -1, 1)
         # clip to -1, 1 to avoid extreme values that may cause numerical issue
-        phi_new.x.array[nodal_mask] = phi_updated.x.array[nodal_mask]
         phi_new.x.scatter_forward()
         return phi_new
 
