@@ -110,7 +110,7 @@ class DensityBridgedTypeBackend(OptimBackend):
     ) -> Union[np.ndarray|fem.Function]:
         ...
 
-class LevelSetTypeBackend(OptimBackend):
+class LevelSetTypeBackend:
     r"""Classic level-set backend updating ``phi`` via velocity advection.
 
      params in "update" function :
@@ -119,15 +119,14 @@ class LevelSetTypeBackend(OptimBackend):
     """
 
     backend_type: Literal["level_set"] = "level_set"
-    solver_type: Literal["ndarray", "Function"]
+    solver_type: str = "Function"
 
-    @override
     def update(
         self,
-        design_field: Union[fem.Function],
+        design_field: fem.Function,
         objective: ObjectiveResult,
         **kwargs: Any,
-    ) -> Union[fem.Function]:
+    ) -> fem.Function:
         """
         Apply one optimizer update on the given design field using the supplied
         objective/gradient. Implementations may consume backend-specific kwargs

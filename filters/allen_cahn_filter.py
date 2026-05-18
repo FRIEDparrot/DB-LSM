@@ -111,7 +111,7 @@ class AllenCahnFilter:
         """
         # Create a copy of phi to evolve
         if nodal_mask is None:
-            nodal_mask = np.ones_like(phi.x)
+            nodal_mask = np.ones_like(phi.x.array, dtype=bool)
 
         self.phi.x.array[:] = np.clip(phi.x.array, -1.0, 1.0)
         self.phi_old.x.array[:] = self.phi.x.array
