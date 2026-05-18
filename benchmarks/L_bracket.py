@@ -2,6 +2,7 @@ import numpy as np
 from dolfinx import mesh, fem
 from mpi4py import MPI
 import ufl
+import basix.ufl
 
 from cellgen import normalize_levelset
 from cellgen.materials import StructuralSteel
@@ -16,8 +17,11 @@ def initialize_L_bracket():
         cell_type=mesh.CellType.quadrilateral,
     )
     mat = StructuralSteel
-    V1 = fem.functionspace(msh, ("P", 1))
-    V2 = fem.functionspace(msh, ("P", 1, (msh.geometry.dim,)))
+    elem_rect = basix.ufl.element(
+        family="Lagrange", cell=msh.topology.cell_name(), degree=1
+    )
+    V1 = fem.functionspace(msh, ("CG", 1))
+    V2 = fem.functionspace(msh, ("CG", 1, (msh.topology.dim,)))
 
     phi0 = fem.Function(V1)
     phi0.x.array[:] = 1

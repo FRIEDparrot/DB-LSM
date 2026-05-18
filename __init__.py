@@ -15,10 +15,14 @@ from .drivers import (
     DensityLSMDriverConfig,
     DensityLSMDriver
 )
-from .homo import (
-    CellHomogenization,
-    HomogenizationVisualizer,
-)
+try:
+    from .homo import (
+        CellHomogenization,
+        HomogenizationVisualizer,
+    )
+except:
+    print("dolfinx_mpc is unavailable, cell connection benchmark would be unaccessable")
+
 from .sdf import (
     blend_sdf,
     normalize_levelset,
