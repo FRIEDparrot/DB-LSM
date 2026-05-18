@@ -69,7 +69,7 @@ class LevelSetProblemConfig:
                          "If False, use standard mass-matrix formulation."}
     )
     velocity_factor: float = field(
-        default=0.5,
+        default=1.0,
         metadata={"doc": "Factor to scale the dt on V_n."}
     )
     # --------------- filter settings ------------------
@@ -255,6 +255,22 @@ class LevelSetOptimProblem(ABC):
             )
         else:
             self.allen_chain_filter = None
+
+        # pre-compile the shape sensitivity expression
+        V2 = fem.functionspace(self.msh, ("Lagrange", 1, (msh.geometry.dim, )))  # vector function space for displacement u 
+        self._u_interp = fem.Function(V2)
+        self.phi_input = fem.Function(self.V1) 
+        phi_s = self.phi_input
+        rho_s = heaviside_smooth(phi_s, self.Delta)
+        sigma_s = effective_stress_u(
+            self.mat.mu, self.mat.lmbda, self._u_interp, rho_s, rho_min=1e-3
+        )
+        epsilon_s = strain(self._u_interp)
+        self._beta_expr = fem.Expression(
+            -ufl.inner(sigma_s, epsilon_s),
+            self.V1.element.interpolation_points
+        )
+        self._beta_fn = fem.Function(self.V1)
         self.timer = time.time()
 
     @abstractmethod
@@ -292,29 +308,23 @@ class LevelSetOptimProblem(ABC):
         :param u: Structural displacement field.
         :param phi: Current level set function.
         :return: Normal velocity field V_n for level set update.
-        """
-        epsilon_u = strain(u)
-        mu, lmbda = self.mat.mu, self.mat.lmbda
-        rho = heaviside_smooth(phi, self.Delta)
-        sigma_u = effective_stress_u(mu, lmbda, u, rho, rho_min=1e-3)
-
-        beta_expr = -ufl.inner(sigma_u, epsilon_u)
-        beta_func = fem.Function(self.V1)
-        beta_func.interpolate(
-            fem.Expression(beta_expr, self.V1.element.interpolation_points)
-        )
-        beta_func.x.array[~self.nodal_mask] = 0.0 # set sensitivity to zero for non-designable nodes
-        beta_func.x.scatter_forward()  # update ghost values after normalization
+        """        
+        self.phi_input.x.array[:] = phi.x.array[:]
+        self.phi_input.x.scatter_forward()  # update ghost values for parallel consistency
+        self._u_interp.x.array[:] = u.x.array[:]
+        self._u_interp.x.scatter_forward()  # update ghost values for parallel consistency
+        self._beta_fn.interpolate(self._beta_expr)
+        self._beta_fn.x.scatter_forward()  # update ghost values after interpolation
         # normalize  beta to avoid too large/small values causing instability in level set update
-        beta_max = np.max(np.abs(beta_func.x.array))
+        beta_max = np.max(np.abs(self._beta_fn.x.array))
 
         if beta_max > 1e-8:
             # make normalization
-            beta_func.x.array[:] /= beta_max  # normalize first
-            beta_func.x.scatter_forward()
+            self._beta_fn.x.array[:] /= beta_max  # normalize first
+            self._beta_fn.x.scatter_forward()
         else:
             print(f"Warning: beta_max {beta_max} is very small, might cause instability in level set update.")
-        return beta_func
+        return self._beta_fn
 
     def _initialize_solver(self):
         """

@@ -9,7 +9,7 @@ def solve_optimization():
         vol_frac=0.4,
         max_iterations=100,
         mu_lsm=1.0,
-        velocity_factor=0.5,
+        velocity_factor=1.0,
         volume_penalty=20.0,
         result_dir="level_set_optim_results/",
         apply_allenChain_filter=True,
