@@ -11,16 +11,6 @@ from cellgen.utils import (
 """
 Level set Topology optimization solver 
 """
-# global parameters + region load definition
-def fixed_end(x):
-    return np.isclose(x[0], 0.0, atol=1e-5)
-
-def load_surface(x, Delta):
-    x_at_range = np.isclose(x[0], 1, atol=Delta)
-    y_at_range = np.isclose(x[1], 0.25, atol=0.02)
-    in_region = np.logical_and(x_at_range, y_at_range)
-    return in_region.astype(np.float64)
-
 class CantileverBeamLSMProblem(LevelSetOptimProblem):
     def __init__(self, config: LevelSetProblemConfig):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(L=1.0, H=0.5, elx=100, ely=50, cond="holes")

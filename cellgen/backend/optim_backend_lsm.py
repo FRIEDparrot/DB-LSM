@@ -8,6 +8,7 @@ from dolfinx import fem, mesh
 
 from cellgen.top import compute_velocity_field
 from cellgen.backend.optim_backends import LevelSetTypeBackend, ObjectiveResult
+from cellgen.utils import volume_fraction_phi
 
 
 @dataclass
@@ -122,7 +123,8 @@ class LSMBackend(LevelSetTypeBackend):
             beta_fn.x.scatter_forward()
         else:
             raise ValueError(
-                "Unsupported type for beta in ObjectiveResult.gradient, use either fem.Function or np.ndarray.")
+                "Unsupported type for beta in ObjectiveResult.gradient, use either fem.Function or np.ndarray."
+            )
 
         V_n = compute_velocity_field(
             phi=phi,

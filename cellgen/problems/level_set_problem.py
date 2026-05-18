@@ -31,8 +31,8 @@ from cellgen.filters import (
 from cellgen.utils import (
     heaviside,
     dirac_delta_cp,
-    volume_fraction,
-    min_mesh_size,
+    volume_fraction_phi,
+    min_mesh_size, element_volumes, node_mask_from_elem_mask,
 )
 from cellgen.utils.integrate_functions import heaviside_smooth
 
@@ -147,6 +147,10 @@ class LevelSetProblemConfig:
         default=True,
         metadata={"doc": "If True, write convergence log to CSV file."}
     )
+    strict_boundary_mask: bool = field(
+        default=False,
+        metadata={"doc": "If True, use strict masking for boundary nodes in filters"}
+    )
 
 class LevelSetOptimProblem(ABC):
     r"""Define a Level-set Optimization problem
@@ -195,16 +199,23 @@ class LevelSetOptimProblem(ABC):
         self.mat = mat
         self.msh = msh
         self.V1 = V1     # V0 for scalar fields of phi
+
+        self.elem_vols = element_volumes(msh)
+        self.design_mask = design_mask if design_mask is not None else np.ones_like(self.elem_vols, dtype=bool)
+        self.nodal_mask = node_mask_from_elem_mask(V1, self.design_mask, strict=config.strict_boundary_mask)
+
         self.h_min = min_mesh_size(msh)
-        self.phi = reinitialize_level_set(phi0)
+        self.phi = reinitialize_level_set(phi0, nodal_mask=self.nodal_mask)
         self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
-        self.design_mask = design_mask if design_mask is not None else np.ones_like(phi0.x.array, dtype=bool)
-        assert len(self.design_mask) == len(phi0.x.array), "Design mask should have the same length as number of nodes in the mesh."
+
         self.bcs = bcs
         self.result_dir = config.result_dir
         self.history = OptimizationHistory()
+
+        lsm_cfg = LSMBackendConfig.from_problem_config(config)
+        lsm_cfg.vol_frac = np.sum(self.elem_vols[design_mask]) * config.vol_frac / np.sum(self.elem_vols)  # convert to volume fraction in design domain
         self._lsm_backend = LSMBackend(
-            cfg=LSMBackendConfig.from_problem_config(config),
+            cfg=lsm_cfg,
             msh=self.msh,
             V_phi=self.V1,
             V_beta=self.V1,
@@ -292,6 +303,7 @@ class LevelSetOptimProblem(ABC):
         beta_func.interpolate(
             fem.Expression(beta_expr, self.V1.element.interpolation_points)
         )
+        beta_func.x.array[~self.nodal_mask] = 0.0 # set sensitivity to zero for non-designable nodes
         beta_func.x.scatter_forward()  # update ghost values after normalization
         # normalize  beta to avoid too large/small values causing instability in level set update
         beta_max = np.max(np.abs(beta_func.x.array))
@@ -355,9 +367,9 @@ class LevelSetOptimProblem(ABC):
                 phi_new = self.helmholtz_filter.apply(phi_new)
 
             if self.allen_chain_filter is not None:
-                phi_new = self.allen_chain_filter.apply(phi_new, nodal_mask=self.design_mask)
+                phi_new = self.allen_chain_filter.apply(phi_new, nodal_mask=self.nodal_mask)
 
-            phi_reinit = reinitialize_level_set(phi_new)
+            phi_reinit = reinitialize_level_set(phi_new, nodal_mask=self.nodal_mask)
             
             # now if energy is computed with new phi, this is not consistent.
             self.post_processing(xdmf, progress_bar, phi, phi_reinit, u, it)
@@ -399,7 +411,7 @@ class LevelSetOptimProblem(ABC):
         phi.name = "level_set"
         xdmf.write_function(phi, iter_num)
         
-        volume_frac = volume_fraction(self.msh, phi)
+        volume_frac = volume_fraction_phi(self.msh, phi, elem_mask=self.design_mask)
         rho = heaviside(phi_old)
         E_eps = assemble_scalar(
             fem.form(effective_strain_energy(
