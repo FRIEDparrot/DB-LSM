@@ -6,7 +6,7 @@ from cellgen.benchmarks import initialize_cantilever_example_mid
 from cellgen.problems import LevelSetConfig, LevelSetOptimProblem
 from cellgen.mechanics import effective_stress_u, strain
 from cellgen.utils import (
-    heaviside, solve_linear_problem
+    heaviside, LinearSolver
 )
 
 """
@@ -29,7 +29,21 @@ class CantileverBeamProblem(LevelSetOptimProblem):
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value  
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load
         self.V2 = V2
-        self.ds_load = ds_load
+        
+        # initialize solver
+        u, v = ufl.TrialFunction(self.V2), ufl.TestFunction(self.V2)
+        self.phi_input = fem.Function(V1, name="phi_input")  # used to set phi every time
+        self.rho_eff = heaviside(self.phi_input)   # expression
+        sigma_u = effective_stress_u(
+            mu=self.mat.mu, lmbda=self.mat.lmbda, u=u, rho=self.rho_eff,
+        )
+        eps_v = strain(v)
+        traction = fem.Constant(msh, (0.0, -1.5e6))
+        a = ufl.inner(sigma_u, eps_v) * ufl.dx
+        L = ufl.inner(traction, v) * ds_load
+        self._u_sol = fem.Function(self.V2)
+        self._solver = LinearSolver(comm=self.msh.comm, a=a, bcs=self.bcs)
+        self._L_form = fem.form(L)
 
     def compute_structural_displacement(self, phi, *args, **kwargs) -> fem.Function:
         r"""Construct the FEM system for linear elasticity.
@@ -40,24 +54,13 @@ class CantileverBeamProblem(LevelSetOptimProblem):
         
         Note we need to use effective stress since the topology is defined by level set function,
             so in the void region, we use another material (void with very low stiffness) to avoid singularity.
+        
+        Caution: not use heaviside_smooth 
         """
-        u = ufl.TrialFunction(self.V2)  # displacement field
-        v = ufl.TestFunction(self.V2)
-        mat = self.mat
-        epsilon_v = strain(v)
-
-        # transform the level-set into rho function
-        rho = heaviside(phi)
-        sigma_u = effective_stress_u(mat.mu, mat.lmbda, rho, u)
-
-        # compute a and L (since we don't remove ds_load, use it)
-        a = inner(sigma_u, epsilon_v) * ufl.dx
-        L = inner(self.f * rho, v)  * ufl.dx \
-            + inner(self.traction, v) * self.ds_load   # rho * g * dx + f * v * ds
-
-        u_sol = fem.Function(self.V2)
-        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
-        return u_sol
+        self.phi_input.x.array[:] = phi.x.array
+        self.phi_input.x.scatter_forward()
+        self._solver.solve(u=self._u_sol, L_form=self._L_form)
+        return self._u_sol
 
 
     
