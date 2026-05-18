@@ -1,12 +1,11 @@
 import ufl
-from ufl import inner
 from dolfinx import fem
 import numpy as np
 from cellgen.benchmarks import initialize_cantilever_example_mid
-from cellgen.problems import LevelSetConfig, LevelSetOptimProblem
+from cellgen.problems import LevelSetProblemConfig, LevelSetOptimProblem
 from cellgen.mechanics import effective_stress_u, strain
 from cellgen.utils import (
-    heaviside, solve_linear_problem
+    heaviside, LinearSolver
 )
 
 """
@@ -22,24 +21,31 @@ def load_surface(x, Delta):
     in_region = np.logical_and(x_at_range, y_at_range)
     return in_region.astype(np.float64)
 
-class CantileverBeamProblem(LevelSetOptimProblem):
-    def __init__(self, config: LevelSetConfig):
+class CantileverBeamLSMProblem(LevelSetOptimProblem):
+    def __init__(self, config: LevelSetProblemConfig):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(L=1.0, H=0.5, elx=100, ely=50, cond="holes")
-        super().__init__(mat, msh, V1=V1, phi0=phi0, config=config)
+        super().__init__(mat, msh, V1=V1, phi0=phi0, bcs=bcs, design_mask=None, config=config)
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value  
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load
         self.V2 = V2
         self.bcs = bcs
-        self.ds_load = ds_load
-        
-    def locate_fixed_dofs(self, V0, Delta):
-        fixed_dofs = fem.locate_dofs_geometrical(
-            V0,
-            lambda x: np.logical_or(fixed_end(x), load_surface(x, Delta))
-        )
-        return fixed_dofs
 
-    def compute_structural_displacement(self, phi, *args, **kwargs) -> fem.Function:
+        # initialize solver
+        u, v = ufl.TrialFunction(self.V2), ufl.TestFunction(self.V2)
+        self.phi_input = fem.Function(V1, name="phi_input")  # used to set phi every time
+        self.rho_eff = heaviside(self.phi_input)   # expression
+        sigma_u = effective_stress_u(
+            mu=self.mat.mu, lmbda=self.mat.lmbda, u=u, rho=self.rho_eff,
+        )
+        eps_v = strain(v)
+        traction = fem.Constant(msh, (0.0, -1.5e6))
+        a = ufl.inner(sigma_u, eps_v) * ufl.dx
+        L = ufl.inner(traction, v) * ds_load
+        self._u_sol = fem.Function(self.V2)
+        self._solver = LinearSolver(comm=self.msh.comm, a=a, bcs=self.bcs)
+        self._L_form = fem.form(L)
+
+    def compute_displacement(self, phi:fem.Function) -> fem.Function:
         r"""Construct the FEM system for linear elasticity.
 
         ..math :: 
@@ -49,26 +55,10 @@ class CantileverBeamProblem(LevelSetOptimProblem):
         Note we need to use effective stress since the topology is defined by level set function,
             so in the void region, we use another material (void with very low stiffness) to avoid singularity.
         """
-        u = ufl.TrialFunction(self.V2)  # displacement field
-        v = ufl.TestFunction(self.V2)
-        mat = self.mat
-        epsilon_v = strain(v)
-
-        # transform the level-set into rho function
-        rho = heaviside(phi)
-        sigma_u = effective_stress_u(mat.mu, mat.lmbda, rho, u)
-
-        # compute a and L (since we don't remove ds_load, use it)
-        a = inner(sigma_u, epsilon_v) * ufl.dx
-        L = inner(self.f * rho, v)  * ufl.dx \
-            + inner(self.traction, v) * self.ds_load   # rho * g * dx + f * v * ds
-
-        u_sol = fem.Function(self.V2)
-        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
-        return u_sol
-
-
-    
+        self.phi_input.x.array[:] = phi.x.array
+        self.phi_input.x.scatter_forward()
+        self._solver.solve(u=self._u_sol, L_form=self._L_form)
+        return self._u_sol
 
 
 # def construct_adjoint_system(w, v, u, phi, Delta, bcs: List[Any]):

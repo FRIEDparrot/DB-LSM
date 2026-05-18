@@ -26,7 +26,7 @@ from .sdf import (
 )
 from .problems import (
     DensityLSMOptimProblem, DensityLSMProblemConfig,
-    LevelSetOptimProblem, LevelSetConfig,
+    LevelSetOptimProblem, LevelSetProblemConfig,
     SIMPOptimProblem, SIMPOptimProblemConfig
 )
 from .filters import (

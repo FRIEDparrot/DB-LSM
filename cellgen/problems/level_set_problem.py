@@ -16,7 +16,7 @@ import time
 
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
-    strain, effective_strain_energy, effective_stress_u
+    strain, effective_strain_energy, effective_stress_u,
 )
 from cellgen.backend import (
     LSMBackend, LSMBackendConfig, ObjectiveResult
@@ -29,6 +29,7 @@ from cellgen.filters import (
     AllenCahnFilter
 )
 from cellgen.utils import (
+    heaviside,
     dirac_delta_cp,
     volume_fraction,
     min_mesh_size,
@@ -37,7 +38,7 @@ from cellgen.utils.integrate_functions import heaviside_smooth
 
 
 @dataclass
-class LevelSetConfig:
+class LevelSetProblemConfig:
     """
     Configuration parameters for level set topology optimization.
     """
@@ -68,7 +69,7 @@ class LevelSetConfig:
                          "If False, use standard mass-matrix formulation."}
     )
     velocity_factor: float = field(
-        default=1.0,
+        default=0.5,
         metadata={"doc": "Factor to scale the dt on V_n."}
     )
     # --------------- filter settings ------------------
@@ -164,7 +165,7 @@ class LevelSetOptimProblem(ABC):
 
     Global Attributes
     -----------------
-    config : LevelSetConfig
+    config : LevelSetProblemConfig
         Configuration parameters for the optimization solver. 
     mat : MaterialProperty
         Material properties (Young's modulus, Poisson's ratio, etc.).
@@ -175,6 +176,10 @@ class LevelSetOptimProblem(ABC):
         velocity field V_n, and other scalar fields.
     phi0: fem.Function
         Initial level set function (signed distance function).
+    bcs: list[fem.DirichletBC]
+        Boundary conditions for the structural mechanics problem.
+    design_mask: np.ndarray
+        nodal mask  to restrict design domain (1 for designable nodes, 0 for fixed void/material nodes).
     """
     
     def __init__(self,
@@ -182,7 +187,9 @@ class LevelSetOptimProblem(ABC):
                  msh: mesh.Mesh,
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
-                 config: LevelSetConfig=LevelSetConfig(),
+                 bcs: list[fem.DirichletBC],
+                 design_mask: np.ndarray = None,
+                 config: LevelSetProblemConfig=LevelSetProblemConfig(),
                  ):
         self.config = config
         self.mat = mat
@@ -191,8 +198,9 @@ class LevelSetOptimProblem(ABC):
         self.h_min = min_mesh_size(msh)
         self.phi = reinitialize_level_set(phi0)
         self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
-        self._fixed_dofs = self.locate_fixed_dofs(self.V1, self.Delta) # fixed dofs for level set (on V0)
-        self.bcs = [fem.dirichletbc(fem.Constant(msh,0.0), self._fixed_dofs, self.V1)] if self._fixed_dofs is not None else []
+        self.design_mask = design_mask if design_mask is not None else np.ones_like(phi0.x.array, dtype=bool)
+        assert len(self.design_mask) == len(phi0.x.array), "Design mask should have the same length as number of nodes in the mesh."
+        self.bcs = bcs
         self.result_dir = config.result_dir
         self.history = OptimizationHistory()
         self._lsm_backend = LSMBackend(
@@ -232,42 +240,24 @@ class LevelSetOptimProblem(ABC):
                 epsilon_scale=config.allenChain_filter_epsilon_scale,
                 mobility=config.allenChain_filter_mobility,
                 dt=config.allenChain_filter_dt,
-                steps=config.allenChain_filter_steps
+                steps=config.allenChain_filter_steps,
             )
         else:
             self.allen_chain_filter = None
         self.timer = time.time()
 
     @abstractmethod
-    def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> Union[np.ndarray | None]:
-        """
-        Locate fixed degrees of freedom for the level set function.
-
-        Example:
-
-        .. code-block:: python
-
-            return fem.locate_dofs_geometrical(self.V0, locator)
-
-        Returns
-        -------
-        numpy.ndarray | None
-            Array of dof indices to be fixed (Dirichlet BCs applied), or ``None`` if
-            no fixed dofs are needed.
-        """
-        raise NotImplementedError(
-            "Method to locate fixed dofs should be implemented by subclasses."
-        )
-
-    @abstractmethod
-    def compute_structural_displacement(
+    def compute_displacement(
         self, 
         phi: fem.Function,
-        *args, **kwargs,
     ) -> fem.Function:
         r"""
         Compute the structural displacement field for given level set function.
-        
+
+        .. note ::
+            use `effective_stress_u` in the real case, rather than projected mu and labda
+            rho = heaviside_smooth(phi, self.Delta)
+
         :param phi: Current function phi (> 0 for material)
         :return: Structural displacement field u.
         """
@@ -295,7 +285,7 @@ class LevelSetOptimProblem(ABC):
         epsilon_u = strain(u)
         mu, lmbda = self.mat.mu, self.mat.lmbda
         rho = heaviside_smooth(phi, self.Delta)
-        sigma_u = effective_stress_u(mu, lmbda, rho, u)
+        sigma_u = effective_stress_u(mu, lmbda, u, rho, rho_min=1e-3)
 
         beta_expr = -ufl.inner(sigma_u, epsilon_u)
         beta_func = fem.Function(self.V1)
@@ -344,7 +334,7 @@ class LevelSetOptimProblem(ABC):
 
         for it in range(cfg.max_iterations):
             # 1. Compute structural displacement
-            u = self.compute_structural_displacement(phi)   # u was solved with old phi
+            u = self.compute_displacement(phi)   # u was solved with old phi
             
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
@@ -365,7 +355,7 @@ class LevelSetOptimProblem(ABC):
                 phi_new = self.helmholtz_filter.apply(phi_new)
 
             if self.allen_chain_filter is not None:
-                phi_new = self.allen_chain_filter.apply(phi_new)
+                phi_new = self.allen_chain_filter.apply(phi_new, nodal_mask=self.design_mask)
 
             phi_reinit = reinitialize_level_set(phi_new)
             
@@ -410,7 +400,7 @@ class LevelSetOptimProblem(ABC):
         xdmf.write_function(phi, iter_num)
         
         volume_frac = volume_fraction(self.msh, phi)
-        rho = heaviside_smooth(phi_old, self.Delta)
+        rho = heaviside(phi_old)
         E_eps = assemble_scalar(
             fem.form(effective_strain_energy(
                 self.mat.mu, self.mat.lmbda, rho, u_old, u_old,

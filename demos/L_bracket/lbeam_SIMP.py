@@ -4,7 +4,7 @@ import ufl
 from cellgen.benchmarks.L_bracket import initialize_L_bracket
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import SIMPOptimProblemConfig, SIMPOptimProblem
-from cellgen.utils import solve_linear_problem, LinearSolver
+from cellgen.utils import LinearSolver
 
 class LBEAMSIMPProblem(SIMPOptimProblem):
     def __init__(self,
