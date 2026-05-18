@@ -226,7 +226,7 @@ def level_set_to_density(
         "alpha": float(alpha),
         "beta": float(beta),
         "method": method,
-        "volume_fraction": float(np.dot(rho_design, vols_design) / total_volume),
+        "volume_fraction_phi": float(np.dot(rho_design, vols_design) / total_volume),
     }
     return rho, drho_dphi, meta
 

@@ -183,6 +183,7 @@ def reinitialize_sdf(
 def reinitialize_level_set(
         phi0:fem.Function,
         add_surrounding: bool = True,
+        nodal_mask:np.ndarray = None,
     ):
     r"""
     Reinitialize the level-set function using the fast marching method
@@ -193,16 +194,19 @@ def reinitialize_level_set(
 
     :param phi0: input level-set function to be re-initialized, defined on the mesh geometry points
     :param add_surrounding: whether to add surrounding void outside the region.
-
+    :param nodal_mask: mask when reinit the level-set, only reinitialize the nodes in the mask, others keep the same value as phi0
     """
+    if nodal_mask is None:
+        nodal_mask = np.ones_like(phi0.x.array, dtype=bool)
     phi_neg = phi0.copy()
     phi_neg.x.array[:] = -phi0.x.array[:]
     phi_neg.x. scatter_forward()
 
     # since we use -1.0 as level-set function
     sdf = reinitialize_sdf(phi_neg, add_surrounding=add_surrounding, surrounding_val=1.0)
-    phi_res = sdf.copy()
-    phi_res.x.array[:] = -sdf.x.array[:]
+    phi_res = fem.Function(phi0.function_space)
+    phi_res.x.array[~nodal_mask] = phi0.x.array[~nodal_mask]
+    phi_res.x.array[nodal_mask] = sdf.x.array[nodal_mask] * -1.0
     phi_res.x.scatter_forward()
     return phi_res
 

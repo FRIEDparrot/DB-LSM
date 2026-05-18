@@ -11,7 +11,23 @@
             "program": "${file}",   // must be a python script file
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}",
-            "envFile":"${workspaceFolder}/.env"
+            "envFile":"${workspaceFolder}/.env",
+            "args": [
+                "-malloc_debug",
+                "-malloc_dump",
+                "-check_pointer_intensity", "1",
+                "-log_view",
+                "--with-debugging=yes"
+            ]
         },
+        {
+            "name": "Python Debugger: Current File (No PETSc Debug)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.env"
+        }
     ]
 }

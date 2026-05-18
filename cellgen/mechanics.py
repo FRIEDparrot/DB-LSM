@@ -226,22 +226,17 @@ def mises_strain(epsilon):
     epsilon_vm = sqrt(2.0 / 3.0 * inner(e, e))
     return epsilon_vm
 
-def effective_stress_u(
-    mu: Any,
-    lmbda: Any,
-    rho: fem.Function,
-    u: fem.Function,
-):
+def effective_stress_u(mu: Any, lmbda: Any, u: fem.Function, rho: fem.Function, rho_min=1e-3):
     r"""
-        Compute the effective stress tensor for a material with density rho.
+    Compute the effective stress tensor for a material with density rho.
 
     :param mu:
     :param lmbda:
     :param rho: Function | Expression of density,
     :param u: displacement function.
+    :param rho_min: minimum density to avoid singularity in void region.
     :return:
     """
-    rho_min = 1e-5
     epsilon_u = strain(u)
     sigma_u = 2 * mu * epsilon_u + lmbda * tr(epsilon_u) * Identity(len(u))
     sigma_eff = ufl.max_value(rho_min, rho) * sigma_u
@@ -293,7 +288,7 @@ def effective_strain_energy(
     """
     rho_new = ufl.max_value(rho, 1e-5)  # avoid zero density for numerical stability
     epsilon_v = strain(v)
-    sigma_u = effective_stress_u(mu, lmbda, rho_new, u)
+    sigma_u = effective_stress_u(mu, lmbda, u, rho_new)
     W = inner(sigma_u, epsilon_v) * dx
     return W 
 
@@ -319,8 +314,7 @@ def effective_lame_params(
         E_{eff} = E * (\rho_{min} + (\rho_{max} - \rho_{min}) * \rho^{penalty}) \\
         mu_{eff} = \frac{E_{eff}}{2(1 + \nu)}
     """
-    rho_arr = rho
-    E_eff = E * (rho_min + (rho_max - rho_min) * rho_arr ** penalty)
+    E_eff = E * (rho_min + (rho_max - rho_min) * rho ** penalty)
     mu = E_eff / (2 * (1 + nu))
     lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
     return lmbda, mu

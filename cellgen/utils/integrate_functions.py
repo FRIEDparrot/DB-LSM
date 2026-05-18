@@ -5,7 +5,7 @@ import ufl
 from ufl import exp, sqrt, atan, pi
 from dolfinx import fem
 
-def heaviside(x: fem.Function):
+def heaviside(x: fem.Function) -> fem.Function:
     r"""Hard Heaviside step function.
     
     This function returns 0 for negative inputs and 1 for non-negative inputs.
@@ -22,7 +22,7 @@ def heaviside(x: fem.Function):
     """
     return heaviside_smooth(x, h=1.0e-6)
     
-def heaviside_smooth(x: fem.Function, h: float=1.0e-6):
+def heaviside_smooth(x: fem.Function, h: float=1.0e-6) -> fem.Function:
     r"""Smoothed Heaviside function using arctangent approximation.
     
     This provides a smooth approximation to the unit step function, useful for

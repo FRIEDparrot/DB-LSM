@@ -1,23 +1,23 @@
-from cellgen.problems import LevelSetConfig
-from demos.cantilever_beam.cantilever_LevelSet import CantileverBeamProblem
+from cellgen.problems import LevelSetProblemConfig
+from demos.cantilever_beam.cantilever_LevelSet import CantileverBeamLSMProblem
 import os
 os.chdir(os.path.dirname(__file__))
 
 def solve_optimization():
     # define a material property, create mesh and SDF function
-    config = LevelSetConfig(
+    config = LevelSetProblemConfig(
         vol_frac=0.4,
-        max_iterations=50,
-        mu_lsm=0.1,
-        velocity_factor=1.0,
+        max_iterations=100,
+        mu_lsm=1.0,
+        velocity_factor=0.5,
+        volume_penalty=20.0,
         result_dir="level_set_optim_results/",
         apply_allenChain_filter=True,
         apply_sensitivity_filter=True,
-        apply_helmholtz_filter=False,
         save_levelset_image=True,
         use_hilbertian_extension=True,
     )
-    problem = CantileverBeamProblem(config=config)
+    problem = CantileverBeamLSMProblem(config=config)
     problem.solve()
 
 

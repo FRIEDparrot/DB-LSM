@@ -1,4 +1,4 @@
 from .density_levelset_problem import DensityLSMOptimProblem, DensityLSMProblemConfig
-from .level_set_problem import LevelSetOptimProblem, LevelSetConfig
+from .level_set_problem import LevelSetOptimProblem, LevelSetProblemConfig
 from .simp_problem import SIMPOptimProblem, SIMPOptimProblemConfig
 from ..drivers.density_lsm_driver import DensityLSMDriver, DensityLSMDriverConfig

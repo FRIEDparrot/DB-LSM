@@ -8,7 +8,7 @@ from cellgen.utils import (
     solve_linear_problem,
     Hilbertian_norm,
     dirac_delta_cp,
-    volume_fraction
+    volume_fraction_phi
 )
 
 """
@@ -72,7 +72,7 @@ def compute_velocity_field(
     lmbda_lsm_den = assemble_scalar(fem.form((1.0 / mu_lsm_const**2) * delta_phi * nom_grad_phi * ufl.dx))
     lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8**2)
 
-    vol_frac = volume_fraction(msh, phi)
+    vol_frac = volume_fraction_phi(msh, phi)
     vol_error = vol_frac - target_volume
     volume_correction = (volume_penalty * (abs(lmbda_lsm) + 1e-8) * vol_error)
     lmbda_lsm = lmbda_lsm + volume_correction
