@@ -132,30 +132,35 @@ def element_centroids(msh) -> np.ndarray:
         centroids[cell, :] = np.mean(vertices, axis=0)
     return centroids
 
-def volume_fraction(msh: mesh.Mesh, phi: fem.Function) -> float:
+def volume_fraction_phi(msh: mesh.Mesh, phi: fem.Function, elem_mask: np.ndarray=None)\
+        -> float:
     r"""
     Compute the volume fraction of the material defined by the level set function.
     This speed up 2x than integrating the Heaviside function over the domain.
 
     :param msh: Computational mesh.
     :param phi: Level set function.
-
+    :param elem_mask: Boolean array indicating which nodes are in the design domain (True for free nodes, False for fixed nodes).
     .. math::
 
         V_f = \frac{\int_{\Omega} H(\Phi(x)) \, d\Omega }{\int_{\Omega} 1 \, d\Omega}
     
     :return: Volume fraction.
     """
+    msh = phi.function_space.mesh
     elem_volumes = element_volumes(msh)
-    volume_all = np.sum(elem_volumes)
+    if elem_mask is None:
+        elem_mask = np.ones_like(elem_volumes, dtype=bool)
+
+    volume_all = np.sum(elem_volumes[elem_mask])
     
     # Project phi to DG0 space (one value per element) to match elem_volumes indexing
-    DG0 = fem.functionspace(msh, ("DG", 0))
-    phi_dg0 = fem.Function(DG0)
+    V0 =fem.functionspace(msh, ("DG", 0))
+    phi_dg0 = fem.Function(V0)
     phi_dg0.interpolate(phi)
-    
+
     phi_array = phi_dg0.x.array
-    volume_material = (elem_volumes[phi_array >= 0]).sum()
+    volume_material = (elem_volumes[np.logical_and(elem_mask, phi_array >= 0)]).sum()
     
     return volume_material / volume_all 
 

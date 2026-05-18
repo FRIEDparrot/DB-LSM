@@ -91,7 +91,7 @@ class OptimizationHistory:
         record = {
             'iteration': self.iterations[idx],
             'convergence': self.convergence_measures[idx],
-            'volume_fraction': self.volume_fractions[idx],
+            'volume_fraction_phi': self.volume_fractions[idx],
             'strain_energy': self.strain_energies[idx],
             'vol_frac_change': self.vol_frac_changes[idx],
             'mnd': self.mean_non_discreteness[idx],
@@ -113,7 +113,7 @@ class OptimizationHistory:
             row = {
                 'iteration': iter_num,
                 'convergence': self.convergence_measures[i],
-                'volume_fraction': self.volume_fractions[i],
+                'volume_fraction_phi': self.volume_fractions[i],
                 'strain_energy': self.strain_energies[i],
                 'vol_frac_change': self.vol_frac_changes[i],
                 'mnd': self.mean_non_discreteness[i],
@@ -162,7 +162,7 @@ class OptimizationHistory:
         base_fields = [
             'iteration',
             'convergence',
-            'volume_fraction',
+            'volume_fraction_phi',
             'strain_energy',
             'vol_frac_change',
             'mnd',
