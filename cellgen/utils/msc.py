@@ -147,12 +147,11 @@ def volume_fraction_phi(msh: mesh.Mesh, phi: fem.Function, elem_mask: np.ndarray
     
     :return: Volume fraction.
     """
-    msh = phi.function_space.mesh
-    elem_volumes = element_volumes(msh)
+    vols = element_volumes(msh)
     if elem_mask is None:
-        elem_mask = np.ones_like(elem_volumes, dtype=bool)
+        elem_mask = np.ones_like(vols, dtype=bool)
 
-    volume_all = np.sum(elem_volumes[elem_mask])
+    volume_all = np.sum(vols[elem_mask])
     
     # Project phi to DG0 space (one value per element) to match elem_volumes indexing
     V0 =fem.functionspace(msh, ("DG", 0))
@@ -160,7 +159,7 @@ def volume_fraction_phi(msh: mesh.Mesh, phi: fem.Function, elem_mask: np.ndarray
     phi_dg0.interpolate(phi)
 
     phi_array = phi_dg0.x.array
-    volume_material = (elem_volumes[np.logical_and(elem_mask, phi_array >= 0)]).sum()
+    volume_material = (vols[np.logical_and(elem_mask, phi_array >= 0)]).sum()
     
     return volume_material / volume_all 
 

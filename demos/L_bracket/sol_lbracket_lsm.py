@@ -1,7 +1,8 @@
 from cellgen import LevelSetProblemConfig
 from demos.L_bracket import LBEAMLSMProblem
-import faulthandler
-faulthandler.enable()   # prints C stack trace on SEGV
+import faulthandler 
+
+faulthandler.enable()
 
 def main():
     import os

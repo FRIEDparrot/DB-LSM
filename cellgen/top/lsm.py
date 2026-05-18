@@ -92,14 +92,14 @@ def compute_velocity_field(
             bcs=bcs,
         )
         return V_sol
-
-    V_n = ufl.TrialFunction(V_phi)
-    psi = ufl.TestFunction(V_phi)
-    a = ufl.inner(mu_lsm_const ** 2 * V_n, psi) * ufl.dx
-    L = - ufl.inner((beta + lmbda_lsm) * delta_phi, psi) * ufl.dx
-    V_sol = fem.Function(V_phi)
-    solve_linear_problem(a, L, V_sol, bcs=bcs or [])
-    return V_sol
+    else:
+        V_n = ufl.TrialFunction(V_phi)
+        psi = ufl.TestFunction(V_phi)
+        a = ufl.inner(mu_lsm_const ** 2 * V_n, psi) * ufl.dx
+        L = - ufl.inner((beta + lmbda_lsm) * delta_phi, psi) * ufl.dx
+        V_sol = fem.Function(V_phi)
+        solve_linear_problem(a, L, V_sol, bcs=bcs or [])
+        return V_sol
 
 
 def update_level_set(
@@ -237,7 +237,7 @@ def solve_hilbertian_velocity(
         L_form,
         bcs=bcs,
         petsc_options_prefix="lsm_sens",
-        petsc_options={"ksp_type": "cg", "pc_type": "preonly", "pc_factor_mat_solver_type": "mumps"},
+        petsc_options={"ksp_type": "preonly", "pc_type": "lu"},
     )
     V_bar_sol: fem.Function = problem.solve()
 

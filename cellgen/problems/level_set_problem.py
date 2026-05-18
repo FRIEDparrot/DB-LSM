@@ -3,9 +3,7 @@ from typing import Union
 
 from dolfinx import mesh, fem, io, plot
 import ufl
-from dolfinx.fem import (
-    assemble_scalar,
-)
+from dolfinx.fem import assemble_scalar
 from dataclasses import dataclass, field
 from tqdm import tqdm
 import numpy as np
@@ -271,7 +269,7 @@ class LevelSetOptimProblem(ABC):
             self.V1.element.interpolation_points
         )
         self._beta_fn = fem.Function(self.V1)
-        self.timer = time.time()
+        self.timer = time.perf_counter()
 
     @abstractmethod
     def compute_displacement(
@@ -383,6 +381,7 @@ class LevelSetOptimProblem(ABC):
             
             # now if energy is computed with new phi, this is not consistent.
             self.post_processing(xdmf, progress_bar, phi, phi_reinit, u, it)
+            assert len(phi.x.array) == len(phi_reinit.x.array), "Phi and reinitialized phi should have the same size."
             phi.x.array[:] = phi_reinit.x.array[:]
 
             # 6. Check convergence
@@ -421,7 +420,7 @@ class LevelSetOptimProblem(ABC):
         phi.name = "level_set"
         xdmf.write_function(phi, iter_num)
         
-        volume_frac = volume_fraction_phi(self.msh, phi, elem_mask=self.design_mask)
+        vf_current = volume_fraction_phi(self.msh, phi, elem_mask=self.design_mask)
         rho = heaviside(phi_old)
         E_eps = assemble_scalar(
             fem.form(effective_strain_energy(
@@ -434,7 +433,7 @@ class LevelSetOptimProblem(ABC):
         self.timer = now
         self.history.add_iteration(
             iter_num=iter_num + 1,
-            volume_frac=volume_frac,
+            volume_frac=vf_current,
             strain_energy=E_eps,
             delta_t=delta_t,
         )
@@ -457,7 +456,7 @@ class LevelSetOptimProblem(ABC):
             plotter.close()
 
         progress_bar.set_postfix({
-            "Volume": f"{volume_frac:.4f}",
+            "Volume": f"{vf_current:.4f}",
             "Energy": f"{E_eps:.4e}",
             "DeltaT": f"{delta_t:.2f}s"
         })
