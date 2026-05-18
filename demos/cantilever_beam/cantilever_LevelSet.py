@@ -25,19 +25,11 @@ def load_surface(x, Delta):
 class CantileverBeamProblem(LevelSetOptimProblem):
     def __init__(self, config: LevelSetConfig):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(L=1.0, H=0.5, elx=100, ely=50, cond="holes")
-        super().__init__(mat, msh, V1=V1, phi0=phi0, config=config)
+        super().__init__(mat, msh, V1=V1, phi0=phi0, bcs=bcs, config=config)
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value  
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load
         self.V2 = V2
-        self.bcs = bcs
         self.ds_load = ds_load
-        
-    def locate_fixed_dofs(self, V0, Delta):
-        fixed_dofs = fem.locate_dofs_geometrical(
-            V0,
-            lambda x: np.logical_or(fixed_end(x), load_surface(x, Delta))
-        )
-        return fixed_dofs
 
     def compute_structural_displacement(self, phi, *args, **kwargs) -> fem.Function:
         r"""Construct the FEM system for linear elasticity.

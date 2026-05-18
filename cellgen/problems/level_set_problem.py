@@ -182,6 +182,7 @@ class LevelSetOptimProblem(ABC):
                  msh: mesh.Mesh,
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
+                 bcs: list[fem.DirichletBC],
                  config: LevelSetConfig=LevelSetConfig(),
                  ):
         self.config = config
@@ -191,8 +192,7 @@ class LevelSetOptimProblem(ABC):
         self.h_min = min_mesh_size(msh)
         self.phi = reinitialize_level_set(phi0)
         self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
-        self._fixed_dofs = self.locate_fixed_dofs(self.V1, self.Delta) # fixed dofs for level set (on V0)
-        self.bcs = [fem.dirichletbc(fem.Constant(msh,0.0), self._fixed_dofs, self.V1)] if self._fixed_dofs is not None else []
+        self.bcs = bcs
         self.result_dir = config.result_dir
         self.history = OptimizationHistory()
         self._lsm_backend = LSMBackend(
@@ -237,28 +237,7 @@ class LevelSetOptimProblem(ABC):
         else:
             self.allen_chain_filter = None
         self.timer = time.time()
-
-    @abstractmethod
-    def locate_fixed_dofs(self, V0:fem.FunctionSpace, Delta) -> Union[np.ndarray | None]:
-        """
-        Locate fixed degrees of freedom for the level set function.
-
-        Example:
-
-        .. code-block:: python
-
-            return fem.locate_dofs_geometrical(self.V0, locator)
-
-        Returns
-        -------
-        numpy.ndarray | None
-            Array of dof indices to be fixed (Dirichlet BCs applied), or ``None`` if
-            no fixed dofs are needed.
-        """
-        raise NotImplementedError(
-            "Method to locate fixed dofs should be implemented by subclasses."
-        )
-
+    
     @abstractmethod
     def compute_structural_displacement(
         self, 
