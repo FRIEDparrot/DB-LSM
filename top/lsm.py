@@ -237,7 +237,7 @@ def solve_hilbertian_velocity(
         L_form,
         bcs=bcs,
         petsc_options_prefix="lsm_sens",
-        petsc_options={"ksp_type": "cg", "pc_type": "hypre"},
+        petsc_options={"ksp_type": "cg", "pc_type": "preonly", "pc_factor_mat_solver_type": "mumps"},
     )
     V_bar_sol: fem.Function = problem.solve()
 
