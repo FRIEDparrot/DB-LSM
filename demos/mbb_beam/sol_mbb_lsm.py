@@ -1,5 +1,5 @@
 from cellgen import LevelSetProblemConfig
-from demos.L_bracket.Lbracket_LSM import LBEAMLSMProblem 
+from demos.mbb_beam.mbb_beam_LSM import MBBBeamLSMProblem
 import faulthandler 
 
 faulthandler.enable()
@@ -11,18 +11,16 @@ def main():
         vol_frac=0.4,
         max_iterations=500,
         velocity_factor=1.0,
-        result_dir="level_set_optim_results/L_bracket/",
+        result_dir="level_set_optim_results/mbb_beam/",
         apply_allenChain_filter=True,
-        allenChain_filter_dt=0.05,
-        allenChain_filter_mobility=0.2,
-        mu_lsm=1.0,
+        mu_lsm=0.1,
         volume_penalty=100.0,
         use_hilbertian_extension=True,
         save_levelset_image=True,
         save_frequency=10,
         reinit_interval=1,
     )
-    problem = LBEAMLSMProblem(config)
+    problem = MBBBeamLSMProblem(config)
     problem.solve()
 
 if __name__ == "__main__":

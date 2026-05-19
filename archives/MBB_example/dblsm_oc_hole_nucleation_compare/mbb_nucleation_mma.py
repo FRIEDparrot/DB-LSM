@@ -1,5 +1,5 @@
 import os
-from demos.mbb_beam.mbb_beam_DBSLM import MBBDensityLSMProblem
+from archives.L_bracket_example.mbb_beam.mbb_beam_DBSLM import MBBDensityLSMProblem
 from cellgen.problems import DensityLSMProblemConfig
 from cellgen.drivers import DensityLSMDriverConfig
 

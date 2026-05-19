@@ -8,3 +8,4 @@ mmapy
 mesh_to_sdf
 gmsh
 sympy
+pyinstrument
