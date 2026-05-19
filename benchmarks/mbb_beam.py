@@ -15,7 +15,8 @@ def initialize_mbb_beam_example(
     hole_x = 4,
     hole_y = 2,
     radius=0.05,
-    void_factors=(2.0, 2.0)
+    void_factors=(2.0, 2.0),
+    return_velocity_bcs = False
 ):
     """
     Caution : We must constraint the DOFS in direction Z, or the results will degenerate
@@ -80,4 +81,12 @@ def initialize_mbb_beam_example(
             msh, 1, load_boundary,
             np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1
     )
-    return mat, msh, V1, V2, phi0, bcs, ds_load
+    if not return_velocity_bcs:
+        return mat, msh, V1, V2, phi0, bcs, ds_load
+    else:
+        # For velocity BCs, we need to return the DOFs for the load boundary as well
+        velocity_dofs_left = fem.locate_dofs_topological(V1, 1, left_facets)
+        velocity_dofs_right_bottom = fem.locate_dofs_topological(V1, 1, right_bottom_facets)
+        velocity_bcs = [fem.dirichletbc(fem.Constant(msh, 0.0), velocity_dofs_left, V1), fem.dirichletbc(fem.Constant(msh, 0.0), velocity_dofs_right_bottom, V1)]
+        return mat, msh, V1, V2, phi0, bcs, ds_load, velocity_bcs
+    

@@ -76,6 +76,7 @@ def compute_velocity_field(
     lmbda_lsm_den = assemble_scalar(fem.form((1.0 / mu_lsm_const**2) * delta_phi * nom_grad_phi * ufl.dx))
     lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8**2)
 
+    # not use the volume fraction here and its inaccutate, compute another ouside 
     vol_frac = volume_fraction_phi(msh, phi, elem_mask=elem_mask)
     vol_error = vol_frac - target_volume
     volume_correction = (volume_penalty * (abs(lmbda_lsm) + 1e-8) * vol_error)
