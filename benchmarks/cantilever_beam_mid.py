@@ -26,10 +26,11 @@ def initialize_cantilever_example_mid(
     # Define material properties (dummy for now)
     mat = StructuralSteel
     V1 = fem.functionspace(msh,("P", 1))
+    V2 = fem.functionspace(msh, ("Lagrange", 1, (msh.geometry.dim,)))
 
     # initialize the level-set function, set it as cos functions
     phi0 = fem.Function(V1)
-    coords = msh.geometry.x   # get the coordinates of the mesh points
+    coords = V1.tabulate_dof_coordinates()   # get the coordinates of the mesh points
     x = coords[:, 0]
     y = coords[:, 1]
     if cond == "holes":
@@ -42,8 +43,7 @@ def initialize_cantilever_example_mid(
         raise ValueError(f"Unknown condition: {cond}")
     phi0.x.scatter_forward()
     phi0 = reinitialize_level_set(phi0)
-
-    V2 = fem.functionspace(msh, ("Lagrange", 1, (msh.geometry.dim,)))
+    
     fixed_facets = mesh.locate_entities_boundary(msh, 1, lambda x: np.isclose(x[0], 0.0)) # left boundary is fixed
     fixed_dofs = fem.locate_dofs_topological(V2, 1, fixed_facets)
     fixed_bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0)), fixed_dofs, V2)

@@ -113,20 +113,22 @@ class AllenCahnFilter:
         if nodal_mask is None:
             nodal_mask = np.ones_like(phi.x.array, dtype=bool)
 
+        # assign the value of phi to self.phi and self.phi_old
         self.phi.x.array[:] = np.clip(phi.x.array, -1.0, 1.0)
         self.phi_old.x.array[:] = self.phi.x.array
 
         # Time-stepping loop
         for _ in range(self.steps):
             self.phi_old.x.array[nodal_mask] = self.phi.x.array[nodal_mask]
-            phi_sol = self.problem.solve()
+            # phi_sol = self.problem.solve()
+            self.problem.solve()
             converged = self.problem.solver.getConvergedReason()
             num_iter = self.problem.solver.getIterationNumber()
             assert converged > 0, f"Allen-Cahn solver did not converge. Reason: {converged}, Iterations: {num_iter}"
-            self.phi.x.array[nodal_mask] = phi_sol.x.array[nodal_mask]
+            self.phi.x.array[~nodal_mask] = phi.x.array[~nodal_mask]  # keep unchanged for masked nodes
 
         # Update phi_new for the next iteration
         phi_filtered =  fem.Function(self.V)
-        phi_filtered.x.array[nodal_mask] = self.phi.x.array[nodal_mask]
+        phi_filtered.x.array[:] = self.phi.x.array
         phi_filtered.x.scatter_forward()  # ensure consistency across processes
         return phi_filtered

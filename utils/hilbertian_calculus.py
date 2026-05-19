@@ -1,7 +1,9 @@
 from typing import Any
 from dolfinx import fem
-from dolfinx.fem.petsc import LinearProblem
 import ufl
+import math
+
+_FORM_CACHE = {} 
 
 def Hilbertian_product(a, u, w) -> Any:
     r"""
@@ -33,6 +35,13 @@ def Hilbertian_norm(a, u: fem.Function) -> float:
     :param u:
     :return:
     """
-    expr = Hilbertian_product(a, u, u)
-    integral = fem.assemble_scalar(fem.form(expr))
-    return ufl.sqrt(integral)
+    cache_key = id(u)
+    if cache_key not in _FORM_CACHE:
+        expr = Hilbertian_product(a, u, u)
+        _FORM_CACHE[cache_key] = fem.form(expr)
+        
+    compiled_form = _FORM_CACHE[cache_key]
+    integral = fem.assemble_scalar(compiled_form)
+    
+    # CRITICAL: Use math.sqrt, NOT ufl.sqrt here
+    return math.sqrt(integral)

@@ -152,14 +152,14 @@ def volume_fraction_phi(msh: mesh.Mesh, phi: fem.Function, elem_mask: np.ndarray
         elem_mask = np.ones_like(vols, dtype=bool)
 
     volume_all = np.sum(vols[elem_mask])
-    
-    # Project phi to DG0 space (one value per element) to match elem_volumes indexing
-    V0 =fem.functionspace(msh, ("DG", 0))
+    V0 = fem.functionspace(msh, ("DG", 0))
     phi_dg0 = fem.Function(V0)
     phi_dg0.interpolate(phi)
-
-    phi_array = phi_dg0.x.array
-    volume_material = (vols[np.logical_and(elem_mask, phi_array >= 0)]).sum()
+    assert len(phi_dg0.x.array) == len(vols), "Length of phi_dg0 does not match number of elements"
+    
+    # Project phi to DG0 space (one value per element) to match elem_volumes indexing
+    phi_arr = phi_dg0.x.array
+    volume_material = (vols[np.logical_and(elem_mask,  phi_arr>= 0)]).sum()
     
     return volume_material / volume_all 
 

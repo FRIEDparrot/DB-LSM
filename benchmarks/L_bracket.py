@@ -18,9 +18,9 @@ def initialize_L_bracket():
     )
     mat = StructuralSteel
     elem_rect = basix.ufl.element(
-        family="Lagrange", cell=msh.topology.cell_name(), degree=1
+        family="P", cell=msh.topology.cell_name(), degree=1
     )
-    V1 = fem.functionspace(msh, ("CG", 1))
+    V1 = fem.functionspace(msh, elem_rect)
     V2 = fem.functionspace(msh, ("CG", 1, (msh.topology.dim,)))
 
     phi0 = fem.Function(V1)
@@ -41,11 +41,12 @@ def initialize_L_bracket():
     phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh))
 
     def fixed_end(xx):
-        return np.logical_and(np.logical_and(xx[0] >= 0, xx[0] <= 0.4), np.isclose(xx[1], 1.0, atol=1e-5))
+        return np.logical_and(np.logical_and(xx[0] >= 0, xx[0] <= 0.4), np.isclose(xx[1], 1.0, atol=1e-3))
 
     def load_bnd(xx):
-        return np.logical_and(np.isclose(xx[0], 1.0, atol=1e-5), np.isclose(xx[1], 0.38, atol=0.02))
-
+        # return np.logical_and(np.isclose(xx[0], 1.0, atol=1e-5), np.isclose(xx[1], 0.38, atol=0.02))
+        return np.logical_and(np.isclose(xx[0], 1.0, atol=1e-5), np.isclose(xx[1], 0.3, atol=0.02))
+    
     fixed_facets = mesh.locate_entities_boundary(msh, 1, fixed_end)
     fixed_dofs = fem.locate_dofs_topological(V2, 1, fixed_facets)
     bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0)), fixed_dofs, V2)
