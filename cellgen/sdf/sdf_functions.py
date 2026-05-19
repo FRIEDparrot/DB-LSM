@@ -200,13 +200,13 @@ def reinitialize_level_set(
         nodal_mask = np.ones_like(phi0.x.array, dtype=bool)
     phi_neg = phi0.copy()
     phi_neg.x.array[:] = -phi0.x.array[:]
-    phi_neg.x. scatter_forward()
+    phi_neg.x.scatter_forward()
 
     # since we use -1.0 as level-set function
     sdf = reinitialize_sdf(phi_neg, add_surrounding=add_surrounding, surrounding_val=1.0)
     phi_res = fem.Function(phi0.function_space)
+    phi_res.x.array[:] = sdf.x.array * -1.0 
     phi_res.x.array[~nodal_mask] = phi0.x.array[~nodal_mask]
-    phi_res.x.array[nodal_mask] = sdf.x.array[nodal_mask] * -1.0
     phi_res.x.scatter_forward()
     return phi_res
 

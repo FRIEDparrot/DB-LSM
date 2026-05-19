@@ -8,7 +8,7 @@ from dolfinx import fem, mesh
 
 from cellgen.top import compute_velocity_field
 from cellgen.backend.optim_backends import LevelSetTypeBackend, ObjectiveResult
-from cellgen.utils import volume_fraction_phi
+from cellgen.utils import element_volumes
 
 
 @dataclass
@@ -51,7 +51,9 @@ class LSMBackend(LevelSetTypeBackend):
             V_beta: fem.FunctionSpace,
             h_min: float,
             Delta: float,
-            bcs: list[fem.DirichletBC] | None = None,
+            velocity_bcs: list[fem.DirichletBC] | None = None,
+            elem_mask: np.ndarray | None = None,
+            nodal_mask: np.ndarray | None = None, 
     ) -> None:
         self.cfg = cfg
         self.msh = msh
@@ -59,10 +61,15 @@ class LSMBackend(LevelSetTypeBackend):
         self.V_beta = V_beta
         self.h_min = h_min
         self.Delta = Delta
-        self.bcs = bcs or []
+        self.bcs_v = velocity_bcs or []
+        
+        assert elem_mask is not None and nodal_mask is not None, "elem_mask and nodal_mask must be provided for LSMBackend."
+        self.elem_mask = elem_mask
+        self.nodal_mask = nodal_mask
+
         # this is used for check metrics
         self.last_velocity: fem.Function | None = None
-        self.w = 0.0   # leave it zero intentionally
+        self.w = 0.0   # leave it zero intentionally 
         self._precompile_levelset_update()
 
     def _precompile_levelset_update(self):
@@ -125,7 +132,9 @@ class LSMBackend(LevelSetTypeBackend):
             raise ValueError(
                 "Unsupported type for beta in ObjectiveResult.gradient, use either fem.Function or np.ndarray."
             )
-
+        # zero out the gradient for masked nodes
+        beta_fn.x.array[~self.nodal_mask] = 0.0  
+        beta_fn.x.scatter_forward() 
         V_n = compute_velocity_field(
             phi=phi,
             beta=beta_fn,
@@ -137,10 +146,13 @@ class LSMBackend(LevelSetTypeBackend):
             target_volume=self.cfg.vol_frac,   # this is for considering mask
             volume_penalty=self.cfg.volume_penalty,
             use_hilbertian_extension=self.cfg.use_hilbertian_extension,
-            bcs=self.bcs,
+            bcs=self.bcs_v,
+            elem_mask=self.elem_mask,
         )
         self.last_velocity = V_n
         V_max = float(np.max(np.abs(V_n.x.array)))
         dt = self.h_min / (V_max + 1e-8) * self.cfg.velocity_factor
         phi_new = self._compute_next_level_set(phi, V_n, dt)
+        phi_new.x.array[~self.nodal_mask] = phi.x.array[~self.nodal_mask]  # keep masked nodes unchanged
+        phi_new.x.scatter_forward()  # ensure consistency across processes
         return phi_new

@@ -1,3 +1,4 @@
+import numpy as np
 from dolfinx import mesh, fem
 from dolfinx.fem import assemble_scalar
 from typing import Any
@@ -33,6 +34,7 @@ def compute_velocity_field(
     volume_penalty: float,
     use_hilbertian_extension: bool,
     bcs: list | None,
+    elem_mask: np.ndarray | None = None,
 ) -> fem.Function:
     r"""Compute normal velocity field V_n for level-set update.
 
@@ -62,6 +64,8 @@ def compute_velocity_field(
     Parameters mirror the class-based implementation so other modules can
     reuse the velocity construction without duplicating logic.
     """
+    # TODO : remove this after running all cases  
+    assert elem_mask is not None, "elem_mask is required for volume fraction calculation in compute_velocity_field"
     mu_lsm_const = fem.Constant(msh, mu_lsm)
 
     grad_phi = ufl.grad(phi)
@@ -72,11 +76,11 @@ def compute_velocity_field(
     lmbda_lsm_den = assemble_scalar(fem.form((1.0 / mu_lsm_const**2) * delta_phi * nom_grad_phi * ufl.dx))
     lmbda_lsm = - lmbda_lsm_num / (lmbda_lsm_den + 1e-8**2)
 
-    vol_frac = volume_fraction_phi(msh, phi)
+    vol_frac = volume_fraction_phi(msh, phi, elem_mask=elem_mask)
     vol_error = vol_frac - target_volume
     volume_correction = (volume_penalty * (abs(lmbda_lsm) + 1e-8) * vol_error)
     lmbda_lsm = lmbda_lsm + volume_correction
-    if vol_error > 0.05 and abs(volume_correction/lmbda_lsm) < 0.5:
+    if vol_error > 0.05 and abs(volume_correction/lmbda_lsm) < 0.25:
         print("Warning: Large volume error detected (vol_frac = {:.3f}, target = {:.3f}). Consider increasing volume_penalty.".format(vol_frac, target_volume))
         print("Volume Penalty:", volume_penalty)
     if vol_frac < target_volume:
@@ -84,7 +88,7 @@ def compute_velocity_field(
 
     if use_hilbertian_extension:
         V_sol = solve_hilbertian_velocity(
-            V0=V_phi,
+            V1=V_phi,
             a_diff=1.0 * h_min ** 2,
             beta=beta,
             lmbda=lmbda_lsm,
@@ -140,7 +144,7 @@ def update_level_set(
     return phi_new
 
 def solve_hilbertian_velocity(
-    V0: fem.FunctionSpace,
+    V1: fem.FunctionSpace,
     a_diff: float | fem.Constant,
     beta: fem.Function,
     lmbda: float,
@@ -191,7 +195,9 @@ def solve_hilbertian_velocity(
     * Smooth extension into the void region; no "void problem" where the velocity
       collapses to :math:`-\eta`.
 
-    :param V0:        Scalar ``fem.FunctionSpace`` on the design domain :math:`D`.
+    We note here the solution is performed in the V1 space.
+
+    :param V1:        Scalar ``fem.FunctionSpace`` on the design domain :math:`D`.
     :param a_diff:    Diffusion coefficient :math:`a = (c \cdot h_{\min})^2`.
                       Pass either a plain ``float`` or a ``fem.Constant``.
     :param beta:      Shape derivative density :math:`\beta` (``fem.Function`` on ``V0``).
@@ -211,10 +217,10 @@ def solve_hilbertian_velocity(
 
     # Ensure a_diff is a UFL-compatible scalar
     if isinstance(a_diff, (int, float)):
-        a_diff = fem.Constant(V0.mesh, float(a_diff))
+        a_diff = fem.Constant(V1.mesh, float(a_diff))
 
-    V_bar = ufl.TrialFunction(V0)
-    X = ufl.TestFunction(V0)
+    V_bar = ufl.TrialFunction(V1)
+    X = ufl.TestFunction(V1)
 
     # LHS: (V_bar, X)_{H^1} = int_D (a grad V_bar . grad X + V_bar X) dx
     a_form = (
@@ -228,18 +234,20 @@ def solve_hilbertian_velocity(
     #   does not require the |grad phi| surface-measure factor because the
     #   H^1 extension distributes the boundary information globally through
     #   the diffusion term.
-    lmbda_const = fem.Constant(V0.mesh, float(lmbda))
+    lmbda_const = fem.Constant(V1.mesh, float(lmbda))
     L_form = ufl.inner(-(beta + lmbda_const) * delta_phi, X) * ufl.dx
 
     # Solve the linear system
+    V_bar_sol = fem.Function(V1)  # pre-allocate solution function 
     problem = LinearProblem(
         a_form,
         L_form,
+        u=V_bar_sol,
         bcs=bcs,
         petsc_options_prefix="lsm_sens",
         petsc_options={"ksp_type": "preonly", "pc_type": "lu"},
     )
-    V_bar_sol: fem.Function = problem.solve()
+    problem.solve()
 
     if not normalize:
         return V_bar_sol
@@ -250,6 +258,6 @@ def solve_hilbertian_velocity(
         # Degenerate case — velocity is essentially zero; return as-is
         return V_bar_sol
 
-    V_star = fem.Function(V0)
+    V_star = fem.Function(V1)
     V_star.x.array[:] = V_bar_sol.x.array / norm_val
     return V_star

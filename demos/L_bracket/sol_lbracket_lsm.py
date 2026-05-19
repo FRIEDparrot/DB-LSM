@@ -8,11 +8,17 @@ def main():
     import os
     os.chdir(os.path.dirname(__file__))
     config = LevelSetProblemConfig(
-        vol_frac=0.3,
-        max_iterations=100,
-        velocity_factor=0.5,
+        vol_frac=0.4,
+        max_iterations=500,
+        velocity_factor=1.0,
         result_dir="level_set_optim_results/L_bracket/",
-        apply_allenChain_filter=True,
+        apply_allenChain_filter=False,
+        allenChain_filter_dt=0.03,
+        mu_lsm=1.0,
+        volume_penalty=100.0,
+        use_hilbertian_extension=True,
+        save_levelset_image=True,
+        save_frequency=10,
     )
     problem = LBEAMLSMProblem(config)
     problem.solve()
