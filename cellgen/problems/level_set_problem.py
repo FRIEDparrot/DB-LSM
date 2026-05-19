@@ -417,10 +417,9 @@ class LevelSetOptimProblem(ABC):
         """
         # Example: Save level set function and displacement to XDMF files
         cfg = self.config
-        phi.name = "level_set"
-        xdmf.write_function(phi, iter_num)
+        xdmf.write_function(phi_old, iter_num)
         
-        vf_current = volume_fraction_phi(self.msh, phi, elem_mask=self.design_mask)
+        vf_current = volume_fraction_phi(self.msh, phi_old, elem_mask=self.design_mask)
         rho = heaviside(phi_old)
         E_eps = assemble_scalar(
             fem.form(effective_strain_energy(
