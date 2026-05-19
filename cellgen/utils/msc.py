@@ -10,6 +10,7 @@ from basix import CellType, make_quadrature
 import warnings
 from functools import lru_cache
 
+from cellgen.utils.integrate_functions import heaviside
 
 unit_scales = {
     'm': 1.0,
@@ -147,20 +148,20 @@ def volume_fraction_phi(msh: mesh.Mesh, phi: fem.Function, elem_mask: np.ndarray
     
     :return: Volume fraction.
     """
-    msh = phi.function_space.mesh
-    elem_volumes = element_volumes(msh)
+    vols = element_volumes(msh)
     if elem_mask is None:
-        elem_mask = np.ones_like(elem_volumes, dtype=bool)
+        elem_mask = np.ones_like(vols, dtype=bool)
 
-    volume_all = np.sum(elem_volumes[elem_mask])
+    volume_all = np.sum(vols[elem_mask])
+    V0 = fem.functionspace(msh, ("DG", 0))
+    rho_dg0 = fem.Function(V0)
+    rho_dg0.interpolate(
+        fem.Expression(heaviside(phi), V0.element.interpolation_points)
+    )
+    assert len(rho_dg0.x.array) == len(vols), "Length of phi_dg0 does not match number of elements"
     
     # Project phi to DG0 space (one value per element) to match elem_volumes indexing
-    V0 =fem.functionspace(msh, ("DG", 0))
-    phi_dg0 = fem.Function(V0)
-    phi_dg0.interpolate(phi)
-
-    phi_array = phi_dg0.x.array
-    volume_material = (elem_volumes[np.logical_and(elem_mask, phi_array >= 0)]).sum()
+    volume_material = np.dot(vols[elem_mask], rho_dg0.x.array[elem_mask])  # only consider elements in the design domain
     
     return volume_material / volume_all 
 

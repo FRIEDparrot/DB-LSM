@@ -13,8 +13,8 @@ Level set Topology optimization solver
 """
 class CantileverBeamLSMProblem(LevelSetOptimProblem):
     def __init__(self, config: LevelSetProblemConfig):
-        mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(L=1.0, H=0.5, elx=100, ely=50, cond="holes")
-        super().__init__(mat, msh, V1=V1, phi0=phi0, bcs=bcs, design_mask=None, config=config)
+        mat, msh, V1, V2, phi0, bcs, ds_load, velocity_bcs = initialize_cantilever_example_mid(return_velocity_bcs=True) # initialize_cantilever_example_mid(L=1.0, H=0.5, elx=100, ely=50, cond="holes")
+        super().__init__(mat, msh, V1=V1, phi0=phi0, velocity_bcs=velocity_bcs, design_mask=None, config=config)
         self.f = fem.Constant(msh, (0.0, 0.0)) # body force = density * gravity, here we give small value  
         self.traction = fem.Constant(msh, (0.0, -1.5e6)) # transaction force  1.5e6        self.ds_load = ds_load
         self.V2 = V2

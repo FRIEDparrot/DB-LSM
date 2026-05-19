@@ -13,10 +13,8 @@
             "cwd": "${workspaceFolder}",
             "envFile":"${workspaceFolder}/.env",
             "args": [
+                "-start_in_debugger",
                 "-malloc_debug",
-                "-malloc_dump",
-                "-check_pointer_intensity", "1",
-                "-log_view",
                 "--with-debugging=yes"
             ]
         },
