@@ -9,7 +9,7 @@ from cellgen.materials import StructuralSteel
 from cellgen.utils import element_centroids, min_mesh_size
 
 
-def initialize_L_bracket():
+def initialize_L_bracket(return_velocity_bcs=False):
     msh = mesh.create_rectangle(
         MPI.COMM_WORLD,
         np.array([[0.0, 0.0], [1.0, 1.0]]),
@@ -44,8 +44,7 @@ def initialize_L_bracket():
         return np.logical_and(np.logical_and(xx[0] >= 0, xx[0] <= 0.4), np.isclose(xx[1], 1.0, atol=1e-3))
 
     def load_bnd(xx):
-        # return np.logical_and(np.isclose(xx[0], 1.0, atol=1e-5), np.isclose(xx[1], 0.38, atol=0.02))
-        return np.logical_and(np.isclose(xx[0], 1.0, atol=1e-5), np.isclose(xx[1], 0.3, atol=0.02))
+        return np.logical_and(np.isclose(xx[0], 1.0, atol=1e-5), np.isclose(xx[1], 0.38, atol=0.02))
     
     fixed_facets = mesh.locate_entities_boundary(msh, 1, fixed_end)
     fixed_dofs = fem.locate_dofs_topological(V2, 1, fixed_facets)
@@ -60,4 +59,12 @@ def initialize_L_bracket():
     )
     elem_center =element_centroids(msh)
     design_mask = np.logical_or(elem_center[:, 0] < 0.4, elem_center[:, 1] < 0.4).astype(bool)  # exclude the upper right part
-    return mat, msh, V1, V2, phi0, bcs, ds_load, design_mask
+    
+    if return_velocity_bcs:
+        # add the fixed dofs into the V1 space to ensure the level set function is also fixed at the boundary
+        fixed_dofs_V1 = fem.locate_dofs_topological(V1, 1, fixed_facets)
+        velocity_bc = fem.dirichletbc(fem.Constant(msh,  0.0), fixed_dofs_V1, V1)  
+        velocity_bcs = [velocity_bc]
+        return mat, msh, V1, V2, phi0, bcs, ds_load, design_mask, velocity_bcs 
+    else:
+        return mat, msh, V1, V2, phi0, bcs, ds_load, design_mask 

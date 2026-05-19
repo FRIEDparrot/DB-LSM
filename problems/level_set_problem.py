@@ -178,7 +178,7 @@ class LevelSetOptimProblem(ABC):
         velocity field V_n, and other scalar fields.
     phi0: fem.Function
         Initial level set function (signed distance function).
-    bcs: list[fem.DirichletBC]
+    velocity_bcs: list[fem.DirichletBC]
         Boundary conditions for the structural mechanics problem.
     design_mask: np.ndarray
         nodal mask  to restrict design domain (1 for designable nodes, 0 for fixed void/material nodes).
@@ -189,9 +189,9 @@ class LevelSetOptimProblem(ABC):
                  msh: mesh.Mesh,
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
-                 bcs: list[fem.DirichletBC],
+                 config: LevelSetProblemConfig,
+                 velocity_bcs: list[fem.DirichletBC],
                  design_mask: np.ndarray = None,
-                 config: LevelSetProblemConfig=LevelSetProblemConfig(),
                  ):
         self.config = config
         self.mat = mat
@@ -206,12 +206,11 @@ class LevelSetOptimProblem(ABC):
         self.phi = reinitialize_level_set(phi0, nodal_mask=self.nodal_mask)
         self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
 
-        self.bcs = bcs
+        self._bcs_v = velocity_bcs
         self.result_dir = config.result_dir
         self.history = OptimizationHistory()
 
         lsm_cfg = LSMBackendConfig.from_problem_config(config)
-        lsm_cfg.vol_frac = np.sum(self.elem_vols[design_mask]) * config.vol_frac / np.sum(self.elem_vols)  # convert to volume fraction in design domain
         self._lsm_backend = LSMBackend(
             cfg=lsm_cfg,
             msh=self.msh,
@@ -219,13 +218,15 @@ class LevelSetOptimProblem(ABC):
             V_beta=self.V1,
             h_min=self.h_min,
             Delta=self.Delta,
-            bcs=self.bcs,
+            velocity_bcs=self._bcs_v,
+            elem_mask=self.design_mask,
+            nodal_mask=self.nodal_mask,
         )
         
         if config.apply_helmholtz_filter:
             self.helmholtz_filter = HelmholtzFilter(
                 V=self.V1,
-                bcs=self.bcs,
+                bcs=self._bcs_v,
                 h_min=self.h_min,
                 alpha=config.helmholtz_filter_alpha
             )
@@ -311,8 +312,10 @@ class LevelSetOptimProblem(ABC):
         self.phi_input.x.scatter_forward()  # update ghost values for parallel consistency
         self._u_interp.x.array[:] = u.x.array[:]
         self._u_interp.x.scatter_forward()  # update ghost values for parallel consistency
+        
+        # only interpolate beta with compiled expression 
         self._beta_fn.interpolate(self._beta_expr)
-        self._beta_fn.x.scatter_forward()  # update ghost values after interpolation
+        self._beta_fn.x.scatter_forward()   # update ghost values after interpolation
         # normalize  beta to avoid too large/small values causing instability in level set update
         beta_max = np.max(np.abs(self._beta_fn.x.array))
 
@@ -359,8 +362,8 @@ class LevelSetOptimProblem(ABC):
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
             if self.sensitivity_filter is not None:
-                self.sensitivity_filter.apply_to_function(beta)
-
+                self.sensitivity_filter.apply_to_function(beta, design_mask=self.nodal_mask)
+            
             # 3-4. Update level set function via backend (uses filtered beta and CFL dt)
             phi_new = self._lsm_backend.update(
                 design_field=phi,

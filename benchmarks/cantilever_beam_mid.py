@@ -14,7 +14,8 @@ def initialize_cantilever_example_mid(
     ely = 50,
     hole_x = 6,
     hole_y = 4,
-    cond="holes"
+    cond="holes",
+    return_velocity_bcs=False,
 ):
     # Create mesh
     msh = mesh.create_rectangle(
@@ -48,6 +49,9 @@ def initialize_cantilever_example_mid(
     fixed_dofs = fem.locate_dofs_topological(V2, 1, fixed_facets)
     fixed_bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0)), fixed_dofs, V2)
     bcs = [fixed_bc]
+
+    
+
     load_boundary = mesh.locate_entities_boundary(
         msh, 1,
         lambda x:np.logical_and(np.isclose(x[0], L), np.isclose(x[1], H/2, atol=0.02))
@@ -57,4 +61,10 @@ def initialize_cantilever_example_mid(
         msh, 1, load_boundary,
         np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1)
 
-    return mat, msh, V1, V2, phi0, bcs, ds_load
+    if not return_velocity_bcs:
+        return mat, msh, V1, V2, phi0, bcs, ds_load
+    else:
+        fixed_dofs_v = fem.locate_dofs_topological(V1, 1, fixed_facets)
+        veloctiy_bc = fem.dirichletbc(fem.Constant(msh, 0.0), fixed_dofs_v, V1)
+        veloctiy_bcs = [veloctiy_bc]
+        return mat, msh, V1, V2, phi0, bcs, ds_load, veloctiy_bcs

@@ -331,7 +331,7 @@ class DensityLSMOptimProblem(
             V_beta=self.V0,
             h_min=self.h_min,
             Delta=self.Delta,
-            bcs=[],
+            velocity_bcs=[],
         )
 
     def _build_scheduler(self) -> DensityLSMScheduler:
