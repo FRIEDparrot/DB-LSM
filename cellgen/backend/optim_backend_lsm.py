@@ -62,7 +62,7 @@ class LSMBackend(LevelSetTypeBackend):
         self.h_min = h_min
         self.Delta = Delta
         self.bcs_v = velocity_bcs or []
-        
+
         assert elem_mask is not None and nodal_mask is not None, "elem_mask and nodal_mask must be provided for LSMBackend."
         self.elem_mask = elem_mask
         self.nodal_mask = nodal_mask
@@ -133,7 +133,7 @@ class LSMBackend(LevelSetTypeBackend):
                 "Unsupported type for beta in ObjectiveResult.gradient, use either fem.Function or np.ndarray."
             )
         # zero out the gradient for masked nodes
-        beta_fn.x.array[~self.nodal_mask] = 0.0  
+        # beta_fn.x.array[~self.nodal_mask] = 0.0   # This is controlled by bcs
         beta_fn.x.scatter_forward() 
         V_n = compute_velocity_field(
             phi=phi,

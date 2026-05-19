@@ -149,6 +149,10 @@ class LevelSetProblemConfig:
         default=False,
         metadata={"doc": "If True, use strict masking for boundary nodes in filters"}
     )
+    reinit_interval: int = field(
+        default=3,
+        metadata={"doc": "Number of iterations between level set reinitialization (default: 1, i.e., reinitialize every iteration)."}
+    )
 
 class LevelSetOptimProblem(ABC):
     r"""Define a Level-set Optimization problem
@@ -204,7 +208,7 @@ class LevelSetOptimProblem(ABC):
 
         self.h_min = min_mesh_size(msh)
         self.phi = reinitialize_level_set(phi0, nodal_mask=self.nodal_mask)
-        self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
+        self.Delta = 3.0 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
 
         self._bcs_v = velocity_bcs
         self.result_dir = config.result_dir
@@ -380,7 +384,8 @@ class LevelSetOptimProblem(ABC):
             if self.allen_chain_filter is not None:
                 phi_new = self.allen_chain_filter.apply(phi_new, nodal_mask=self.nodal_mask)
 
-            phi_reinit = reinitialize_level_set(phi_new, nodal_mask=self.nodal_mask)
+            if it % self.config.reinit_interval == 0:
+                phi_reinit = reinitialize_level_set(phi_new, nodal_mask=self.nodal_mask)
             
             # now if energy is computed with new phi, this is not consistent.
             self.post_processing(xdmf, progress_bar, phi, phi_reinit, u, it)

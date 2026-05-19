@@ -12,13 +12,15 @@ def main():
         max_iterations=500,
         velocity_factor=1.0,
         result_dir="level_set_optim_results/L_bracket/",
-        apply_allenChain_filter=False,
-        allenChain_filter_dt=0.03,
+        apply_allenChain_filter=True,
+        allenChain_filter_dt=0.05,
+        allenChain_filter_mobility=0.2,
         mu_lsm=1.0,
         volume_penalty=100.0,
         use_hilbertian_extension=True,
         save_levelset_image=True,
         save_frequency=10,
+        reinit_interval=1,
     )
     problem = LBEAMLSMProblem(config)
     problem.solve()
