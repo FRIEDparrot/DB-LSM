@@ -11,10 +11,10 @@ import os
 import pyvista as pv
 import time
 
-
+from cellgen import stress_u
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
-    strain, effective_strain_energy, effective_stress_u,
+    strain, effective_strain_energy, effective_stress_u, effective_lame_params, stress_e,
 )
 from cellgen.backend import (
     LSMBackend, LSMBackendConfig, ObjectiveResult
@@ -172,7 +172,7 @@ class LevelSetOptimProblem(ABC):
     Global Attributes
     -----------------
     config : LevelSetProblemConfig
-        Configuration parameters for the optimization solver. 
+        Configuration parameters for the optimization solver.
     mat : MaterialProperty
         Material properties (Young's modulus, Poisson's ratio, etc.).
     msh : mesh.Mesh
@@ -187,7 +187,7 @@ class LevelSetOptimProblem(ABC):
     design_mask: np.ndarray
         nodal mask  to restrict design domain (1 for designable nodes, 0 for fixed void/material nodes).
     """
-    
+
     def __init__(self,
                  mat: MaterialProperty,
                  msh: mesh.Mesh,
@@ -226,7 +226,7 @@ class LevelSetOptimProblem(ABC):
             elem_mask=self.design_mask,
             nodal_mask=self.nodal_mask,
         )
-        
+
         if config.apply_helmholtz_filter:
             self.helmholtz_filter = HelmholtzFilter(
                 V=self.V1,
@@ -260,25 +260,31 @@ class LevelSetOptimProblem(ABC):
             self.allen_chain_filter = None
 
         # pre-compile the shape sensitivity expression
-        V2 = fem.functionspace(self.msh, ("Lagrange", 1, (msh.geometry.dim, )))  # vector function space for displacement u 
+        V2 = fem.functionspace(self.msh, ("Lagrange", 1, (msh.geometry.dim, )))  # vector function space for displacement u
         self._u_interp = fem.Function(V2)
-        self.phi_input = fem.Function(self.V1) 
-        phi_s = self.phi_input
-        rho_s = heaviside_smooth(phi_s, self.Delta)
-        sigma_s = effective_stress_u(
-            self.mat.mu, self.mat.lmbda, self._u_interp, rho_s, rho_min=1e-3
-        )
-        epsilon_s = strain(self._u_interp)
+        # self.phi_input = fem.Function(self.V1)
+        # phi_s = self.phi_input
+        V0 = fem.functionspace(self.msh, ("DG", 0))
+        self.V0 = V0
+        self.rho_input = fem.Function(V0)  # heaviside_smooth(phi_s, self.Delta)
+
+        mu, lmbda = effective_lame_params(E=self.mat.E, nu=self.mat.nu, rho=self.rho_input, penalty=3.0, rho_min=1e-3)
+        # sigma_s = effective_stress_u(
+        #     self.mat.mu, self.mat.lmbda, self._u_interp, rho_s, rho_min=1e-3
+        # )
+        epsilon_u = strain(self._u_interp)
+        sigma_u = stress_e(mu=mu, lmbda=lmbda, epsilon=epsilon_u)
+
         self._beta_expr = fem.Expression(
-            -ufl.inner(sigma_s, epsilon_s),
-            self.V1.element.interpolation_points
+            -ufl.inner(sigma_u, epsilon_u),
+            V1.element.interpolation_points
         )
         self._beta_fn = fem.Function(self.V1)
         self.timer = time.perf_counter()
 
     @abstractmethod
     def compute_displacement(
-        self, 
+        self,
         phi: fem.Function,
     ) -> fem.Function:
         r"""
@@ -294,30 +300,34 @@ class LevelSetOptimProblem(ABC):
         raise NotImplementedError(
             "Method to compute structural displacement should be implemented by subclasses."
         )
-    
-    def compute_shape_sensitivity( 
+
+    def compute_shape_sensitivity(
         self,
         u: fem.Function,
         phi: fem.Function,
     ) -> fem.Function:
         r"""
         Compute the shape sensitivity for level set update.
-        
+
         .. math::
             \beta(x) = - \sigma(u) : \epsilon(u)
-        
+
         Override this method in subclasses if not use default sensitivity computation.
-        
+
         :param u: Structural displacement field.
         :param phi: Current level set function.
         :return: Normal velocity field V_n for level set update.
-        """        
-        self.phi_input.x.array[:] = phi.x.array[:]
-        self.phi_input.x.scatter_forward()  # update ghost values for parallel consistency
+        """
+        # self.phi_input.x.array[:] = phi.x.array[:]
+        # self.phi_input.x.scatter_forward()  # update ghost values for parallel consistency
+        rho = fem.Function(self.V0)
+        rho.interpolate(fem.Expression(heaviside(phi), self.V0.element.interpolation_points))
+        self.rho_input.x.array[:] = rho.x.array[:]
+        self.rho_input.x.scatter_forward()  # update ghost values for parallel consistency
         self._u_interp.x.array[:] = u.x.array[:]
         self._u_interp.x.scatter_forward()  # update ghost values for parallel consistency
-        
-        # only interpolate beta with compiled expression 
+
+        # only interpolate beta with compiled expression
         self._beta_fn.interpolate(self._beta_expr)
         self._beta_fn.x.scatter_forward()   # update ghost values after interpolation
         # normalize  beta to avoid too large/small values causing instability in level set update
@@ -333,8 +343,8 @@ class LevelSetOptimProblem(ABC):
 
     def _initialize_solver(self):
         """
-        automatically called before solving the equations. 
-        """ 
+        automatically called before solving the equations.
+        """
         # set up result directory
         result_dir = self.config.result_dir
         if result_dir is not None:
@@ -348,12 +358,12 @@ class LevelSetOptimProblem(ABC):
         cfg = self.config
         self._initialize_solver()
         progress_bar = tqdm(total=cfg.max_iterations, desc="LS iteration")
-        
+
         # construct phi from self.phi (self.phi is only used for initialization)
         phi = self.phi
         xdmf = io.XDMFFile(
-            self.msh.comm, 
-            os.path.join(self.result_dir, "level_set_optimization_results.xdmf"), 
+            self.msh.comm,
+            os.path.join(self.result_dir, "level_set_optimization_results.xdmf"),
             "w"
         )
         xdmf.write_mesh(self.msh)
@@ -362,12 +372,12 @@ class LevelSetOptimProblem(ABC):
         for it in range(cfg.max_iterations):
             # 1. Compute structural displacement
             u = self.compute_displacement(phi)   # u was solved with old phi
-            
+
             # 2. Compute sensitivity field
             beta = self.compute_shape_sensitivity(u, phi)
             if self.sensitivity_filter is not None:
                 self.sensitivity_filter.apply_to_function(beta, design_mask=self.nodal_mask)
-            
+
             # 3-4. Update level set function via backend (uses filtered beta and CFL dt)
             phi_new = self._lsm_backend.update(
                 design_field=phi,
@@ -386,7 +396,7 @@ class LevelSetOptimProblem(ABC):
 
             if it % self.config.reinit_interval == 0:
                 phi_reinit = reinitialize_level_set(phi_new, nodal_mask=self.nodal_mask)
-            
+
             # now if energy is computed with new phi, this is not consistent.
             self.post_processing(xdmf, progress_bar, phi, phi_reinit, u, it)
             assert len(phi.x.array) == len(phi_reinit.x.array), "Phi and reinitialized phi should have the same size."
@@ -402,7 +412,7 @@ class LevelSetOptimProblem(ABC):
         xdmf.close()
 
         return phi
-    
+
     def post_processing(self,
                         xdmf,
                         progress_bar,
@@ -412,10 +422,10 @@ class LevelSetOptimProblem(ABC):
                         iter_num:int):
         r"""
         Post-processing after each optimization iteration.
-        
+
         Users can override this method to add custom plotting, analysis, or additional fields.
         All results are saved to a single XDMF file with time steps.
-        
+
         :param xdmf: Open XDMF file handle for writing.
         :param progress_bar: tqdm progress bar object for updating iteration status.
         :param phi_old:
@@ -426,7 +436,7 @@ class LevelSetOptimProblem(ABC):
         # Example: Save level set function and displacement to XDMF files
         cfg = self.config
         xdmf.write_function(phi_old, iter_num)
-        
+
         vf_current = volume_fraction_phi(self.msh, phi_old, elem_mask=self.design_mask)
         rho = heaviside(phi_old)
         E_eps = assemble_scalar(
@@ -447,9 +457,9 @@ class LevelSetOptimProblem(ABC):
         # ---- save PNG snapshot every N steps ----
         if iter_num % self.config.save_frequency == 0  and cfg.save_levelset_image:
             topology, cell_types, geometry = plot.vtk_mesh(self.msh)
-            grid = pv.UnstructuredGrid(topology, cell_types, geometry) 
+            grid = pv.UnstructuredGrid(topology, cell_types, geometry)
             grid["phi"] = phi.x.array.real
-            
+
             plotter = pv.Plotter(off_screen=True)
             contour = grid.contour([0.0])
             if contour.n_points > 0:  # Check if contour is not empty
@@ -468,14 +478,14 @@ class LevelSetOptimProblem(ABC):
             "DeltaT": f"{delta_t:.2f}s"
         })
         progress_bar.update(1)
-        
+
     @staticmethod
     def _check_convergence(phi: fem.Function, Delta, V_n):
         r"""
         Check convergence of the level set function update.
         """
         V_n_abs = ufl.sqrt(V_n ** 2)
-        nom_grad_phi = ufl.sqrt(ufl.inner(ufl.grad(phi), ufl.grad(phi)) + 1e-8) 
+        nom_grad_phi = ufl.sqrt(ufl.inner(ufl.grad(phi), ufl.grad(phi)) + 1e-8)
         delta_phi = dirac_delta_cp(phi, Delta)
         rel_change_expr = V_n_abs * delta_phi * nom_grad_phi * ufl.dx
         Gamma = assemble_scalar(fem.form(rel_change_expr))
