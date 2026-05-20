@@ -9,7 +9,7 @@ def main():
     os.chdir(os.path.dirname(__file__))
     config = LevelSetProblemConfig(
         vol_frac=0.4,
-        max_iterations=500,
+        max_iterations=200,
         velocity_factor=1.0,
         result_dir="level_set_optim_results/L_bracket/",
         apply_allenChain_filter=True,

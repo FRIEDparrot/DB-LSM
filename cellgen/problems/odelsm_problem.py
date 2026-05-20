@@ -39,7 +39,7 @@ ODE-driven level-set method for topology optimization.
 
 @dataclass
 class ODELSMProblemConfig:
-    vol_frac: float = 0.5
+    vol_frac: float
     penalty: float = 3.0
     rho_min: float = 1e-3
     rho_max: float = 1.0

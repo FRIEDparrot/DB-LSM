@@ -9,8 +9,8 @@ os.chdir(os.path.dirname(__file__))
 def main():
     config = DensityLSMProblemConfig(
         vol_frac=0.25,
-        max_iterations=100,
-        use_HJ_steps=False,
+        max_iterations=80,
+        use_HJ_steps=True,
         backend_type="mma-bridged",
         penalty=3.0,
         density_reinit_interval=10,
