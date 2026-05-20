@@ -12,7 +12,15 @@ class LBEAMDensityLSMProblem(DensityLSMOptimProblem):
                  config: DensityLSMProblemConfig):
         mat, msh, V1, V2, phi0, bcs, ds_load, design_mask = initialize_L_bracket()
         V0 = fem.functionspace(msh, ("DG", 0))
-        super().__init__(mat=mat, msh=msh, V0=V0, V1=V1, phi0=phi0, config=config, design_mask=design_mask)
+        super().__init__(
+            mat=mat,
+            msh=msh,
+            V0=V0,
+            V1=V1,
+            phi0=phi0,
+            config=config,
+            design_mask=design_mask,
+        )
         self.pressure = fem.Constant(msh, (0.0, -1e6))  # downward surface load
         self.V2 = V2
         self.bcs = bcs

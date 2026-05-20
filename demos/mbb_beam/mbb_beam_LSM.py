@@ -35,7 +35,6 @@ class MBBBeamLSMProblem(LevelSetOptimProblem):
             msh=msh,
             V1=V1,
             phi0=phi0,
-            velocity_bcs=velocity_bcs,
             config=config,
         )
         self.V2 = V2

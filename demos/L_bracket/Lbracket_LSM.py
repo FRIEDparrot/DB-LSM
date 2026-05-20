@@ -13,7 +13,7 @@ class LBEAMLSMProblem(LevelSetOptimProblem):
         mat, msh, V1, V2, phi0, bcs, ds_load, design_mask,  velocity_bcs = initialize_L_bracket(return_velocity_bcs=True)
         config.strict_boundary_mask = False
         super().__init__(
-            mat=mat, msh=msh, V1=V1, phi0=phi0, velocity_bcs=velocity_bcs, config=config, design_mask=design_mask
+            mat=mat, msh=msh, V1=V1, phi0=phi0, config=config, design_mask=design_mask
         )
         self.V2 = V2
         self.ds_load = ds_load

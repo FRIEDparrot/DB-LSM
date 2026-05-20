@@ -22,6 +22,10 @@ def main():
         density_reinit_interval=10,
         result_dir="lsm_results",
         density_filter_radius=1.5,
+        apply_allen_chain_filter=True,
+        allen_chain_filter_dt=0.05,
+        allen_chain_filter_mobility=0.1,
+        mu_lsm=1.0,
     )
     problem = LBEAMDensityLSMProblem(config=config)
     print("Begin L bracket optimization")
