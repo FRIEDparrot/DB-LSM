@@ -1,0 +1,1284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="199e290d-0b42-4de8-a7e2-d4d59f557dc7" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/sol_lbracket_lsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/sol_lbracket_lsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/problems/level_set_problem.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/problems/level_set_problem.py" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="CopilotChats">
+    <option name="panelChat">
+      <chat>
+        <option name="activeSessionId" value="6860f6f6-4f91-4c91-9a2c-5c573eb9f450" />
+        <option name="sessions">
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="3fa41369-5ed4-4314-8c84-da88dff06cf8" />
+            <option name="modeId" value="Agent" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="auto" />
+            <option name="status" value="Completed" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="6860f6f6-4f91-4c91-9a2c-5c573eb9f450" />
+            <option name="modeId" value="Agent" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="gpt-5.3-codex" />
+            <option name="status" value="Stopped" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="1c6064bf-ea3c-4432-8351-f154c803ca07" />
+            <option name="modeId" value="Agent" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="gpt-5.3-codex" />
+            <option name="status" value="Stopped" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="46f47bbd-5bb4-4fb1-9122-54ffda283c23" />
+            <option name="modeId" value="Agent" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="gpt-5.3-codex" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="38a3b5fb-7581-4e5a-924e-3d399f77b7c7" />
+            <option name="modeId" value="Ask" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="auto" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="ad5f0e6e-5b5e-4849-8a9c-8858e7b92935" />
+            <option name="modeId" value="Ask" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="auto" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="d4802e30-f79a-45b5-890d-7a86b7672a5f" />
+            <option name="modeId" value="Ask" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="auto" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="29322272-ae61-45e8-a6b5-48aed817428a" />
+            <option name="modeId" value="Ask" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="auto" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+          <session>
+            <option name="chatType" value="PANEL" />
+            <option name="id" value="ac2f6150-1a7a-444b-8803-c4b276ca31ea" />
+            <option name="modeId" value="Agent" />
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="auto" />
+            <option name="targetType" value="LOCAL" />
+          </session>
+        </option>
+        <option name="type" value="PANEL" />
+      </chat>
+    </option>
+  </component>
+  <component name="CopilotPersistence">
+    <persistenceIdMap>
+      <entry key="_/mnt/e/works/TopologicalCellGeneration" value="3DHd9CSeidoX5pJPevNhsEdemnC" />
+      <entry key="_E:/works/TopologicalCellGeneration" value="36kYiHGApGaI0YFtmsFWC4PbwTd" />
+    </persistenceIdMap>
+  </component>
+  <component name="CopilotUserSelectedChatMode">
+    <option name="chatModeId" value="Agent" />
+    <option name="inlineChatModeId" value="Ask" />
+  </component>
+  <component name="CopilotUserSelectedModel">
+    <selectedModels>
+      <entry key="inline" value="GPT-4.1" />
+      <entry key="agent-panel" value="GPT-5.3-Codex" />
+      <entry key="chat-panel" value="GPT-5.3-Codex" />
+    </selectedModels>
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Python Script" />
+      </list>
+    </option>
+  </component>
+  <component name="FlaskConsoleOptions" custom-start-script="import sys; print('Python %s on %s' % (sys.version, sys.platform)); sys.path.extend([WORKING_DIR_AND_PYTHON_PATHS])&#10;from flask.cli import ScriptInfo, NoAppException&#10;for module in [&quot;main.py&quot;, &quot;wsgi.py&quot;, &quot;app.py&quot;]:&#10;    try: locals().update(ScriptInfo(app_import_path=module, create_app=None).load_app().make_shell_context()); print(&quot;\nFlask App: %s&quot; % app.import_name); break&#10;    except NoAppException: pass">
+    <envs>
+      <env key="FLASK_APP" value="app" />
+    </envs>
+    <option name="myCustomStartScript" value="import sys; print('Python %s on %s' % (sys.version, sys.platform)); sys.path.extend([WORKING_DIR_AND_PYTHON_PATHS])&#10;from flask.cli import ScriptInfo, NoAppException&#10;for module in [&quot;main.py&quot;, &quot;wsgi.py&quot;, &quot;app.py&quot;]:&#10;    try: locals().update(ScriptInfo(app_import_path=module, create_app=None).load_app().make_shell_context()); print(&quot;\nFlask App: %s&quot; % app.import_name); break&#10;    except NoAppException: pass" />
+    <option name="myEnvs">
+      <map>
+        <entry key="FLASK_APP" value="app" />
+      </map>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;FRIEDparrot&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/FRIEDparrot/DB-SLM&quot;,
+    &quot;accountId&quot;: &quot;7a78193c-aac1-4372-bd85-8ab973f50f3c&quot;
+  }
+}</component>
+  <component name="HighlightingSettingsPerFile">
+    <setting file="file:////wsl.localhost/Ubuntu/home/parrot/miniconda3/lib/python3.12/site-packages/mesh_to_sdf/__init__.py" root0="SKIP_INSPECTION" />
+    <setting file="file://$USER_HOME$/AppData/Local/JetBrains/PyCharm2025.3/remote_sources/-615458102/-1357869870/dolfinx/mesh.py" root0="SKIP_INSPECTION" />
+    <setting file="file://$USER_HOME$/AppData/Local/JetBrains/PyCharm2025.3/remote_sources/-615458102/-1357869870/mmapy/mma.py" root0="SKIP_INSPECTION" />
+    <setting file="file://$USER_HOME$/AppData/Local/JetBrains/PyCharm2025.3/remote_sources/-615458102/-1357869870/nullspace_optimizer/optimizers/nullspace/nullspace.py" root0="SKIP_INSPECTION" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 7
+}</component>
+  <component name="ProjectId" id="36kYiHGApGaI0YFtmsFWC4PbwTd" />
+  <component name="ProjectLevelVcsManager">
+    <ConfirmationsSetting value="2" id="Add" />
+  </component>
+  <component name="ProjectSessionTemplates">
+    <option name="panelTemplate">
+      <template>
+        <option name="modeId" value="Agent" />
+        <option name="model">
+          <model>
+            <option name="modelType" value="builtin_family" />
+            <option name="modelValue" value="gpt-5.3-codex" />
+          </model>
+        </option>
+        <option name="targetType" value="LOCAL" />
+      </template>
+    </option>
+  </component>
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ASKED_MARK_IGNORED_FILES_AS_EXCLUDED": "true",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Python tests.Python tests for filters.test_filters.test_element_sensitivity_filter_weights_and_application.executor": "Run",
+    "Python tests.Python tests for tests.sdf.level_set_reinit_test.test_reinitialize_on_element.executor": "Run",
+    "Python tests.Python tests for tests.top.test_lsm_density.test_density_to_level_set.executor": "Run",
+    "Python tests.Python tests for top.test_lsm_density.test_rho_from_phi_drv_plot.executor": "Run",
+    "Python tests.Python tests for works.test_cantelever_top.test_beam_problem.executor": "Run",
+    "Python tests.Python tests in cantilever_top.py.executor": "Run",
+    "Python tests.Python tests in debug_t.py.executor": "Run",
+    "Python tests.Python tests in delta_function_test.py.executor": "Run",
+    "Python tests.Python tests in level_set_reinit_test.py.executor": "Run",
+    "Python tests.Python tests in mma_example.py.executor": "Run",
+    "Python tests.Python tests in sdf_create_demo.py.executor": "Run",
+    "Python tests.Python tests in sol_cell_dataset_gen.py.executor": "Run",
+    "Python tests.Python tests in sol_cell_dataset_gen_dblsm.py.executor": "Run",
+    "Python tests.Python tests in test_accuracy.py.executor": "Run",
+    "Python tests.Python tests in test_allen_cahn.py.executor": "Run",
+    "Python tests.Python tests in test_cantelever_top.py.executor": "Run",
+    "Python tests.Python tests in test_density_lsm_scheduler.py.executor": "Run",
+    "Python tests.Python tests in test_examples_run.py.executor": "Run",
+    "Python tests.Python tests in test_filters.py.executor": "Run",
+    "Python tests.Python tests in test_fixed.py.executor": "Run",
+    "Python tests.Python tests in test_heaviside_smooth_functions.py.executor": "Run",
+    "Python tests.Python tests in test_lsm_density.py.executor": "Run",
+    "Python tests.Python tests in test_lsm_density_with_design.py.executor": "Run",
+    "Python tests.Python tests in test_mask_cast.py.executor": "Run",
+    "Python tests.Python tests in test_mesh_sdf_refactored.py.executor": "Run",
+    "Python tests.Python tests in test_msc.py.executor": "Run",
+    "Python tests.Python tests in test_plot_cells_2d.py.executor": "Run",
+    "Python tests.Python tests in test_plottruss.py.executor": "Run",
+    "Python tests.Python tests in test_simp_utils.py.executor": "Run",
+    "Python tests.Python tests in test_threshiold_proj_filter.py.executor": "Run",
+    "Python tests.Python tests in test_threshold.py.executor": "Run",
+    "Python tests.Python tests in threshold_proj_filter_test.py.executor": "Run",
+    "Python.(density_lsm)mma_bridged.executor": "Run",
+    "Python.(density_lsm)mma_density.executor": "Run",
+    "Python.(density_lsm)scheduler_test.executor": "Run",
+    "Python.(levelset)cantelever_beam.executor": "Run",
+    "Python.(simp) cantilever beam.executor": "Run",
+    "Python.(simp) mbb beam.executor": "Run",
+    "Python.(simp+mma)cantilever_mma.executor": "Run",
+    "Python.Effective Volume Fraction.executor": "Run",
+    "Python.Helmholtz_test.executor": "Run",
+    "Python.Octet_Kelvin_modeling.executor": "Run",
+    "Python.best_p.executor": "Run",
+    "Python.bridge.executor": "Run",
+    "Python.bridged_sol.executor": "Run",
+    "Python.build_geom.executor": "Run",
+    "Python.build_strut.executor": "Debug",
+    "Python.burgers_test.executor": "Run",
+    "Python.cantelever_beam_levelset.executor": "Run",
+    "Python.cantilever_LevelSet.executor": "Run",
+    "Python.cantilever_beam.executor": "Run",
+    "Python.cantilever_beam_top_test.executor": "Run",
+    "Python.cantilever_mma.executor": "Run",
+    "Python.cantilever_revise.executor": "Run",
+    "Python.cantilever_top.executor": "Run",
+    "Python.cell_conn_2d.executor": "Run",
+    "Python.cell_conn_3d.executor": "Run",
+    "Python.cell_conn_DBLSM.executor": "Run",
+    "Python.cell_conn_SIMP.executor": "Run",
+    "Python.cell_conn_top.executor": "Run",
+    "Python.cell_dataset_gen_simp.executor": "Run",
+    "Python.cell_generation.executor": "Run",
+    "Python.cell_topology_optimization.executor": "Run",
+    "Python.dH_dalpha.executor": "Run",
+    "Python.dblsm_lsm_perform.executor": "Run",
+    "Python.default_sol.executor": "Run",
+    "Python.demo_truss.executor": "Run",
+    "Python.denSLM 6x4 (density only).executor": "Run",
+    "Python.denSLM 6x4 (full).executor": "Run",
+    "Python.denSLM 6x4.executor": "Run",
+    "Python.denSlm 6x4.executor": "Run",
+    "Python.density_based_lsm_oc.executor": "Run",
+    "Python.density_based_lsm_problem_oc.executor": "Run",
+    "Python.density_levelset_problem.executor": "Run",
+    "Python.face_area_test.executor": "Run",
+    "Python.fire_test.executor": "Run",
+    "Python.fixed.executor": "Run",
+    "Python.generate_dataset.executor": "Run",
+    "Python.generate_lattice_database.executor": "Run",
+    "Python.gripper_2d.executor": "Run",
+    "Python.gripper_dblsm.executor": "Debug",
+    "Python.gripper_simp.executor": "Run",
+    "Python.illustration_of_init_cond.executor": "Run",
+    "Python.l_beam.executor": "Run",
+    "Python.l_beam_heuristic_different_epcohs.executor": "Run",
+    "Python.lb.executor": "Run",
+    "Python.letop_test.executor": "Run",
+    "Python.level_set_functional.executor": "Run",
+    "Python.level_set_problem.executor": "Run",
+    "Python.level_set_simple_example.executor": "Debug",
+    "Python.lsm.executor": "Run",
+    "Python.main.executor": "Run",
+    "Python.mapppings.executor": "Run",
+    "Python.mma_std.executor": "Run",
+    "Python.mma_usage_example.executor": "Run",
+    "Python.monitor_dofs_layout.executor": "Run",
+    "Python.plate_support_3d.executor": "Run",
+    "Python.plate_support_3d_SIMP.executor": "Run",
+    "Python.plotter.executor": "Run",
+    "Python.pyadjoint_example.executor": "Run",
+    "Python.regularization_solver.executor": "Run",
+    "Python.sdf_create_demo.executor": "Run",
+    "Python.sdf_functions.executor": "Run",
+    "Python.simp_mbb_exm.executor": "Run",
+    "Python.sol_Octet_Kelvin.executor": "Run",
+    "Python.sol_Octet_Kelvin_DBLSM.executor": "Run",
+    "Python.sol_Octet_Kelvin_SIMP.executor": "Run",
+    "Python.sol_cantilever_mma.executor": "Run",
+    "Python.sol_cell_conn_dblsm_mma.executor": "Run",
+    "Python.sol_cell_dataset_gen.executor": "Run",
+    "Python.sol_cell_dataset_gen_dblsm.executor": "Run",
+    "Python.sol_compare_optim_results.executor": "Run",
+    "Python.sol_dblsm_3d.executor": "Run",
+    "Python.sol_dblsm_3d_mma_bridge.executor": "Run",
+    "Python.sol_dblsm_3d_oc.executor": "Run",
+    "Python.sol_density_only.executor": "Run",
+    "Python.sol_gripper.executor": "Run",
+    "Python.sol_gripper_compliance.executor": "Run",
+    "Python.sol_gripper_mechanical.executor": "Run",
+    "Python.sol_lbracket_lsm.executor": "Run",
+    "Python.sol_levelset.executor": "Run",
+    "Python.sol_mma_bridged.executor": "Run",
+    "Python.sol_mma_bridged_density.executor": "Run",
+    "Python.sol_mma_density.executor": "Run",
+    "Python.sol_plate3d_DBLSM.executor": "Run",
+    "Python.square_2d_SIMP.executor": "Run",
+    "Python.standard_50_perform.executor": "ConcurrencyExecutor",
+    "Python.test1.executor": "Run",
+    "Python.test_allen_cahn (1).executor": "Run",
+    "Python.test_allen_cahn.executor": "Run",
+    "Python.test_heaviside_smooth_functions.executor": "Run",
+    "Python.test_lsm_density.executor": "Run",
+    "Python.test_threshold_proj.executor": "Run",
+    "Python.top58.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "ai.playground.ignore.import.keys.banner.in.settings": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "E:/works/TopologicalCellGeneration/demos/cell_conn_3d",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs.protractor.protractor_package": "",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "com.intellij.pycharm.community.ide.impl.configuration.PythonContentEntriesConfigurable",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="PyDebuggerOptionsProvider">
+    <option name="myDebuggerBackend" value="DEBUGPY" />
+  </component>
+  <component name="RdControllerToolWindowsLayoutState" isNewUi="true">
+    <layout>
+      <window_info id="Bookmarks" side_tool="true" />
+      <window_info id="Merge Requests" />
+      <window_info id="AI Playground" side_tool="true" />
+      <window_info id="Backup and Sync History" />
+      <window_info id="Pull Requests" />
+      <window_info id="Learn" show_stripe_button="false" />
+      <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.16380209" />
+      <window_info id="Commit" order="1" weight="0.25" />
+      <window_info id="Structure" order="2" side_tool="true" weight="0.25" />
+      <window_info anchor="bottom" id="Database Changes" />
+      <window_info anchor="bottom" id="TypeScript" />
+      <window_info anchor="bottom" id="GitHub Copilot MCP Log" />
+      <window_info anchor="bottom" id="TODO" />
+      <window_info anchor="bottom" id="File Transfer" />
+      <window_info anchor="bottom" id="HfCacheToolWindow" />
+      <window_info anchor="bottom" id="PythonProcessOutput" />
+      <window_info active="true" anchor="bottom" id="Terminal" order="0" sideWeight="0.17597613" side_tool="true" visible="true" weight="0.32994187" />
+      <window_info anchor="bottom" id="Version Control" order="1" sideWeight="0.50027114" weight="0.32994187" />
+      <window_info anchor="bottom" id="Problems" order="2" />
+      <window_info anchor="bottom" id="Problems View" order="3" sideWeight="0.5008135" weight="0.32994187" />
+      <window_info anchor="bottom" id="Services" order="5" />
+      <window_info anchor="bottom" id="Python Packages" order="6" weight="0.1" />
+      <window_info anchor="bottom" id="Python Console" order="7" sideWeight="0.50027114" weight="0.2863372" />
+      <window_info active="true" anchor="bottom" id="Run" order="8" sideWeight="0.82402384" visible="true" weight="0.32994187" />
+      <window_info anchor="bottom" id="Find" order="9" show_stripe_button="false" sideWeight="0.50244033" weight="0.32994187" />
+      <window_info anchor="bottom" id="Debug" order="10" sideWeight="0.50135577" weight="0.4026163" />
+      <window_info anchor="right" id="Endpoints" />
+      <window_info anchor="right" id="Remote Host" />
+      <window_info anchor="right" id="github.copilotToolWindow" show_stripe_button="false" />
+      <window_info anchor="right" id="Coverage" side_tool="true" />
+      <window_info anchor="right" id="GitHub Copilot Chat" />
+      <window_info anchor="right" id="GitHub Coding Agent Jobs" />
+      <window_info anchor="right" id="SciView" />
+      <window_info anchor="right" id="Jupyter Variables" side_tool="true" />
+      <window_info anchor="right" content_ui="combo" id="Notifications" order="0" weight="0.25" />
+      <window_info anchor="right" id="AIAssistant" order="1" weight="0.25" />
+      <window_info anchor="right" id="Database" order="2" weight="0.25" />
+      <window_info anchor="right" id="Gradle" order="3" weight="0.25" />
+      <window_info anchor="right" id="Maven" order="4" weight="0.25" />
+      <window_info anchor="right" id="Plots" order="5" weight="0.1" />
+    </layout>
+  </component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="E:\works\TopologicalCellGeneration\demos\cell_conn_3d" />
+      <recent name="E:\works\TopologicalCellGeneration\archives\gripper_2d\gripper_simp" />
+      <recent name="E:\works\TopologicalCellGeneration\cellgen\benchmarks" />
+      <recent name="E:\works\TopologicalCellGeneration\demos\cantilever_3d" />
+      <recent name="E:\works\TopologicalCellGeneration\archives\Single_cell_conn" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="E:\works\TopologicalCellGeneration\archives\Cantilever_example" />
+      <recent name="E:\works\TopologicalCellGeneration\archives" />
+      <recent name="E:\works\TopologicalCellGeneration\works" />
+      <recent name="E:\works\TopologicalCellGeneration\archives\single_cell_conn_3d\SIMP_result" />
+      <recent name="E:\works\TopologicalCellGeneration\archives\single_cell_conn_3d" />
+    </key>
+  </component>
+  <component name="RunManager">
+    <configuration name="(density_lsm)mma_bridged" type="PythonConfigurationType" factoryName="Python" folderName="demos/cantilever/density_lsm">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/demos/1.cantilever_beam/cantilever_den_lsm/sol_mma_bridged.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="(density_lsm)mma_density" type="PythonConfigurationType" factoryName="Python" folderName="demos/cantilever/density_lsm">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/demos/1.cantilever_beam/cantilever_den_lsm/sol_mma_density.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="(density_lsm)scheduler_test" type="PythonConfigurationType" factoryName="Python" folderName="tests">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="$PROJECT_DIR$/.env" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/schedulers/test_density_lsm_scheduler.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="(levelset)cantelever_beam" type="PythonConfigurationType" factoryName="Python" folderName="demos/levelset">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="$PROJECT_DIR$/.env" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_levelset/cantelever_beam_levelset.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="(simp) cantilever beam" type="PythonConfigurationType" factoryName="Python" folderName="demos/cantilever/simp">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_simp/cantilever_top.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="(simp) mbb beam" type="PythonConfigurationType" factoryName="Python" folderName="demos/cantilever/simp">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/2.mbb beam/simp_mbb_exm.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="(simp+mma)cantilever_mma" type="PythonConfigurationType" factoryName="Python" folderName="demos/cantilever/simp">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_simp/cantilever_mma.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="dblsm_density_perform" type="PythonConfigurationType" factoryName="Python" folderName="performance_test" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/works/performance_opt/dblsm_density_perform.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="dblsm_lsm_perform" type="PythonConfigurationType" factoryName="Python" folderName="performance_test">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="E:\works\TopologicalCellGeneration\works\performance_opt\dblsm_lsm_perform.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="default_sol" type="PythonConfigurationType" factoryName="Python" folderName="demos/mbb/simp" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="E:\works\TopologicalCellGeneration\archives\MBB_example\simp_oc_50\default_sol.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="denSLM 6x4 (density only)" type="PythonConfigurationType" factoryName="Python" folderName="demos/cantilever/density_lsm">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_den_lsm/sol_density_only.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="denSLM 6x4 (full)" type="PythonConfigurationType" factoryName="Python" folderName="demos/cantilever/density_lsm">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="$PROJECT_DIR$/.env" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/demos/1.cantilever_beam/cantilever_den_lsm/sol_main.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="level_set_reinit_test" type="PythonConfigurationType" factoryName="Python" folderName="tests" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/sdf/level_set_reinit_test.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="mma_example" type="PythonConfigurationType" factoryName="Python" folderName="tests" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/optim/mma_example.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="sol_gripper_mechanical" type="PythonConfigurationType" factoryName="Python" folderName="demos/gripper" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="SDK_NAME" value="/home/parrot/miniconda3" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/sol_gripper_mechanical.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="test_allen_cahn" type="PythonConfigurationType" factoryName="Python" folderName="tests" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="$PROJECT_DIR$/.env" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/top/test_allen_cahn.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="test_lsm_density" type="PythonConfigurationType" factoryName="Python" folderName="tests">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="$PROJECT_DIR$/.env" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/top/test_lsm_density.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="test_threshold_proj" type="PythonConfigurationType" factoryName="Python" folderName="tests">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="$PROJECT_DIR$/.env" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/filters/threshold_proj_filter_test.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="Python tests for filters.test_filters.test_element_sensitivity_filter_weights_and_application" type="tests" factoryName="Autodetect" temporary="true" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/tests" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="_new_additionalArguments" value="&quot;&quot;" />
+      <option name="_new_target" value="&quot;filters.test_filters.test_element_sensitivity_filter_weights_and_application&quot;" />
+      <option name="_new_targetType" value="&quot;PYTHON&quot;" />
+      <method v="2" />
+    </configuration>
+    <configuration name="Python tests for tests.sdf.level_set_reinit_test.test_reinitialize_on_element" type="tests" factoryName="Autodetect" temporary="true" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="_new_additionalArguments" value="&quot;&quot;" />
+      <option name="_new_target" value="&quot;tests.sdf.level_set_reinit_test.test_reinitialize_on_element&quot;" />
+      <option name="_new_targetType" value="&quot;PYTHON&quot;" />
+      <method v="2" />
+    </configuration>
+    <configuration name="Python tests for tests.top.test_lsm_density.test_density_to_level_set" type="tests" factoryName="Autodetect" temporary="true" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="_new_additionalArguments" value="&quot;&quot;" />
+      <option name="_new_target" value="&quot;tests.top.test_lsm_density.test_density_to_level_set&quot;" />
+      <option name="_new_targetType" value="&quot;PYTHON&quot;" />
+      <method v="2" />
+    </configuration>
+    <configuration name="Python tests for top.test_lsm_density.test_rho_from_phi_drv_plot" type="tests" factoryName="Autodetect" temporary="true" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/tests" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="_new_additionalArguments" value="&quot;&quot;" />
+      <option name="_new_target" value="&quot;top.test_lsm_density.test_rho_from_phi_drv_plot&quot;" />
+      <option name="_new_targetType" value="&quot;PYTHON&quot;" />
+      <method v="2" />
+    </configuration>
+    <configuration name="Python tests for works.cantilever_top.test_beam_problem" type="tests" factoryName="Autodetect" temporary="true" nameIsGenerated="true">
+      <module name="TopologicalCellGeneration" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="_new_additionalArguments" value="&quot;&quot;" />
+      <option name="_new_target" value="&quot;works.cantilever_top.test_beam_problem&quot;" />
+      <option name="_new_targetType" value="&quot;PYTHON&quot;" />
+      <method v="2" />
+    </configuration>
+    <list>
+      <item itemvalue="Python.(density_lsm)mma_bridged" />
+      <item itemvalue="Python.(density_lsm)mma_density" />
+      <item itemvalue="Python.denSLM 6x4 (density only)" />
+      <item itemvalue="Python.denSLM 6x4 (full)" />
+      <item itemvalue="Python.(density_lsm)scheduler_test" />
+      <item itemvalue="Python.level_set_reinit_test" />
+      <item itemvalue="Python.mma_example" />
+      <item itemvalue="Python.test_allen_cahn" />
+      <item itemvalue="Python.test_lsm_density" />
+      <item itemvalue="Python.test_threshold_proj" />
+      <item itemvalue="Python.(levelset)cantelever_beam" />
+      <item itemvalue="Python.(simp) cantilever beam" />
+      <item itemvalue="Python.(simp) mbb beam" />
+      <item itemvalue="Python.(simp+mma)cantilever_mma" />
+      <item itemvalue="Python.dblsm_density_perform" />
+      <item itemvalue="Python.dblsm_lsm_perform" />
+      <item itemvalue="Python.default_sol" />
+      <item itemvalue="Python.sol_gripper_mechanical" />
+      <item itemvalue="Python tests.Python tests for filters.test_filters.test_element_sensitivity_filter_weights_and_application" />
+      <item itemvalue="Python tests.Python tests for tests.sdf.level_set_reinit_test.test_reinitialize_on_element" />
+      <item itemvalue="Python tests.Python tests for tests.top.test_lsm_density.test_density_to_level_set" />
+      <item itemvalue="Python tests.Python tests for top.test_lsm_density.test_rho_from_phi_drv_plot" />
+      <item itemvalue="Python tests.Python tests for works.cantilever_top.test_beam_problem" />
+    </list>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Python tests.Python tests for filters.test_filters.test_element_sensitivity_filter_weights_and_application" />
+        <item itemvalue="Python tests.Python tests for tests.sdf.level_set_reinit_test.test_reinitialize_on_element" />
+        <item itemvalue="Python tests.Python tests for top.test_lsm_density.test_rho_from_phi_drv_plot" />
+        <item itemvalue="Python tests.Python tests for tests.top.test_lsm_density.test_density_to_level_set" />
+        <item itemvalue="Python tests.Python tests for works.cantilever_top.test_beam_problem" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-3bd3a6803838-JavaScript-PY-261.22158.340" />
+        <option value="bundled-python-sdk-b63d5a1f7c97-b61e75351b1f-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.22158.340" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="project-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="199e290d-0b42-4de8-a7e2-d4d59f557dc7" name="Changes" comment="" />
+      <created>1765552163069</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1765552163069</updated>
+      <workItem from="1765552163932" duration="17000" />
+      <workItem from="1765594952692" duration="4244000" />
+      <workItem from="1765632789473" duration="14025000" />
+      <workItem from="1765676006276" duration="18734000" />
+      <workItem from="1765764053397" duration="3035000" />
+      <workItem from="1765783405891" duration="6846000" />
+      <workItem from="1765852498409" duration="1247000" />
+      <workItem from="1765853819436" duration="22427000" />
+      <workItem from="1765896784643" duration="26528000" />
+      <workItem from="1765977662327" duration="12000" />
+      <workItem from="1771332106300" duration="47000" />
+      <workItem from="1771332171447" duration="247000" />
+      <workItem from="1771332432077" duration="60000" />
+      <workItem from="1772604723049" duration="7256000" />
+      <workItem from="1772629702555" duration="5482000" />
+      <workItem from="1772669640672" duration="23827000" />
+      <workItem from="1772780264848" duration="6277000" />
+      <workItem from="1772847653475" duration="3304000" />
+      <workItem from="1772851307206" duration="7379000" />
+      <workItem from="1772938720204" duration="20730000" />
+      <workItem from="1772971506489" duration="13093000" />
+      <workItem from="1773014132809" duration="24714000" />
+      <workItem from="1773074687155" duration="1313000" />
+      <workItem from="1773099553863" duration="1875000" />
+      <workItem from="1773102562059" duration="30176000" />
+      <workItem from="1773148352412" duration="8575000" />
+      <workItem from="1773187096172" duration="20262000" />
+      <workItem from="1773272770814" duration="15634000" />
+      <workItem from="1773368967180" duration="27373000" />
+      <workItem from="1773472165331" duration="214000" />
+      <workItem from="1773472664679" duration="103000" />
+      <workItem from="1773472835479" duration="234000" />
+      <workItem from="1773473451204" duration="193000" />
+      <workItem from="1773473760278" duration="290000" />
+      <workItem from="1773474272568" duration="21808000" />
+      <workItem from="1773533496823" duration="31608000" />
+      <workItem from="1773590922075" duration="343000" />
+      <workItem from="1773591353561" duration="4637000" />
+      <workItem from="1773617642756" duration="22814000" />
+      <workItem from="1773707932569" duration="36628000" />
+      <workItem from="1773789369555" duration="35411000" />
+      <workItem from="1773877778832" duration="43443000" />
+      <workItem from="1773941639281" duration="24000" />
+      <workItem from="1773963348846" duration="31405000" />
+      <workItem from="1774002298048" duration="1249000" />
+      <workItem from="1774012702024" duration="14776000" />
+      <workItem from="1774051587642" duration="44764000" />
+      <workItem from="1774139111601" duration="35810000" />
+      <workItem from="1774224974550" duration="6663000" />
+      <workItem from="1774231941609" duration="20055000" />
+      <workItem from="1774311653266" duration="33626000" />
+      <workItem from="1774396368681" duration="6657000" />
+      <workItem from="1774493401791" duration="23535000" />
+      <workItem from="1774569678196" duration="28267000" />
+      <workItem from="1774629380331" duration="3563000" />
+      <workItem from="1774657796335" duration="8306000" />
+      <workItem from="1774744822417" duration="19726000" />
+      <workItem from="1774829158345" duration="1554000" />
+      <workItem from="1774831185495" duration="42490000" />
+      <workItem from="1774916282589" duration="5209000" />
+      <workItem from="1774923267087" duration="1418000" />
+      <workItem from="1774925163436" duration="31575000" />
+      <workItem from="1775012267429" duration="28996000" />
+      <workItem from="1775089173745" duration="38170000" />
+      <workItem from="1775172450124" duration="1599000" />
+      <workItem from="1775174074570" duration="5231000" />
+      <workItem from="1775180108820" duration="1041000" />
+      <workItem from="1775261565161" duration="22598000" />
+      <workItem from="1775630556429" duration="18990000" />
+      <workItem from="1775697067924" duration="23137000" />
+      <workItem from="1775782139770" duration="5945000" />
+      <workItem from="1775894137780" duration="12546000" />
+      <workItem from="1775955893971" duration="10041000" />
+      <workItem from="1776135499716" duration="15417000" />
+      <workItem from="1776215462411" duration="17573000" />
+      <workItem from="1776299440273" duration="406000" />
+      <workItem from="1776299976643" duration="1674000" />
+      <workItem from="1776413086663" duration="7964000" />
+      <workItem from="1776479299775" duration="2619000" />
+      <workItem from="1776487066153" duration="7186000" />
+      <workItem from="1776557427201" duration="16764000" />
+      <workItem from="1776648865052" duration="13943000" />
+      <workItem from="1776679709330" duration="12830000" />
+      <workItem from="1776738826612" duration="44258000" />
+      <workItem from="1776815139083" duration="19277000" />
+      <workItem from="1776843087100" duration="9082000" />
+      <workItem from="1776853139680" duration="892000" />
+      <workItem from="1776854339390" duration="8898000" />
+      <workItem from="1776915791382" duration="33373000" />
+      <workItem from="1776993216613" duration="15848000" />
+      <workItem from="1777017740205" duration="1031000" />
+      <workItem from="1777018925620" duration="3668000" />
+      <workItem from="1777039364503" duration="1878000" />
+      <workItem from="1777076926819" duration="16590000" />
+      <workItem from="1777160669838" duration="6049000" />
+      <workItem from="1777203636714" duration="262000" />
+      <workItem from="1777204256576" duration="4963000" />
+      <workItem from="1777263829288" duration="4579000" />
+      <workItem from="1777333224817" duration="4346000" />
+      <workItem from="1777416601456" duration="2250000" />
+      <workItem from="1777475605583" duration="1710000" />
+      <workItem from="1777504911191" duration="4656000" />
+      <workItem from="1777518768661" duration="33572000" />
+      <workItem from="1777592742686" duration="1000" />
+      <workItem from="1777593053891" duration="23437000" />
+      <workItem from="1777628612269" duration="8728000" />
+      <workItem from="1777677557455" duration="626000" />
+      <workItem from="1777806472922" duration="1144000" />
+      <workItem from="1777856204620" duration="38900000" />
+      <workItem from="1777934867075" duration="7584000" />
+      <workItem from="1778022946160" duration="36568000" />
+      <workItem from="1778111293352" duration="1278000" />
+      <workItem from="1778113317131" duration="22034000" />
+      <workItem from="1778199274711" duration="6729000" />
+      <workItem from="1778310873071" duration="1767000" />
+      <workItem from="1778375361443" duration="3481000" />
+      <workItem from="1778424125760" duration="1228000" />
+      <workItem from="1778463431719" duration="10650000" />
+      <workItem from="1778541707221" duration="7505000" />
+      <workItem from="1778553158913" duration="27606000" />
+      <workItem from="1778629386309" duration="17143000" />
+      <workItem from="1778653280959" duration="550000" />
+      <workItem from="1778654660522" duration="11822000" />
+      <workItem from="1778714534955" duration="42615000" />
+      <workItem from="1778803855464" duration="22878000" />
+      <workItem from="1778837630010" duration="4552000" />
+      <workItem from="1778897496040" duration="26713000" />
+      <workItem from="1779059854925" duration="24762000" />
+      <workItem from="1779178771372" duration="4798000" />
+      <workItem from="1779248881400" duration="3386000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cellgen/solver/Helmholtz_test.py</url>
+          <line>32</line>
+          <option name="timeStamp" value="1" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/demos/cantilever_beam/cantilever_simp/test_cantilever_top_timing.py</url>
+          <line>13</line>
+          <option name="timeStamp" value="9" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/tests/top/test_allen_cahn.py</url>
+          <line>83</line>
+          <option name="timeStamp" value="10" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cellgen/problems/density_levelset_problem.py</url>
+          <line>295</line>
+          <option name="timeStamp" value="11" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cellgen/benchmarks/cell_conn_2d.py</url>
+          <line>98</line>
+          <option name="timeStamp" value="12" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
+  </component>
+  <component name="com.intellij.coverage.CoverageDataManagerImpl">
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$Helmholtz_test.coverage" NAME="Helmholtz_test Coverage Results" MODIFIED="1765964235483" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/solver" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$_density_lsm_mma_bridged.coverage" NAME="(density_lsm)mma_bridged Coverage Results" MODIFIED="1778220377996" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cell_conn_2d.coverage" NAME="cell_conn_2d Coverage Results" MODIFIED="1778829277999" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/benchmarks" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$gripper_simp.coverage" NAME="gripper_simp Coverage Results" MODIFIED="1778749223152" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/gripper" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$fire_test.coverage" NAME="fire_test Coverage Results" MODIFIED="1772631347400" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$test_allen_cahn__1_.coverage" NAME="test_threshold_proj Coverage Results" MODIFIED="1773539553737" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_mma_bridged.coverage" NAME="sol_mma_bridged Coverage Results" MODIFIED="1778025483947" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_full" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_cantilever_mma.coverage" NAME="sol_cantilever_mma Coverage Results" MODIFIED="1777088105026" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/Cantilever_example/simp_mma" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_dblsm_3d_mma_bridge.coverage" NAME="sol_dblsm_3d_mma_bridge Coverage Results" MODIFIED="1778633355070" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cantilever_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$square_2d_SIMP.coverage" NAME="square_2d_SIMP Coverage Results" MODIFIED="1778639475027" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/square_2d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$test_heaviside_smooth_functions.coverage" NAME="test_heaviside_smooth_functions Coverage Results" MODIFIED="1772691862694" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$l_beam.coverage" NAME="l_beam Coverage Results" MODIFIED="1777993470547" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/L_bracket_example/L_beam_oc_density_only" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cell_conn_3d.coverage" NAME="cell_conn_3d Coverage Results" MODIFIED="1778829135506" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/benchmarks" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$plotter.coverage" NAME="plotter Coverage Results" MODIFIED="1765683680358" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$pyadjoint_example.coverage" NAME="pyadjoint_example Coverage Results" MODIFIED="1765949436660" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/other_tests" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$dblsm_lsm_perform.coverage" NAME="dblsm_lsm_perform Coverage Results" MODIFIED="1776862328086" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_mma_density.coverage" NAME="sol_mma_density Coverage Results" MODIFIED="1775148810959" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_den_lsm" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_mma_bridged_density.coverage" NAME="sol_mma_bridged_density Coverage Results" MODIFIED="1777014067207" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$_simp_mma_cantilever_mma.coverage" NAME="(simp+mma)cantilever_mma Coverage Results" MODIFIED="1775119216152" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$_density_lsm_mma_density.coverage" NAME="(density_lsm)mma_density Coverage Results" MODIFIED="1775920602085" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_gripper.coverage" NAME="sol_gripper Coverage Results" MODIFIED="1778729651109" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sdf_create_demo.coverage" NAME="sdf_create_demo Coverage Results" MODIFIED="1777946815870" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/3.2d_cell_conn" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$density_levelset_problem.coverage" NAME="density_levelset_problem Coverage Results" MODIFIED="1777017998262" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/problems" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$denSLM_6x4__density_only_.coverage" NAME="denSLM 6x4 (density only) Coverage Results" MODIFIED="1774946655077" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$plate_support_3d_SIMP.coverage" NAME="plate_support_3d_SIMP Coverage Results" MODIFIED="1778655460177" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/plate_support_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$_simp__mbb_beam.coverage" NAME="(simp) mbb beam Coverage Results" MODIFIED="1774077301444" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$generate_lattice_database.coverage" NAME="generate_lattice_database Coverage Results" MODIFIED="1778220425981" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/cell_dataset_generation" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_cell_dataset_gen_dblsm.coverage" NAME="sol_cell_dataset_gen_dblsm Coverage Results" MODIFIED="1778117284091" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/cell_dataset_generation" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$level_set_problem.coverage" NAME="level_set_problem Coverage Results" MODIFIED="1779260870947" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/problems" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$gripper_dblsm.coverage" NAME="gripper_dblsm Coverage Results" MODIFIED="1778754650875" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/gripper" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$fixed.coverage" NAME="fixed Coverage Results" MODIFIED="1773539058052" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/tests/filters" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$standard_50_perform.coverage" NAME="standard_50_perform Coverage Results" MODIFIED="1776844348155" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_cell_conn_dblsm_mma.coverage" NAME="sol_cell_conn_dblsm_mma Coverage Results" MODIFIED="1778811775768" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/single_cell_conn_2d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$lsm.coverage" NAME="lsm Coverage Results" MODIFIED="1778033900413" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/top" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_lbracket_lsm.coverage" NAME="sol_lbracket_lsm Coverage Results" MODIFIED="1779260490391" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$generate_dataset.coverage" NAME="generate_dataset Coverage Results" MODIFIED="1778116193318" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/cell_dataset_generation" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$letop_test.coverage" NAME="letop_test Coverage Results" MODIFIED="1765852680578" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$dH_dalpha.coverage" NAME="dH_dalpha Coverage Results" MODIFIED="1774747383891" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/scripts" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$demo_truss.coverage" NAME="demo_truss Coverage Results" MODIFIED="1765699521006" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/other_tests" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$plate_support_3d.coverage" NAME="plate_support_3d Coverage Results" MODIFIED="1778661331253" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/benchmarks" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_levelset.coverage" NAME="sol_levelset Coverage Results" MODIFIED="1779072504928" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/levelset_method" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$gripper_2d.coverage" NAME="gripper_2d Coverage Results" MODIFIED="1778753653050" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/benchmarks" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$mma_usage_example.coverage" NAME="mma_usage_example Coverage Results" MODIFIED="1774832055683" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/scripts" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$level_set_simple_example.coverage" NAME="level_set_simple_example Coverage Results" MODIFIED="1765676615587" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cantilever_top.coverage" NAME="(simp) cantilever beam Coverage Results" MODIFIED="1774076025775" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$simp_mbb_exm.coverage" NAME="simp_mbb_exm Coverage Results" MODIFIED="1776150816187" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/2.mbb beam/mbb_level_set" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cell_conn_SIMP.coverage" NAME="cell_conn_SIMP Coverage Results" MODIFIED="1778056175581" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cell_conn" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$best_p.coverage" NAME="best_p Coverage Results" MODIFIED="1772631902764" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/tests" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_Octet_Kelvin_DBLSM.coverage" NAME="sol_Octet_Kelvin_DBLSM Coverage Results" MODIFIED="1778906475649" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cell_conn_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cantelever_beam_levelset.coverage" NAME="cantelever_beam_levelset Coverage Results" MODIFIED="1774014537093" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$denSLM_6x4__full_.coverage" NAME="denSLM 6x4 (full) Coverage Results" MODIFIED="1775293119944" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_plate3d_DBLSM.coverage" NAME="sol_plate3d_DBLSM Coverage Results" MODIFIED="1778661525880" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/plate_support_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cell_dataset_gen_simp.coverage" NAME="cell_dataset_gen_simp Coverage Results" MODIFIED="1778815236430" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cantilever_mma.coverage" NAME="cantilever_mma Coverage Results" MODIFIED="1774858317626" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_simp" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_cell_dataset_gen.coverage" NAME="sol_cell_dataset_gen Coverage Results" MODIFIED="1778071900645" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_dblsm_3d.coverage" NAME="sol_dblsm_3d Coverage Results" MODIFIED="1778598408627" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cantilever_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$test_lsm_density.coverage" NAME="test_lsm_density Coverage Results" MODIFIED="1775746034107" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$denSLM_6x4.coverage" NAME="denSLM 6x4 Coverage Results" MODIFIED="1774657838252" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$_density_lsm_scheduler_test.coverage" NAME="(density_lsm)scheduler_test Coverage Results" MODIFIED="1777519028968" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$lb.coverage" NAME="lb Coverage Results" MODIFIED="1777001463520" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/L_bracket" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cantilever_revise.coverage" NAME="cantilever_revise Coverage Results" MODIFIED="1772695644483" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cell_topology_optimization.coverage" NAME="cell_topology_optimization Coverage Results" MODIFIED="1765897023669" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$illustration_of_init_cond.coverage" NAME="illustration_of_init_cond Coverage Results" MODIFIED="1774687171475" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/scripts" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cantilever_LevelSet.coverage" NAME="cantilever_LevelSet Coverage Results" MODIFIED="1779073120966" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cantilever_beam" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cantilever_beam.coverage" NAME="cantilever_beam Coverage Results" MODIFIED="1773014743557" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_density_only.coverage" NAME="sol_density_only Coverage Results" MODIFIED="1777089416442" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$_levelset_cantelever_beam.coverage" NAME="(levelset)cantelever_beam Coverage Results" MODIFIED="1774367230787" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$density_based_lsm_oc.coverage" NAME="denSlm 6x4 Coverage Results" MODIFIED="1774372472399" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sdf_functions.coverage" NAME="sdf_functions Coverage Results" MODIFIED="1773119629853" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/sdf" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_gripper_mechanical.coverage" NAME="sol_gripper_mechanical Coverage Results" MODIFIED="1778808614823" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$bridged_sol.coverage" NAME="bridged_sol Coverage Results" MODIFIED="1776300230228" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/2.mbb beam/mbb_den_lsm" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cell_conn_DBLSM.coverage" NAME="cell_conn_DBLSM Coverage Results" MODIFIED="1778940713177" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cell_conn" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$l_beam_heuristic_different_epcohs.coverage" NAME="l_beam_heuristic_different_epcohs Coverage Results" MODIFIED="1778058304543" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$Effective_Volume_Fraction.coverage" NAME="Effective Volume Fraction Coverage Results" MODIFIED="1774402833263" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/scripts" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_compare_optim_results.coverage" NAME="sol_compare_optim_results Coverage Results" MODIFIED="1777088640343" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/Cantilever_example/result_cmp" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$monitor_dofs_layout.coverage" NAME="monitor_dofs_layout Coverage Results" MODIFIED="1775265902429" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/tests/others" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$Octet_Kelvin_modeling.coverage" NAME="Octet_Kelvin_modeling Coverage Results" MODIFIED="1778775414711" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cell_conn_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$test_threshold_proj.coverage" NAME="test_threshold_proj Coverage Results" MODIFIED="1773710970491" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$bridge.coverage" NAME="bridge Coverage Results" MODIFIED="1765854027018" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/letop_examples/bridge" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_Octet_Kelvin_SIMP.coverage" NAME="sol_Octet_Kelvin_SIMP Coverage Results" MODIFIED="1778829572947" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cell_conn_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cell_generation.coverage" NAME="cell_generation Coverage Results" MODIFIED="1765683685674" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$build_geom.coverage" NAME="build_geom Coverage Results" MODIFIED="1777954537274" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/3.2d_cell_conn" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$regularization_solver.coverage" NAME="regularization_solver Coverage Results" MODIFIED="1773040393948" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/top" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$mma_std.coverage" NAME="mma_std Coverage Results" MODIFIED="1775030059771" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/tests/optim" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$burgers_test.coverage" NAME="burgers_test Coverage Results" MODIFIED="1765966515191" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/solver" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$test1.coverage" NAME="test1 Coverage Results" MODIFIED="1765596401040" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_gripper_compliance.coverage" NAME="sol_gripper_compliance Coverage Results" MODIFIED="1778749297598" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/gripper_2d/gripper_simp" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cantilever_beam_top_test.coverage" NAME="cantilever_beam_top_test Coverage Results" MODIFIED="1773940411902" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$top58.coverage" NAME="top58 Coverage Results" MODIFIED="1779179691090" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/ODE_lsm_example" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_Octet_Kelvin.coverage" NAME="sol_Octet_Kelvin Coverage Results" MODIFIED="1778810845642" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/demos/cell_conn_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$denSlm_6x4.coverage" NAME="denSlm 6x4 Coverage Results" MODIFIED="1774542239594" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$level_set_functional.coverage" NAME="level_set_functional Coverage Results" MODIFIED="1765854517590" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/letop_src/levelset" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$sol_dblsm_3d_oc.coverage" NAME="sol_dblsm_3d_oc Coverage Results" MODIFIED="1778641353473" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archives/Cantilever_3d_example/oc_dblsm_3d" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$default_sol.coverage" NAME="default_sol Coverage Results" MODIFIED="1776843299196" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$mapppings.coverage" NAME="mapppings Coverage Results" MODIFIED="1774747023447" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/works/scripts" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$face_area_test.coverage" NAME="face_area_test Coverage Results" MODIFIED="1772614861365" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/tests" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$build_strut.coverage" NAME="build_strut Coverage Results" MODIFIED="1778826468692" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/cells" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$main.coverage" NAME="main Coverage Results" MODIFIED="1765596407176" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$cell_conn_top.coverage" NAME="cell_conn_top Coverage Results" MODIFIED="1777995311451" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/cellgen/benchmarks" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$_simp__cantilever_beam.coverage" NAME="(simp) cantilever beam Coverage Results" MODIFIED="1774970597732" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$.coverage" NAME=" Coverage Results" MODIFIED="1778590455499" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/tests" />
+    <SUITE FILE_PATH="coverage/TopologicalCellGeneration$test_allen_cahn.coverage" NAME="test_allen_cahn Coverage Results" MODIFIED="1773198627184" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />
+  </component>
+  <component name="github-copilot-workspace">
+    <instructionFileLocations>
+      <option value=".github/instructions" />
+    </instructionFileLocations>
+    <promptFileLocations>
+      <option value=".github/prompts" />
+    </promptFileLocations>
+  </component>
+</project>
