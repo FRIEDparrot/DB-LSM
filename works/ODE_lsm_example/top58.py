@@ -7,15 +7,15 @@ from scipy.sparse.linalg import spsolve
 def top58(nelx, nely, volfrac):
     # Algorithm parameters
     penal = 3
-    n_loop = 200
-    n_relax = 50
+    n_loop = 100
+    n_relax = 50    #  number of iterations used for volume relaxation
     dt = 0.01
     reg = 0.1
     n_reg = 4
 
     # Material properties
-    E = 1.0
-    E0 = 1.0
+    E = 210e9
+    E0 = 210e9
     Emin = 1e-8
     nu = 0.3
 
@@ -59,13 +59,13 @@ def top58(nelx, nely, volfrac):
     eleN1 = (
         np.arange(nely)[:, None]
         + np.arange(nelx)[None, :] * (nely + 1)
-    )
-
+    )   # numbering matrix 
+    # eNodeMap : mapping from the  element to the following node
     eleNode = (
         eleN1.ravel(order="F")[:, None]
         + np.array([0, nely + 1, nely + 2, 1])[None, :]
     )
-
+    # edofMap : 2dofs each node
     edofMat = np.repeat(2 * eleNode, 2, axis=1) + np.tile([0, 1], 4)
 
     nele = nelx * nely
@@ -77,7 +77,7 @@ def top58(nelx, nely, volfrac):
     # Boundary condition: cantilever beam
     F = np.zeros(ndof)
     load_node = (nely + 1) * nelx + int(np.ceil(nely / 2))
-    F[2 * load_node + 1] = -1.0
+    F[2 * load_node + 1] = -1.0 * 10 ** 6
 
     U = np.zeros(ndof)
 
@@ -113,13 +113,13 @@ def top58(nelx, nely, volfrac):
             * (E0 - Emin)
             * x ** (penal - 1)
             * ce
-        ).reshape((nely, nelx), order="F")
-
+        ).reshape((nely, nelx), order="F") 
+        # filter the sensitivity to the nodes 
         senLR = np.hstack([sen[:, [0]], sen]) + np.hstack([sen, sen[:, [-1]]])
         nodeSen = -(
             np.vstack([senLR, senLR[[-1], :]])
             + np.vstack([senLR[[0], :], senLR])
-        ) / 4.0
+        ) / 4.0  # average the sensitivity to the nodes 
 
         # Display results
         current_vol = np.sum(x) / nelx / nely
@@ -173,6 +173,7 @@ def top58(nelx, nely, volfrac):
         else:
             phi = phi0
 
+        # ========== filter the phi by a distance-based regularization ======= 
         # Design variable update
         s, t = np.meshgrid(
             np.arange(-1, 1.0001, 0.2),

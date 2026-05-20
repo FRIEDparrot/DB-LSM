@@ -25,7 +25,7 @@ def main():
         result_dir="mma_bridged/",
         result_filename="density_lsm_optim.xdmf",
     )
-    problem = CantileverDBLSMProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)
+    problem = CantileverDBLSMProblem(hole_x=12, hole_y=4, elx=150, ely=50, config=config)
     print("Begin Density-Based level set optimization")
     drv_config = DensityLSMDriverConfig(
         hole_nucleation=False,
