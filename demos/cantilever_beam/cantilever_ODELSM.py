@@ -6,7 +6,7 @@ import ufl
 from cellgen.benchmarks import initialize_cantilever_example_mid
 from cellgen.mechanics import strain, stress_e
 from cellgen.problems import ODELSMProblem, ODELSMProblemConfig
-from cellgen.utils import solve_linear_problem
+from cellgen.utils import LinearSolver
 
 
 class CantileverODELSMProblem(ODELSMProblem):
@@ -15,7 +15,7 @@ class CantileverODELSMProblem(ODELSMProblem):
             config: ODELSMProblemConfig,
             elx: int = 150,
             ely: int = 50,
-            hole_x: int = 8,
+            hole_x: int = 12,
             hole_y: int = 4,
             cond: str = "holes",
     ):
@@ -43,35 +43,27 @@ class CantileverODELSMProblem(ODELSMProblem):
         self.ds_load = ds_load
         self.traction = fem.Constant(msh, (0.0, -1.5e6))
 
-    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
+        # initialize the linear solver for the elasticity problem  
         u = ufl.TrialFunction(self.V2)
         v = ufl.TestFunction(self.V2)
         eps_u = strain(u)
         eps_v = strain(v)
-        sigma_u = stress_e(mu=mu, lmbda=lmbda, epsilon=eps_u)
-
+        self._mu = fem.Function(V0, name="mu")
+        self._lmbda = fem.Function(V0, name="lmbda")
+        sigma_u = stress_e(mu=self._mu, lmbda=self._lmbda, epsilon=eps_u) 
         a = ufl.inner(sigma_u, eps_v) * ufl.dx
         L = ufl.inner(self.traction, v) * self.ds_load
+        self._solver = LinearSolver(comm=msh.comm, a=a, bcs=self.bcs)
+        self._L_form = fem.form(L)
+        self._u_sol = fem.Function(self.V2, name="displacement_solution")
 
-        u_sol = fem.Function(self.V2)
-        solve_linear_problem(a, L, u_sol, bcs=self.bcs)
-        return u_sol
+    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
+        self._mu.x.array[:] = mu.x.array[:]
+        self._lmbda.x.array[:] = lmbda.x.array[:]
+        self._mu.x.scatter_forward()
+        self._lmbda.x.scatter_forward()
 
-
-def main() -> None:
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    cfg = ODELSMProblemConfig(
-        vol_frac=0.4,
-        max_iterations=100,
-        initialize_density_at_first=0.1,
-        result_dir="cantilever_odelsm_smoke_results",
-        save_all_iterations=True,
-        save_frequency=1,
-        write_csv_log=True,
-    )
-    problem = CantileverODELSMProblem(config=cfg)
-    problem.solve()
+        self._solver.solve(L_form=self._L_form, u=self._u_sol) 
+        return self._u_sol
 
 
-if __name__ == "__main__":
-    main()

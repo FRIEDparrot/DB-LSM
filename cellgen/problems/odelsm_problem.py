@@ -16,7 +16,6 @@ from cellgen.backend import ODELSMBackend, ODELSMBackendConfig, ObjectiveResult
 from cellgen.filters import DistanceBasedFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import effective_lame_params, effective_strain_energy, strain, stress_e
-from cellgen.plot import plot_function_pv
 from cellgen.optim import OptimizationHistory
 from cellgen.utils import (
     CachedL2Projector,
@@ -24,7 +23,6 @@ from cellgen.utils import (
     heaviside,
     min_mesh_size,
     node_mask_from_elem_mask,
-    nodal_volumes,
     volume_fraction_phi,
 )
 
@@ -65,11 +63,10 @@ class ODELSMProblemConfig:
     result_filename: str = "ode_lsm_optimization_results.xdmf"
     history_filename: str = "convergence_history.csv"
     save_all_iterations: bool = True
-    save_frequency: int = 10
+    save_frequency: int = 1
     save_levelset_image: bool = False
     write_csv_log: bool = True
     strict_boundary_mask: bool = False
-    norm_factor: float = 5.0
     objective_tolerance: float = 1.0e-4
     convergence_window: int = 5
     min_converged_iterations: int = 50
@@ -186,6 +183,7 @@ class ODELSMProblem(ABC):
         J_avg = J_cell / self.elem_vols
 
         rho_arr = rho_fn.x.array
+        # compute dJ_drho 
         dJ_drho = -cfg.penalty * (1.0 - cfg.rho_min) * rho_arr ** (cfg.penalty - 1.0) * J_avg
         if self.sensitivity_filter is not None:
             dJ_drho = self.sensitivity_filter.apply(dJ_drho, design_mask=self.design_mask)
@@ -243,19 +241,19 @@ class ODELSMProblem(ABC):
         phi_reg.x.scatter_forward()
         return phi_reg
 
-    # def _has_converged(self, objective_history: list[float], iteration: int) -> bool:
-    #     cfg = self.config
-    #     if iteration <= max(self._volume_relax_iterations(), cfg.min_converged_iterations):
-    #         return False
-    #     window = cfg.convergence_window
-    #     if len(objective_history) < window + 1:
-    #         return False
-    #     current = objective_history[-1]
-    #     if abs(current) <= 1e-12:
-    #         return False
-    #     recent = objective_history[-(window + 1):-1]
-    #     rel = [abs(current - prev) / abs(current) for prev in recent]
-    #     return all(val < cfg.objective_tolerance for val in rel)
+    def _has_converged(self, objective_history: list[float], iteration: int) -> bool:
+        cfg = self.config
+        if iteration <= max(self._volume_relax_iterations(), cfg.min_converged_iterations):
+            return False
+        window = cfg.convergence_window
+        if len(objective_history) < window + 1:
+            return False
+        current = objective_history[-1]
+        if abs(current) <= 1e-12:
+            return False
+        recent = objective_history[-(window + 1):-1]
+        rel = [abs(current - prev) / abs(current) for prev in recent]
+        return all(val < cfg.objective_tolerance for val in rel)
 
     def solve(self) -> fem.Function:
         r"""Solve the ODE-LSM topology optimization problem."""
@@ -296,9 +294,9 @@ class ODELSMProblem(ABC):
             phi.x.array[:] = phi_new.x.array
             phi.x.scatter_forward()
             objective_history.append(self.history.strain_energies[-1])
-            # if self._has_converged(objective_history, it + 1):
-            #     print("Convergence achieved.")
-            #     break
+            if self._has_converged(objective_history, it + 1):
+                print("Convergence achieved.")
+                break
 
         progress_bar.close()
         xdmf.close()

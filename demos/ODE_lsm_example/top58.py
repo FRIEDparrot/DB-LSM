@@ -77,7 +77,7 @@ def top58(nelx, nely, volfrac):
     # Boundary condition: cantilever beam
     F = np.zeros(ndof)
     load_node = (nely + 1) * nelx + int(np.ceil(nely / 2))
-    F[2 * load_node + 1] = -1.0 * 10 ** 6
+    F[2 * load_node + 1] = -1.5 * 10 ** 6
 
     U = np.zeros(ndof)
 
@@ -85,7 +85,7 @@ def top58(nelx, nely, volfrac):
     free_dofs = np.setdiff1d(np.arange(ndof), fixed_dofs)
 
     # Initial level-set and design variables
-    phi = 0.1 * np.ones((nely + 1, nelx + 1))
+    phi = 0.1 * np.ones((nely + 1, nelx + 1))   # all > 0
     x = np.ones(nele)
 
     obj = np.zeros(n_loop)
@@ -110,12 +110,14 @@ def top58(nelx, nely, volfrac):
         # Sensitivity analysis
         sen = (
             -penal
-            * (E0 - Emin)
+            * (E0 - 1e-3 * E0)
             * x ** (penal - 1)
             * ce
         ).reshape((nely, nelx), order="F") 
         # filter the sensitivity to the nodes 
         senLR = np.hstack([sen[:, [0]], sen]) + np.hstack([sen, sen[:, [-1]]])
+        
+        # made a negative of the node sensitivity to be consistent with the level-set evolution, which is based on the gradient descent of the objective function.
         nodeSen = -(
             np.vstack([senLR, senLR[[-1], :]])
             + np.vstack([senLR[[0], :], senLR])
@@ -141,9 +143,7 @@ def top58(nelx, nely, volfrac):
         yy, xx = np.meshgrid(np.arange(nely + 1), np.arange(nelx + 1), indexing="ij")
         ax.plot_surface(xx, yy, phi, cmap="viridis")
         ax.set_box_aspect((nelx / nely, 1, 1))
-        ax.set_title("Level-set function")
-
-        plt.pause(0.001)
+        ax.set_title("Level-set function") 
 
         # Level-set function evolution
         Gmax = volfrac + (1 - volfrac) * max(0.0, 1 - it / n_relax)
@@ -170,8 +170,10 @@ def top58(nelx, nely, volfrac):
 
         if it > n_relax and it % n_reg == 0:
             phi = reg * phi0
+            print(f"max phi: {np.max(phi):.4e}, min phi: {np.min(phi):.4e}")
         else:
             phi = phi0
+            print(f"max phi: {np.max(phi):.4e}, min phi: {np.min(phi):.4e}")
 
         # ========== filter the phi by a distance-based regularization ======= 
         # Design variable update
@@ -208,4 +210,4 @@ def top58(nelx, nely, volfrac):
 
 if __name__ == "__main__":
     # Example matching common cantilever tests
-    top58(nelx=60, nely=20, volfrac=0.5)
+    top58(nelx=150, nely=50, volfrac=0.5)

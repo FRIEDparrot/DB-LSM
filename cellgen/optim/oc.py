@@ -31,7 +31,7 @@ def monotone_bisection_search_phi(
         raise ValueError("Design nodal volume must be positive for bisection search.")
 
     phi_trial = phi_arr.copy()
-    for _ in range(max_iter):
+    for bisec_it in range(max_iter):
         Lmbda = 0.5 * (lb + ub)
         phi_trial = phi_arr.copy()
         phi_trial[nodal_mask] = phi_arr[nodal_mask] + dt * (beta_arr[nodal_mask] - Lmbda)
@@ -44,6 +44,9 @@ def monotone_bisection_search_phi(
             lb = Lmbda
         else:
             ub = Lmbda
+    if bisec_it == max_iter - 1:
+        print("Warning: Bisection search did not converge within the maximum number of iterations.")
+    
     Lmbda = 0.5 * (lb + ub)
     phi_trial = phi_arr.copy()
     phi_trial[nodal_mask] = phi_arr[nodal_mask] + dt * (beta_arr[nodal_mask] - Lmbda)
