@@ -13,8 +13,6 @@ def main():
         velocity_factor=1.0,
         result_dir="level_set_optim_results/L_bracket/",
         apply_allenChain_filter=True,
-        allenChain_filter_dt=0.05,
-        allenChain_filter_mobility=0.2,
         mu_lsm=1.0,
         volume_penalty=100.0,
         use_hilbertian_extension=True,
