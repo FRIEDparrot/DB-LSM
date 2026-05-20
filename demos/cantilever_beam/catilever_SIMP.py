@@ -12,7 +12,7 @@ from cellgen.utils.fast_linear_solver import solve_linear_problem
 class CantileverSIMPProblem(SIMPOptimProblem):
     def __init__(self, config: SIMPOptimProblemConfig):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(
-            L=1.0, H=0.5, elx=100, ely=50, hole_x=6, hole_y=4,
+            L=1.5, H=0.5, elx=150, ely=50, hole_x=6, hole_y=4,
         )
         V_rho = fem.functionspace(msh, ("DG", 0))
 

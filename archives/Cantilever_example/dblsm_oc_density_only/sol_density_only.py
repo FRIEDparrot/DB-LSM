@@ -21,9 +21,9 @@ def main():
         rho_max=1.0 - 1e-3,
         result_dir="results/",
         result_filename="density_lsm_optim.xdmf",
-        store_density_results=True,
+        store_best_result=True,
     )
-    problem = CantileverDBLSMProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)
+    problem = CantileverDBLSMProblem(hole_x=12, hole_y=4, elx=150, ely=50, config=config)
     print("Begin Density-Based level set optimization")
     drv_config = DensityLSMDriverConfig(
         hole_nucleation=False,

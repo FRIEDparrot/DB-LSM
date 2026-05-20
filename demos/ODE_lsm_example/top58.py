@@ -7,15 +7,15 @@ from scipy.sparse.linalg import spsolve
 def top58(nelx, nely, volfrac):
     # Algorithm parameters
     penal = 3
-    n_loop = 200
-    n_relax = 50
+    n_loop = 100
+    n_relax = 50    #  number of iterations used for volume relaxation
     dt = 0.01
     reg = 0.1
     n_reg = 4
 
     # Material properties
-    E = 1.0
-    E0 = 1.0
+    E = 210e9
+    E0 = 210e9
     Emin = 1e-8
     nu = 0.3
 
@@ -59,13 +59,13 @@ def top58(nelx, nely, volfrac):
     eleN1 = (
         np.arange(nely)[:, None]
         + np.arange(nelx)[None, :] * (nely + 1)
-    )
-
+    )   # numbering matrix 
+    # eNodeMap : mapping from the  element to the following node
     eleNode = (
         eleN1.ravel(order="F")[:, None]
         + np.array([0, nely + 1, nely + 2, 1])[None, :]
     )
-
+    # edofMap : 2dofs each node
     edofMat = np.repeat(2 * eleNode, 2, axis=1) + np.tile([0, 1], 4)
 
     nele = nelx * nely
@@ -77,7 +77,7 @@ def top58(nelx, nely, volfrac):
     # Boundary condition: cantilever beam
     F = np.zeros(ndof)
     load_node = (nely + 1) * nelx + int(np.ceil(nely / 2))
-    F[2 * load_node + 1] = -1.0
+    F[2 * load_node + 1] = -1.5 * 10 ** 6
 
     U = np.zeros(ndof)
 
@@ -85,7 +85,7 @@ def top58(nelx, nely, volfrac):
     free_dofs = np.setdiff1d(np.arange(ndof), fixed_dofs)
 
     # Initial level-set and design variables
-    phi = 0.1 * np.ones((nely + 1, nelx + 1))
+    phi = 0.1 * np.ones((nely + 1, nelx + 1))   # all > 0
     x = np.ones(nele)
 
     obj = np.zeros(n_loop)
@@ -110,16 +110,18 @@ def top58(nelx, nely, volfrac):
         # Sensitivity analysis
         sen = (
             -penal
-            * (E0 - Emin)
+            * (E0 - 1e-3 * E0)
             * x ** (penal - 1)
             * ce
-        ).reshape((nely, nelx), order="F")
-
+        ).reshape((nely, nelx), order="F") 
+        # filter the sensitivity to the nodes 
         senLR = np.hstack([sen[:, [0]], sen]) + np.hstack([sen, sen[:, [-1]]])
+        
+        # made a negative of the node sensitivity to be consistent with the level-set evolution, which is based on the gradient descent of the objective function.
         nodeSen = -(
             np.vstack([senLR, senLR[[-1], :]])
             + np.vstack([senLR[[0], :], senLR])
-        ) / 4.0
+        ) / 4.0  # average the sensitivity to the nodes 
 
         # Display results
         current_vol = np.sum(x) / nelx / nely
@@ -141,9 +143,7 @@ def top58(nelx, nely, volfrac):
         yy, xx = np.meshgrid(np.arange(nely + 1), np.arange(nelx + 1), indexing="ij")
         ax.plot_surface(xx, yy, phi, cmap="viridis")
         ax.set_box_aspect((nelx / nely, 1, 1))
-        ax.set_title("Level-set function")
-
-        plt.pause(0.001)
+        ax.set_title("Level-set function") 
 
         # Level-set function evolution
         Gmax = volfrac + (1 - volfrac) * max(0.0, 1 - it / n_relax)
@@ -170,9 +170,12 @@ def top58(nelx, nely, volfrac):
 
         if it > n_relax and it % n_reg == 0:
             phi = reg * phi0
+            print(f"max phi: {np.max(phi):.4e}, min phi: {np.min(phi):.4e}")
         else:
             phi = phi0
+            print(f"max phi: {np.max(phi):.4e}, min phi: {np.min(phi):.4e}")
 
+        # ========== filter the phi by a distance-based regularization ======= 
         # Design variable update
         s, t = np.meshgrid(
             np.arange(-1, 1.0001, 0.2),
@@ -207,4 +210,4 @@ def top58(nelx, nely, volfrac):
 
 if __name__ == "__main__":
     # Example matching common cantilever tests
-    top58(nelx=60, nely=20, volfrac=0.5)
+    top58(nelx=150, nely=50, volfrac=0.5)
