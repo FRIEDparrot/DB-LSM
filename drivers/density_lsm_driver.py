@@ -195,8 +195,7 @@ class DensityLSMDriver:
     def update(self) -> tuple[fem.Function, float, fem.Function]:
         """
         Update current level-set function phi by selected method
-
-        TODO: compatibility with masking
+        
         :return:
             J: float, value of objective
             phi_new: Function,
