@@ -31,6 +31,7 @@ from .sdf import (
 from .problems import (
     DensityLSMOptimProblem, DensityLSMProblemConfig,
     LevelSetOptimProblem, LevelSetProblemConfig,
+    ODELSMProblem, ODELSMProblemConfig,
     SIMPOptimProblem, SIMPOptimProblemConfig
 )
 from .filters import (
