@@ -1,2 +1,3 @@
 from .cantilever_3d_SIMP import Cantilever3dSIMPProblem
 from .cantilever_3d_DBLSM import Cantilever3dDBLSMProblem
+from .cantilever_3d_ODELSM import Cantilever3D_ODELSM_Problem
