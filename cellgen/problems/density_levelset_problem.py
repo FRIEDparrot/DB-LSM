@@ -302,28 +302,7 @@ class DensityLSMOptimProblem(
     def _build_levelset_backend(self) -> LevelSetTypeBackend:
         cfg = self.config
         lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(cfg)
-
-        # Compute effective global volume fraction for masked problems:
-        # # design region uses prescribed target volume, non-design uses the initial level-set phase.
-        # tdim = self.msh.topology.dim
-        # num_cells = self.msh.topology.index_map(tdim).size_local
-        # cells = np.arange(num_cells, dtype=np.int32)
-        # tags = np.where(self.elem_mask, 1, 0).astype(np.int32)  # 1: design, 0: non-design
-        # cell_tags = mesh.meshtags(self.msh, tdim, cells, tags)
-        # dxm = ufl.Measure("dx", domain=self.msh, subdomain_data=cell_tags)
-
-        # H_phi0 = heaviside_smooth(self.phi0)
-        # design_vol_local = fem.assemble_scalar(fem.form(1.0 * dxm(1)))
-        # non_design_solid_vol_local = fem.assemble_scalar(fem.form(H_phi0 * dxm(0)))
-        # total_vol_local = fem.assemble_scalar(fem.form(1.0 * ufl.dx(domain=self.msh)))
-
-        # design_vol = self.msh.comm.allreduce(design_vol_local, op=MPI.SUM)
-        # non_design_solid_vol = self.msh.comm.allreduce(non_design_solid_vol_local, op=MPI.SUM)
-        # total_vol = self.msh.comm.allreduce(total_vol_local, op=MPI.SUM)
-
-        # v_frac = (cfg.vol_frac * design_vol + non_design_solid_vol) / total_vol
-        # lsm_backend_config.vol_frac = v_frac
-
+        
         return LSMBackend(
             cfg=lsm_backend_config,
             msh=self.msh,
@@ -331,7 +310,6 @@ class DensityLSMOptimProblem(
             V_beta=self.V0,
             h_min=self.h_min,
             Delta=self.Delta,
-            velocity_bcs=[],
             nodal_mask=self.nodal_mask,
             elem_mask=self.elem_mask,
         )

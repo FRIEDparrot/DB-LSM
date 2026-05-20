@@ -20,7 +20,7 @@ from cellgen.backend import (
     LSMBackend, LSMBackendConfig, ObjectiveResult
 )
 from cellgen.optim import OptimizationHistory
-from cellgen.sdf import reinitialize_level_set
+from cellgen.sdf import reinitialize_level_set, normalize_levelset
 from cellgen.filters import (
     DistanceBasedFilter,
     HelmholtzFilter,
@@ -153,6 +153,14 @@ class LevelSetProblemConfig:
         default=3,
         metadata={"doc": "Number of iterations between level set reinitialization (default: 1, i.e., reinitialize every iteration)."}
     )
+    normalize_levelset: bool = field(
+        default=False,
+        metadata={"doc": "If True, normalize the level set function instead of reinitialization"}
+    )
+    norm_factor: float = field(
+        default=3.0,
+        metadata={"doc": "Normalization factor for level set function if normalize_levelset is True."}
+    )
 
 class LevelSetOptimProblem(ABC):
     r"""Define a Level-set Optimization problem
@@ -182,8 +190,6 @@ class LevelSetOptimProblem(ABC):
         velocity field V_n, and other scalar fields.
     phi0: fem.Function
         Initial level set function (signed distance function).
-    velocity_bcs: list[fem.DirichletBC]
-        Boundary conditions for the structural mechanics problem.
     design_mask: np.ndarray
         nodal mask  to restrict design domain (1 for designable nodes, 0 for fixed void/material nodes).
     """
@@ -194,7 +200,6 @@ class LevelSetOptimProblem(ABC):
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
                  config: LevelSetProblemConfig,
-                 velocity_bcs: list[fem.DirichletBC],
                  design_mask: np.ndarray = None,
                  ):
         self.config = config
@@ -207,10 +212,8 @@ class LevelSetOptimProblem(ABC):
         self.nodal_mask = node_mask_from_elem_mask(V1, self.design_mask, strict=config.strict_boundary_mask)
 
         self.h_min = min_mesh_size(msh)
-        self.phi = reinitialize_level_set(phi0, nodal_mask=self.nodal_mask)
-        self.Delta = 3.0 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
-
-        self._bcs_v = velocity_bcs
+        self.phi = self._reinitialize_level_set(phi0,  nodal_mask=self.nodal_mask)
+        self.Delta = 1.5 * self.h_min  # smoothing parameter for dirac delta and heaviside functions
         self.result_dir = config.result_dir
         self.history = OptimizationHistory()
 
@@ -222,7 +225,6 @@ class LevelSetOptimProblem(ABC):
             V_beta=self.V1,
             h_min=self.h_min,
             Delta=self.Delta,
-            velocity_bcs=self._bcs_v,
             elem_mask=self.design_mask,
             nodal_mask=self.nodal_mask,
         )
@@ -230,7 +232,6 @@ class LevelSetOptimProblem(ABC):
         if config.apply_helmholtz_filter:
             self.helmholtz_filter = HelmholtzFilter(
                 V=self.V1,
-                bcs=self._bcs_v,
                 h_min=self.h_min,
                 alpha=config.helmholtz_filter_alpha
             )
@@ -262,18 +263,13 @@ class LevelSetOptimProblem(ABC):
         # pre-compile the shape sensitivity expression
         V2 = fem.functionspace(self.msh, ("Lagrange", 1, (msh.geometry.dim, )))  # vector function space for displacement u
         self._u_interp = fem.Function(V2)
-        # self.phi_input = fem.Function(self.V1)
-        # phi_s = self.phi_input
-        V0 = fem.functionspace(self.msh, ("DG", 0))
-        self.V0 = V0
-        self.rho_input = fem.Function(V0)  # heaviside_smooth(phi_s, self.Delta)
-
-        mu, lmbda = effective_lame_params(E=self.mat.E, nu=self.mat.nu, rho=self.rho_input, penalty=3.0, rho_min=1e-3)
-        # sigma_s = effective_stress_u(
-        #     self.mat.mu, self.mat.lmbda, self._u_interp, rho_s, rho_min=1e-3
-        # )
+        self.phi_input = fem.Function(self.V1)
+        phi_s = self.phi_input
+        rho_s = heaviside(phi_s)
         epsilon_u = strain(self._u_interp)
-        sigma_u = stress_e(mu=mu, lmbda=lmbda, epsilon=epsilon_u)
+        sigma_u = effective_stress_u(
+            self.mat.mu, self.mat.lmbda, self._u_interp, rho_s, rho_min=1e-3
+        )
 
         self._beta_expr = fem.Expression(
             -ufl.inner(sigma_u, epsilon_u),
@@ -281,6 +277,20 @@ class LevelSetOptimProblem(ABC):
         )
         self._beta_fn = fem.Function(self.V1)
         self.timer = time.perf_counter()
+
+    def _reinitialize_level_set(self, phi: fem.Function, nodal_mask: np.ndarray) -> fem.Function:
+        """
+        Reinitialize the level set function to maintain it as a signed distance function.
+
+        :param phi: The input level set function to be reinitialized.
+        :param nodal_mask: A boolean array indicating which nodes are designable (True) and which are fixed (False).
+        :return: A new fem.Function representing the reinitialized level set function.
+        """
+        if self.config.normalize_levelset:
+            phi_reinit = normalize_levelset(phi, h_min=self.h_min, nodal_mask=nodal_mask, factor=self.config.norm_factor)
+        else:
+            phi_reinit = reinitialize_level_set(phi, nodal_mask=nodal_mask)
+        return phi_reinit
 
     @abstractmethod
     def compute_displacement(
@@ -318,12 +328,8 @@ class LevelSetOptimProblem(ABC):
         :param phi: Current level set function.
         :return: Normal velocity field V_n for level set update.
         """
-        # self.phi_input.x.array[:] = phi.x.array[:]
-        # self.phi_input.x.scatter_forward()  # update ghost values for parallel consistency
-        rho = fem.Function(self.V0)
-        rho.interpolate(fem.Expression(heaviside(phi), self.V0.element.interpolation_points))
-        self.rho_input.x.array[:] = rho.x.array[:]
-        self.rho_input.x.scatter_forward()  # update ghost values for parallel consistency
+        self.phi_input.x.array[:] = phi.x.array[:]
+        self.phi_input.x.scatter_forward()  # update ghost values for parallel consistency
         self._u_interp.x.array[:] = u.x.array[:]
         self._u_interp.x.scatter_forward()  # update ghost values for parallel consistency
 
@@ -331,8 +337,7 @@ class LevelSetOptimProblem(ABC):
         self._beta_fn.interpolate(self._beta_expr)
         self._beta_fn.x.scatter_forward()   # update ghost values after interpolation
         # normalize  beta to avoid too large/small values causing instability in level set update
-        beta_max = np.max(np.abs(self._beta_fn.x.array))
-
+        beta_max = np.max(np.abs(self._beta_fn.x.array)) 
         if beta_max > 1e-8:
             # make normalization
             self._beta_fn.x.array[:] /= beta_max  # normalize first
@@ -395,7 +400,7 @@ class LevelSetOptimProblem(ABC):
                 phi_new = self.allen_chain_filter.apply(phi_new, nodal_mask=self.nodal_mask)
 
             if it % self.config.reinit_interval == 0:
-                phi_reinit = reinitialize_level_set(phi_new, nodal_mask=self.nodal_mask)
+                phi_reinit = self._reinitialize_level_set(phi_new, nodal_mask=self.nodal_mask)
 
             # now if energy is computed with new phi, this is not consistent.
             self.post_processing(xdmf, progress_bar, phi, phi_reinit, u, it)

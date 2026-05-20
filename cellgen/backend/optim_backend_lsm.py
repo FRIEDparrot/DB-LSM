@@ -51,7 +51,6 @@ class LSMBackend(LevelSetTypeBackend):
             V_beta: fem.FunctionSpace,
             h_min: float,
             Delta: float,
-            velocity_bcs: list[fem.DirichletBC] | None = None,
             elem_mask: np.ndarray | None = None,
             nodal_mask: np.ndarray | None = None, 
     ) -> None:
@@ -61,7 +60,6 @@ class LSMBackend(LevelSetTypeBackend):
         self.V_beta = V_beta
         self.h_min = h_min
         self.Delta = Delta
-        self.bcs_v = velocity_bcs or []
 
         assert elem_mask is not None and nodal_mask is not None, "elem_mask and nodal_mask must be provided for LSMBackend."
         self.elem_mask = elem_mask
@@ -146,7 +144,7 @@ class LSMBackend(LevelSetTypeBackend):
             target_volume=self.cfg.vol_frac,   # this is for considering mask
             volume_penalty=self.cfg.volume_penalty,
             use_hilbertian_extension=self.cfg.use_hilbertian_extension,
-            bcs=self.bcs_v,
+            bcs=[],  # not pass any bcs to the velocity computation part 
             elem_mask=self.elem_mask,
         )
         self.last_velocity = V_n
