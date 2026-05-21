@@ -131,22 +131,25 @@ def initialize_cell_conn_2d(
         subdomain_id=1,
     )
 
-    def periodic_slave(xx):
-        return np.isclose(xx[1], 1.0, atol=1e-6)
+    # def periodic_slave(xx):
+    #     return np.isclose(xx[1], 1.0, atol=1e-6)
 
-    def periodic_relation(xx):
-        out_x = np.copy(xx)
-        out_x[1] = xx[1] - 1.0
-        return out_x
+    # def periodic_relation(xx):
+    #     out_x = np.copy(xx)
+    #     out_x[1] = xx[1] - 1.0
+    #     return out_x
 
-    mpc = MultiPointConstraint(V2)
-    mpc.create_periodic_constraint_geometrical(
-        V2,
-        periodic_slave,
-        periodic_relation,
-        bcs,
-    )
-    mpc.finalize()
+    # mpc = MultiPointConstraint(V2)
+    # mpc.create_periodic_constraint_geometrical(
+    #     V2,
+    #     periodic_slave,
+    #     periodic_relation,
+    #     bcs,
+    # )
+    # mpc.finalize()
+    
+    y_facets = mesh.locate_entities_boundary(msh, 1, lambda x: np.isclose(x[1], 0.0, atol=1e-6) | np.isclose(x[1], 1.0, atol=1e-6))
+    y_dofs = fem.locate_dofs_topological(V2, 1, y_facets)
 
     elem_center = element_centroids(msh)
     design_mask = np.logical_and(elem_center[:, 0] >= -0.5, elem_center[:, 0] <= 0.5)
@@ -162,7 +165,6 @@ def initialize_cell_conn_2d(
         bcs,
         ds_load,
         design_mask,
-        mpc,
         vf
     )
 

@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from cellgen.cells.data import (
+from cellgen.cells.data.strut_data_2d import (
     get_center_cross_data_2d,
     get_center_diamond_data_2d,
     get_cell_strut_data_2d,
@@ -23,14 +23,27 @@ from cellgen.cells.data import (
     get_triangle_lattice_data_2d,
     get_triple_contact_web_data_2d,
 )
+from cellgen.cells.data.strut_data_3d import (
+    get_cube_data,
+    get_face_centered_cubic_data,
+    get_enhanced_voxel_data,
+    get_kelvin_data,
+    get_octahedron_data,
+    get_octet_truss_data,
+    get_star_cube_data,
+    get_tesseract_data,
+    get_tetrahedron_data,
+    get_vintiles_data,
+    get_volume_center_data,
+)
 from cellgen.cells import StrutCell
 from cellgen.utils import Region
 from cellgen.cells.database.db_base import CellDatabase
 
 """
-lattice_db_2d.py
+lattice_db.py
 ================
-Build, persist, and sample a database of 2-D StrutCell objects.
+Build, persist, and sample a database of 2-D and 3D StrutCell objects.
 
 Each cell is stored as a lightweight ``CellRecord`` (name + params + arrays).
 ``StrutCell`` objects are reconstructed on demand so we never pickle live
@@ -112,7 +125,7 @@ def _t_grid(lo: float, hi: float, n: int = 5) -> List[float]:
 
 # (family_name, generator_fn, params_grid)
 # params_grid is a list of dicts; {} means the cell has no free parameters.
-CELL_SPECS: List[Tuple[str, Any, List[Dict[str, Any]]]] = [
+STRUT_SPECS_2D: List[Tuple[str, Any, List[Dict[str, Any]]]] = [
     # ---- fixed topology (single instance each) ----
     ("square",          get_square_strut_data_2d,      [{}]),
     ("face_center",    get_face_center_strut_data_2d,  [{}]),
@@ -172,13 +185,30 @@ CELL_SPECS: List[Tuple[str, Any, List[Dict[str, Any]]]] = [
     ),
 ]
 
+# 3-D families are fixed-topology records, so each spec has an empty parameter
+# list. Exclude lattices that are not mirror-symmetric with respect to both the
+# ``y`` and ``z`` planes.
+STRUT_SPECS_3D: List[Tuple[str, Any, List[Dict[str, Any]]]] = [
+    ("cube", get_cube_data, [{}]),
+    ("octahedron", get_octahedron_data, [{}]),
+    ("octet_truss", get_octet_truss_data, [{}]),
+    ("kelvin", get_kelvin_data, [{}]),
+    ("star_cube", get_star_cube_data, [{}]),
+    ("enhanced_voxel", get_enhanced_voxel_data, [{}]),
+    ("tesseract", get_tesseract_data, [{}]),
+    ("vintiles", get_vintiles_data, [{}]),
+    ("fcc", get_face_centered_cubic_data, [{}]),
+    ("volume_center", get_volume_center_data, [{}]),
+]
+
+
 
 # ---------------------------------------------------------------------------
 # LatticeDatabase
 # ---------------------------------------------------------------------------
 
 class StrutLatticeDatabase(CellDatabase[StrutCellRecord, StrutCell]):
-    """In-memory database of 2-D lattice cell records with persistence helpers.
+    """In-memory database of 2-D and 3-D lattice cell records with persistence helpers.
 
     Attributes
     ----------
@@ -196,6 +226,7 @@ class StrutLatticeDatabase(CellDatabase[StrutCellRecord, StrutCell]):
     @classmethod
     def build(
         cls,
+        specs: List[Tuple[str, Any, List[Dict[str, Any]]]] = STRUT_SPECS_2D,
         extra_specs: Optional[List[Tuple[str, Any, List[Dict[str, Any]]]]] = None,
         verbose: bool = True,
     ) -> StrutLatticeDatabase:
@@ -208,7 +239,6 @@ class StrutLatticeDatabase(CellDatabase[StrutCellRecord, StrutCell]):
         verbose :
             Print a summary line for each generated cell.
         """
-        specs = list(CELL_SPECS)
         if extra_specs:
             specs.extend(extra_specs)
 
