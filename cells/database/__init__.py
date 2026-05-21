@@ -1,1 +1,1 @@
-from .lattice_db_2d import StrutCellRecord, StrutLatticeDatabase
+from .strut_db_2d import StrutCellRecord, StrutLatticeDatabase
