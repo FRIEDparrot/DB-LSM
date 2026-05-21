@@ -20,7 +20,7 @@ def build_cells():
 
 def main():
     conn_pair = "StarCube_Kelvin"
-    for vol_frac in [0.05, 0.10, 0.15, 0.20, 0.25]:
+    for vol_frac in [0.1, 0.15, 0.2]:
         vf_str = f"{vol_frac:.3f}".replace(".", "_")
         print(f"Running optimization with volume fraction: {vf_str}")
         Octet_Cell, Kelvin_Cell = build_cells()

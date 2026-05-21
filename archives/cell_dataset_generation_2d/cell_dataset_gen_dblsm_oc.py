@@ -32,7 +32,12 @@ def main():
     sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
     for sample_idx, seed in enumerate(sample_seeds, start=1):
         cell1, cell2 = sample_random_cell_pair(seed=int(seed))
-        left_cell, right_cell = cell1.to_strut_cell(), cell2.to_strut_cell()
+        definition_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
+        left_cell, right_cell = (
+            cell1.to_strut_cell(region=definition_region), 
+            cell2.to_strut_cell(region=definition_region),
+        )
+        
         sample_tag = f"sample_{sample_idx:03d}_{cell1.name}_{cell2.name}"
         print(f"Begin cell connection generation for {cell1.name} and {cell2.name}")
         
