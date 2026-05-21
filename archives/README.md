@@ -17,3 +17,14 @@ the solution should start with :
 
 The compare should save under different folder with `cmp` base
 folder 
+
+
+### EXAMPLES USED IN THE ESSAY 
+#### 1. Chatper 3 (Mapping & Transferring)
+1. Cantilever example 
+2. MBB example (for the hole generation demonstration) 
+
+#### 2. Section 5 (Numerical Examples)
+1. L-bracket  
+2. 2D Lattice connection (dataset generation)
+3. 3D Lattice connection (dataset generation) 

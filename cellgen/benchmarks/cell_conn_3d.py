@@ -78,10 +78,10 @@ def build_geometry(
 def initialize_cell_conn_3d(
     cell1,
     cell2,
-    nx: int = 86,
+    nx: int = 80,
     ny: int = 28,
     nz: int = 28,
-    resolution=(28, 28, 28),
+    resolution=(40, 40, 40),
     diameter: float = 0.1,
     center_holes=(3, 3, 3),
     center_hole_radius: float = 0.08,
@@ -144,6 +144,25 @@ def initialize_cell_conn_3d(
         out_x = np.copy(xx)
         out_x[2] = xx[2] - 1.0
         return out_x
+    
+    # periodic constraint on cornor edge  
+    def periodic_relation_yyzz(xx):
+        out_x = np.copy(xx)
+        out_x[1] = xx[1] - 1.0
+        out_x[2] = xx[2] - 1.0
+        return out_x
+
+    def periodic_slave_yyzz(xx):
+        return np.isclose(xx[1], 1.0, atol=1e-5) & np.isclose(xx[2], 1.0, atol=1e-5)
+
+    def periodic_relation_yzzy(xx):
+        out_x = np.copy(xx)
+        out_x[1] = xx[1] - 1.0
+        out_x[2] = xx[2] + 1.0
+        return out_x
+    
+    def periodic_slave_yzzy(xx):
+        return np.isclose(xx[1], 1.0, atol=1e-5) & np.isclose(xx[2], 0.0, atol=1e-5)
 
     mpc = MultiPointConstraint(V2)
     mpc.create_periodic_constraint_geometrical(
@@ -156,6 +175,18 @@ def initialize_cell_conn_3d(
         V2,
         periodic_slave_z,
         periodic_relation_z,
+        bcs,
+    )
+    mpc.create_periodic_constraint_geometrical(
+        V2,
+        periodic_slave_yyzz,
+        periodic_relation_yyzz,
+        bcs,
+    )
+    mpc.create_periodic_constraint_geometrical(
+        V2,
+        periodic_slave_yzzy,
+        periodic_relation_yzzy,
         bcs,
     )
     mpc.finalize()
@@ -190,7 +221,7 @@ def main():
     mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_3d(
         cell1=Octet_Cell,
         cell2=Kelvin_Cell,
-        diameter=0.1
+        diameter=0.15
     )
     from cellgen.sdf import normalize_levelset 
     from cellgen.utils import node_mask_from_elem_mask 

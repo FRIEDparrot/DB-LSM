@@ -1,27 +1,3 @@
-"""
-lattice_db_2d.py
-================
-Build, persist, and sample a database of 2-D StrutCell objects.
-
-Each cell is stored as a lightweight ``CellRecord`` (name + params + arrays).
-``StrutCell`` objects are reconstructed on demand so we never pickle live
-gmsh / FEniCSx state.
-
-Typical usage
--------------
-Build once and save:
-
-    from lattice_db_2d import LatticeDatabase
-    db = LatticeDatabase.build()
-    db.save("lattice_db_2d.pkl")
-
-Load and sample two random cells:
-
-    db = LatticeDatabase.load("lattice_db_2d.pkl")
-    cell_a, cell_b = db.sample(2)          # returns StrutCell objects
-    records        = db.sample(2, as_records=True)   # returns CellRecord objects
-"""
-
 from __future__ import annotations
 
 import pickle
@@ -49,7 +25,31 @@ from cellgen.cells.data import (
 )
 from cellgen.cells import StrutCell
 from cellgen.utils import Region
+from cellgen.cells.database.db_base import CellDatabase
 
+"""
+lattice_db_2d.py
+================
+Build, persist, and sample a database of 2-D StrutCell objects.
+
+Each cell is stored as a lightweight ``CellRecord`` (name + params + arrays).
+``StrutCell`` objects are reconstructed on demand so we never pickle live
+gmsh / FEniCSx state.
+
+Typical usage
+-------------
+Build once and save:
+
+    from lattice_db_2d import LatticeDatabase
+    db = LatticeDatabase.build()
+    db.save("lattice_db_2d.pkl")
+
+Load and sample two random cells:
+
+    db = LatticeDatabase.load("lattice_db_2d.pkl")
+    cell_a, cell_b = db.sample(2)          # returns StrutCell objects
+    records        = db.sample(2, as_records=True)   # returns CellRecord objects
+"""
 
 # ---------------------------------------------------------------------------
 # CellRecord – lightweight, picklable descriptor of one lattice instance
@@ -177,7 +177,7 @@ CELL_SPECS: List[Tuple[str, Any, List[Dict[str, Any]]]] = [
 # LatticeDatabase
 # ---------------------------------------------------------------------------
 
-class StrutLatticeDatabase:
+class StrutLatticeDatabase(CellDatabase[StrutCellRecord, StrutCell]):
     """In-memory database of 2-D lattice cell records with persistence helpers.
 
     Attributes
