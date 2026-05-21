@@ -39,6 +39,35 @@ def _triangulate_vtk_topology(topology: np.ndarray) -> np.ndarray:
     return np.asarray(triangles, dtype=np.int32)
 
 
+def _triangulate_vtk_topology_with_cell_values(
+    topology: np.ndarray,
+    cell_values: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    r"""Build triangle connectivity together with piecewise-constant triangle values."""
+    triangles: list[list[int]] = []
+    triangle_values: list[float] = []
+    idx = 0
+    cell_idx = 0
+    total = len(topology)
+    while idx < total:
+        nverts = int(topology[idx])
+        idx += 1
+        if nverts <= 0:
+            continue
+        nodes = topology[idx:idx + nverts]
+        idx += nverts
+        cell_val = float(cell_values[cell_idx])
+        if nverts == 3:
+            triangles.append([int(nodes[0]), int(nodes[1]), int(nodes[2])])
+            triangle_values.append(cell_val)
+        elif nverts > 3:
+            for j in range(1, nverts - 1):
+                triangles.append([int(nodes[0]), int(nodes[j]), int(nodes[j + 1])])
+                triangle_values.append(cell_val)
+        cell_idx += 1
+    return np.asarray(triangles, dtype=np.int32), np.asarray(triangle_values, dtype=float)
+
+
 def _cell_to_point_values(
     topology: np.ndarray,
     cell_values: np.ndarray,
@@ -136,7 +165,32 @@ def save_threshold_contour_2d(
     r"""Save a black/white contour plot clipped by a scalar threshold."""
     if data_type == "cell":
         topology, _, geometry = plot.vtk_mesh(msh)
-        values = _cell_to_point_values(topology, values, geometry.shape[0])
+        triangles, triangle_values = _triangulate_vtk_topology_with_cell_values(topology, values)
+        triangulation = mtri.Triangulation(geometry[:, 0], geometry[:, 1], triangles)
+
+        fig, ax = plt.subplots(figsize=(4.5, 4.5), dpi=dpi)
+        binary_values = (triangle_values > threshold).astype(float)
+        ax.tripcolor(
+            triangulation,
+            facecolors=binary_values,
+            cmap=matplotlib.colors.ListedColormap(["white", "black"]),
+            vmin=0.0,
+            vmax=1.0,
+            shading="flat",
+            edgecolors="none",
+        )
+
+        ax.set_aspect("equal")
+        ax.set_xlim(float(np.min(geometry[:, 0])), float(np.max(geometry[:, 0])))
+        ax.set_ylim(float(np.min(geometry[:, 1])), float(np.max(geometry[:, 1])))
+        ax.axis("off")
+        ax.set_title(title, fontsize=11)
+
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(output_path, dpi=dpi, bbox_inches="tight", pad_inches=0.02)
+        plt.close(fig)
+        return
     elif data_type != "point":
         raise ValueError(f"Unsupported data_type: {data_type}")
     phi = values - threshold

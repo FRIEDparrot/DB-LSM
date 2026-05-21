@@ -222,5 +222,6 @@ def main():
             phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh), nodal_mask=nodal_mask)
             xdmf.write_function(phi0, float(time+1))
             xdmf.write_function(nodal_mask_fn, float(time+1))
+            
 if __name__ == "__main__":
     main()

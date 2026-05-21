@@ -4,14 +4,14 @@ import numpy as np
 from cellgen.cells import StrutCellRecord, StrutLatticeDatabase
 from cellgen.problems import (
     DensityLSMProblemConfig, DensityLSMDriverConfig,
-    SIMPOptimProblem, SIMPOptimProblemConfig
 )
 from cellgen.utils import Region
-from demos.cell_conn import CellConnDBLSMProblem, CellConnSIMPProblem
+from demos.cell_conn import CellConnDBLSMProblem
 
-os.chdir(os.path.dirname(os.path.realpath(__file__)))
+os.chdir(os.path.dirname(__file__))  # change working directory to the script's directory 
 
-database_path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "database/lattice_db_2d.pkl")
+database_path = os.path.join(os.path.dirname(__file__), "database/lattice_db_2d.pkl")
+print(f"Loading cell database from {database_path}...")
 db = StrutLatticeDatabase.load(database_path)
 
 
@@ -25,7 +25,7 @@ def sample_random_cell_pair(seed: int | None = None) -> tuple[StrutCellRecord, S
     return cell_left, cell_right
 
 
-if __name__ == "__main__":
+def main():
     run_seed = 42
     sample_num = 50
     rng = np.random.default_rng(run_seed)
@@ -35,34 +35,17 @@ if __name__ == "__main__":
         left_cell, right_cell = cell1.to_strut_cell(), cell2.to_strut_cell()
         sample_tag = f"sample_{sample_idx:03d}_{cell1.name}_{cell2.name}"
         print(f"Begin cell connection generation for {cell1.name} and {cell2.name}")
-        # generate a sample by SIMP with volume fraction 0.3
-        cfg_simp = SIMPOptimProblemConfig(
-            vol_frac=0.3,
-            max_iterations=50,
-            result_dir=f"./database/{sample_tag}",
-            result_filename=f"{sample_tag}_conn_simp_vf0.3.xdmf",
-            history_filename=f"{sample_tag}_conn_simp_history_vf0.3.csv",
-            store_density_results=True,
-            density_results_filename=f"{sample_tag}_conn_simp_density_vf0.3.npy",
-            penalty=3.0,
-            filter_radius=3.0,
-            backend="oc",
-            save_result_plot=True,
-            result_plot=f"{sample_tag}_conn_simp_density_vf0.3.png",
-        )
-        problem_simp = CellConnSIMPProblem(config=cfg_simp, cell_left=left_cell, cell_right=right_cell)
-        problem_simp.solve()
-
+        
         for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5, 0.65]:
             cfg = DensityLSMProblemConfig(
                 vol_frac=volume_frac,
                 max_iterations=70,
                 penalty=3.0,
                 density_filter_radius=1.5,
-                backend_type="mma",
+                backend_type="oc",
                 volume_penalty=1e5,
                 velocity_factor=0.6,  # for more stable refinement at the later stage
-                result_dir=f"./database/{sample_tag}",
+                result_dir=f"./database_dblsm_oc/{sample_tag}",
                 result_filename=f"{sample_tag}_conn_dblsm_vf{volume_frac}.xdmf",
                 history_filename=f"{sample_tag}_conn_dblsm_history_vf{volume_frac}.csv",
                 store_best_result=True,
@@ -78,3 +61,6 @@ if __name__ == "__main__":
             )
             problem.solve(driver_config=driver_config)
     print("End cell dataset generation")
+
+if __name__ == "__main__":    
+    main()
