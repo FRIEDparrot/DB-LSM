@@ -26,17 +26,17 @@ def main():
         Octet_Cell, Kelvin_Cell = build_cells()
         cfg = DensityLSMProblemConfig(
             vol_frac=vol_frac,
-            max_iterations=70,
+            max_iterations=50,
             backend_type="mma-bridged",
             use_HJ_steps=True,
             penalty=3.0,
-            result_dir=f"{conn_pair}/results_vf_{vf_str}P_fullcond",
+            result_dir=f"{conn_pair}/results_vf_{vf_str}P_rev",
             result_filename=f"cell_conn_dblsm_vol_frac_{vf_str}.xdmf",
             history_filename=f"cell_conn_dblsm_history_vol_frac_{vf_str}.csv",
             mma_auxiliary_penalty=1e8,
             density_filter_radius=1.5,
             norm_factor=5.0,
-            volume_penalty=1e4,  # increase volume penalty in H-J update steps
+            volume_penalty=1e3,  # increase volume penalty in H-J update steps
             strict_boundary_mask=True,
         )
         print("Starting optimization...")

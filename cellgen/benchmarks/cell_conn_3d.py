@@ -111,8 +111,7 @@ def initialize_cell_conn_3d(
 
     fixed_facets = mesh.locate_entities_boundary(msh, 2, fixed_bnd)
     fixed_dofs = fem.locate_dofs_topological(V2, 2, fixed_facets)
-    fixed_bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0, 0.0)), fixed_dofs, V2)
-    bcs = [fixed_bc]
+    fixed_bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0, 0.0)), fixed_dofs, V2) 
 
     load_boundary = mesh.locate_entities_boundary(msh, 2, load_bnd)
     ds_load = ufl.Measure(
@@ -138,32 +137,14 @@ def initialize_cell_conn_3d(
 
     def periodic_slave_z(xx):
         # exclude edges/corners to avoid over-constraining
-        return np.isclose(xx[2], 1.0, atol=1e-5) & ~np.isclose(xx[1], 0.0, atol=1e-5) &~np.isclose(xx[1], 1.0, atol=1e-5)
+        return np.isclose(xx[2], 0.0, atol=1e-5) & ~np.isclose(xx[1], 0.0, atol=1e-5) &~np.isclose(xx[1], 1.0, atol=1e-5)
 
     def periodic_relation_z(xx):
         out_x = np.copy(xx)
-        out_x[2] = xx[2] - 1.0
-        return out_x
-    
-    # periodic constraint on cornor edge  
-    def periodic_relation_yyzz(xx):
-        out_x = np.copy(xx)
-        out_x[1] = xx[1] - 1.0
-        out_x[2] = xx[2] - 1.0
-        return out_x
-
-    def periodic_slave_yyzz(xx):
-        return np.isclose(xx[1], 1.0, atol=1e-5) & np.isclose(xx[2], 1.0, atol=1e-5)
-
-    def periodic_relation_yzzy(xx):
-        out_x = np.copy(xx)
-        out_x[1] = xx[1] - 1.0
         out_x[2] = xx[2] + 1.0
         return out_x
     
-    def periodic_slave_yzzy(xx):
-        return np.isclose(xx[1], 1.0, atol=1e-5) & np.isclose(xx[2], 0.0, atol=1e-5)
-
+    bcs = [fixed_bc]
     mpc = MultiPointConstraint(V2)
     mpc.create_periodic_constraint_geometrical(
         V2,
@@ -177,20 +158,9 @@ def initialize_cell_conn_3d(
         periodic_relation_z,
         bcs,
     )
-    mpc.create_periodic_constraint_geometrical(
-        V2,
-        periodic_slave_yyzz,
-        periodic_relation_yyzz,
-        bcs,
-    )
-    mpc.create_periodic_constraint_geometrical(
-        V2,
-        periodic_slave_yzzy,
-        periodic_relation_yzzy,
-        bcs,
-    )
+    # On y=0 and y=1 faces: no displacement in y
     mpc.finalize()
-
+    
     elem_center = element_centroids(msh)
     design_mask = np.logical_and(elem_center[:, 0] >= -0.5, elem_center[:, 0] <= 0.5)
     return (
