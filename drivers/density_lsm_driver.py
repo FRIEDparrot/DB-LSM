@@ -39,8 +39,6 @@ class _ObjectiveCallingParams(NamedTuple):
 
 @dataclass(frozen=True)
 class DensityLSMDriverConfig:
-    normalize_factor: float = 5.0  # factor x min_mesh_size to normalize the levelset
-    # tolerance for compute oia between two methods for switching
     oia_switch_tolerance: float = -0.02  # oia threshold to switch to the better method
     # r in the criterion: nucleate when dJ/drho_i < r * min_j(B_j * dJ/drho_j)
     compare_min_interval: int = 5  # minimum number of iterations between comparisons (to avoid noise)
