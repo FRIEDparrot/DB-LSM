@@ -137,11 +137,20 @@ def initialize_cell_conn_3d(
 
     def periodic_slave_z(xx):
         # exclude edges/corners to avoid over-constraining
-        return np.isclose(xx[2], 0.0, atol=1e-5) & ~np.isclose(xx[1], 0.0, atol=1e-5) &~np.isclose(xx[1], 1.0, atol=1e-5)
+        return np.isclose(xx[2], 1.0, atol=1e-5) & ~np.isclose(xx[1], 0.0, atol=1e-5) &~np.isclose(xx[1], 1.0, atol=1e-5)
 
     def periodic_relation_z(xx):
         out_x = np.copy(xx)
-        out_x[2] = xx[2] + 1.0
+        out_x[2] = xx[2] - 1.0
+        return out_x
+    
+    def periodic_slave_edge_yz(xx):
+        return np.isclose(xx[1], 1.0, atol=1e-5) & np.isclose(xx[2], 1.0, atol=1e-5)
+
+    def periodic_relation_edge(xx):
+        out_x = np.copy(xx)
+        out_x[1] = xx[1] - 1.0
+        out_x[2] = xx[2] - 1.0
         return out_x
     
     bcs = [fixed_bc]
@@ -156,6 +165,12 @@ def initialize_cell_conn_3d(
         V2,
         periodic_slave_z,
         periodic_relation_z,
+        bcs,
+    )
+    mpc.create_periodic_constraint_geometrical(
+        V2,
+        periodic_slave_edge_yz,
+        periodic_relation_edge,
         bcs,
     )
     # On y=0 and y=1 faces: no displacement in y

@@ -20,13 +20,13 @@ def build_cells():
 
 def main():
     conn_pair = "StarCube_Kelvin"
-    for vol_frac in [0.13]:
+    for vol_frac in [0.05, 0.10, 0.15, 0.20, 0.25]:
         vf_str = f"{vol_frac:.3f}".replace(".", "_")
         print(f"Running optimization with volume fraction: {vf_str}")
         Octet_Cell, Kelvin_Cell = build_cells()
         cfg = DensityLSMProblemConfig(
             vol_frac=vol_frac,
-            max_iterations=50,
+            max_iterations=70,
             backend_type="mma-bridged",
             use_HJ_steps=True,
             penalty=3.0,
