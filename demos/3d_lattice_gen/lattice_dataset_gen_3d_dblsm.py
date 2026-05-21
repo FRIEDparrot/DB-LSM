@@ -1,10 +1,11 @@
 import os 
 import numpy as np
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 from cellgen import DensityLSMDriverConfig, DensityLSMOptimProblem, DensityLSMProblemConfig, Region
 from cellgen.cells import StrutLatticeDatabase, StrutCellRecord
 from demos.cell_conn import CellConnDBLSMProblem
+
+os.chdir(os.path.dirname(os.path.abspath(__file__))) 
 
 database_path = "./strut_lattice_database_3d.pkl"
 print(f"Loading cell database from {database_path}...")
@@ -37,12 +38,12 @@ def main():
         left_cell, right_cell = cell1.to_strut_cell(region=cell_def_region), cell2.to_strut_cell(region=cell_def_region)
         sample_tag = f"sample_{sample_idx:03d}_{cell1.name}_{cell2.name}"
         print(f"Begin cell connection generation for {cell1.name} and {cell2.name}")
-        for vol_frac in [0.2, 0.25, 0.3, 0.4, 0.5]:
+        for vol_frac in [0.1, 0.15, 0.2]:
             conn_pair = f"{sample_tag}_vf_{vol_frac:.2f}"
             vf_str = f"{vol_frac:.2f}".replace(".", "_")
             cfg = DensityLSMProblemConfig(
                 vol_frac=vol_frac,
-                max_iterations=70,
+                max_iterations=50,
                 backend_type="mma-bridged",
                 use_HJ_steps=True,
                 penalty=3.0,
@@ -64,10 +65,11 @@ def main():
                 config=cfg,
                 cell_left=left_cell,
                 cell_right=right_cell,
+                diameter=0.15,   # slightly increase the diameter to ensure connectivity  
+                dim=3,
             )
-            driver_cfg = DensityLSMDriverConfig(
-            )
-            problem.solve()
+            driver_cfg = DensityLSMDriverConfig()
+            problem.solve(driver_config=driver_cfg)
     # print("Dataset generation complete. Lattices saved in 'lattice_dataset_3d' directory.")
 
 
