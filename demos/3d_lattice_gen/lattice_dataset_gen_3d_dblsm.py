@@ -57,8 +57,8 @@ def main():
                 strict_boundary_mask=True,
                 store_best_result=True,
                 best_result_filename=f"best_result_vf{vf_str}.xdmf",
-                best_result_plot=True,
-                save_best_result_plot=f"best_result_plot_vf{vf_str}.png",
+                best_result_plot=f"best_result_plot_vf{vf_str}.png",
+                save_best_result_plot=True
             )
             print("solving connections : ", conn_pair) 
             problem = CellConnDBLSMProblem(

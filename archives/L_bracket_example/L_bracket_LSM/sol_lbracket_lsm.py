@@ -6,7 +6,7 @@ def main():
     os.chdir(os.path.dirname(__file__))
     config = LevelSetProblemConfig(
         vol_frac=0.4,
-        max_iterations=500,
+        max_iterations=1500,
         velocity_factor=3.0,
         result_dir="level_set_optim_results/L_bracket/",
         apply_allenChain_filter=True,
