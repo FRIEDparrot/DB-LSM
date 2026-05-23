@@ -124,8 +124,8 @@ class StrutCell(BaseCell):
         points = self.points
         grid = self.grid
         dim = self.dim
-        assert points.ndim == 2 and points.shape[1] == dim, "Points must be 2D coordinates"
-        assert grid.ndim == 2 and grid.shape[1] == 2, "Grid must be 2D indices"
+        assert (points.ndim == 2 or  points.ndim == 3) and points.shape[1] == dim, "Points must be 2D or 3D coordinates"
+        assert (grid.ndim == 2 or grid.ndim == 3) and grid.shape[1] == 2, "Grid must be 2D or 3D indices"
         assert np.all(np.sort(np.unique(grid.reshape(-1))) == np.arange(len(points))), \
             "Invalid grid, some points are floating or out of range"
         assert len(np.unique(grid, axis=0)) == len(grid), \

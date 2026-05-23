@@ -78,10 +78,10 @@ def build_geometry(
 def initialize_cell_conn_3d(
     cell1,
     cell2,
-    nx: int = 86,
+    nx: int = 80,
     ny: int = 28,
     nz: int = 28,
-    resolution=(28, 28, 28),
+    resolution=(40, 40, 40),
     diameter: float = 0.1,
     center_holes=(3, 3, 3),
     center_hole_radius: float = 0.08,
@@ -111,8 +111,7 @@ def initialize_cell_conn_3d(
 
     fixed_facets = mesh.locate_entities_boundary(msh, 2, fixed_bnd)
     fixed_dofs = fem.locate_dofs_topological(V2, 2, fixed_facets)
-    fixed_bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0, 0.0)), fixed_dofs, V2)
-    bcs = [fixed_bc]
+    fixed_bc = fem.dirichletbc(fem.Constant(msh, (0.0, 0.0, 0.0)), fixed_dofs, V2) 
 
     load_boundary = mesh.locate_entities_boundary(msh, 2, load_bnd)
     ds_load = ufl.Measure(
@@ -129,7 +128,7 @@ def initialize_cell_conn_3d(
 
     def periodic_slave_y(xx):
         # exclude edges/corners to avoid over-constraining
-        return np.isclose(xx[1], 1.0, atol=1e-5) & ~np.isclose(xx[2], 0.0, atol=1e-5) &~np.isclose(xx[2], 1.0, atol=1e-5)
+        return np.isclose(xx[1], 1.0, atol=1e-3) & ~np.isclose(xx[2], 0.0, atol=1e-3) &~np.isclose(xx[2], 1.0, atol=1e-3)
 
     def periodic_relation_y(xx):
         out_x = np.copy(xx)
@@ -138,13 +137,41 @@ def initialize_cell_conn_3d(
 
     def periodic_slave_z(xx):
         # exclude edges/corners to avoid over-constraining
-        return np.isclose(xx[2], 1.0, atol=1e-5) & ~np.isclose(xx[1], 0.0, atol=1e-5) &~np.isclose(xx[1], 1.0, atol=1e-5)
+        return np.isclose(xx[2], 1.0, atol=1e-3) & ~np.isclose(xx[1], 0.0, atol=1e-3) &~np.isclose(xx[1], 1.0, atol=1e-3)
 
     def periodic_relation_z(xx):
         out_x = np.copy(xx)
         out_x[2] = xx[2] - 1.0
         return out_x
+    
+    def periodic_slave_edge_y1z1(xx):
+        return np.isclose(xx[1], 1.0, atol=1e-3) & np.isclose(xx[2], 1.0, atol=1e-3)
 
+    def periodic_slave_edge_y0z1(xx):
+        return np.isclose(xx[1], 0.0, atol=1e-3) & np.isclose(xx[2], 1.0, atol=1e-3)
+    
+    def periodic_slave_edge_y1z0(xx):
+        return np.isclose(xx[1], 1.0, atol=1e-3) & np.isclose(xx[2], 0.0, atol=1e-3)
+
+    def periodic_relation_edge1(xx):
+        out_x = np.copy(xx)
+        out_x[1] = xx[1] - 1.0
+        out_x[2] = xx[2] - 1.0
+        return out_x
+    
+    def periodic_relation_edge2(xx):
+        out_x = np.copy(xx)
+        out_x[1] = xx[1] - 0.0
+        out_x[2] = xx[2] - 1.0
+        return out_x
+    
+    def periodic_relation_edge3(xx):
+        out_x = np.copy(xx)
+        out_x[1] = xx[1] - 1.0
+        out_x[2] = xx[2] - 0.0
+        return out_x
+    
+    bcs = [fixed_bc]
     mpc = MultiPointConstraint(V2)
     mpc.create_periodic_constraint_geometrical(
         V2,
@@ -158,8 +185,27 @@ def initialize_cell_conn_3d(
         periodic_relation_z,
         bcs,
     )
+    mpc.create_periodic_constraint_geometrical(
+        V2,
+        periodic_slave_edge_y1z1,
+        periodic_relation_edge1,
+        bcs,
+    )
+    mpc.create_periodic_constraint_geometrical(
+        V2,
+        periodic_slave_edge_y0z1,
+        periodic_relation_edge2,
+        bcs,
+    )
+    mpc.create_periodic_constraint_geometrical(
+        V2,
+        periodic_slave_edge_y1z0,
+        periodic_relation_edge3,
+        bcs,
+    )
+    # On y=0 and y=1 faces: no displacement in y
     mpc.finalize()
-
+    
     elem_center = element_centroids(msh)
     design_mask = np.logical_and(elem_center[:, 0] >= -0.5, elem_center[:, 0] <= 0.5)
     return (
@@ -190,7 +236,10 @@ def main():
     mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_3d(
         cell1=Octet_Cell,
         cell2=Kelvin_Cell,
-        diameter=0.1
+        diameter=0.15,
+        nx=100,
+        ny=32,
+        nz=32,
     )
     from cellgen.sdf import normalize_levelset 
     from cellgen.utils import node_mask_from_elem_mask 
@@ -198,7 +247,7 @@ def main():
     nodal_mask_fn = fem.Function(V1, name="nodal_mask")
     nodal_mask_fn.x.array[:] = nodal_mask.astype(np.float64)
     
-    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "./3d_cell_conn.xdmf", "w") as xdmf:
+    with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "./exm_init/3d_cell_conn.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
         xdmf.write_function(phi0, 0.0)
         xdmf.write_function(nodal_mask_fn, 0.0)
@@ -206,5 +255,6 @@ def main():
             phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh), nodal_mask=nodal_mask)
             xdmf.write_function(phi0, float(time+1))
             xdmf.write_function(nodal_mask_fn, float(time+1))
+            
 if __name__ == "__main__":
     main()

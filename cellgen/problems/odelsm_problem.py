@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 import os
 import time
+from pathlib import Path
 
 from dolfinx import fem, io, mesh, plot
 from dolfinx.fem import assemble_scalar
@@ -17,6 +18,7 @@ from cellgen.filters import DistanceBasedFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import effective_lame_params, effective_strain_energy, strain, stress_e
 from cellgen.optim import OptimizationHistory
+from cellgen.plot import save_threshold_contour_2d
 from cellgen.utils import (
     CachedL2Projector,
     element_volumes,
@@ -65,6 +67,8 @@ class ODELSMProblemConfig:
     save_all_iterations: bool = True
     save_frequency: int = 1
     save_levelset_image: bool = False
+    save_best_result_plot: bool = False
+    best_result_plot: str = "ode_lsm_best_result.png"
     write_csv_log: bool = True
     strict_boundary_mask: bool = False
     objective_tolerance: float = 1.0e-4
@@ -255,6 +259,29 @@ class ODELSMProblem(ABC):
         rel = [abs(current - prev) / abs(current) for prev in recent]
         return all(val < cfg.objective_tolerance for val in rel)
 
+    def _save_final_density_plot(self) -> None:
+        cfg = self.config
+        if not cfg.save_best_result_plot or self.msh.comm.size != 1 or self.msh.topology.dim != 2:
+            return
+
+        last_record = self.history.last()
+        rho_values = last_record.get("rho_snapshot")
+        if rho_values is None:
+            return
+        objective_val = self.history.strain_energies[-1] if self.history.strain_energies else float("nan")
+        rho_values = np.asarray(rho_values, dtype=float)
+        solid_frac = float(np.mean(rho_values[self.design_mask] > 0.5))
+        plot_path = Path(cfg.result_dir) / cfg.best_result_plot
+        title = f"J={objective_val:.4e}\nsolid={solid_frac:.3f}"
+        save_threshold_contour_2d(
+            msh=self.msh,
+            values=rho_values,
+            threshold=0.5,
+            title=title,
+            data_type="cell",
+            output_path=plot_path,
+        )
+
     def solve(self) -> fem.Function:
         r"""Solve the ODE-LSM topology optimization problem."""
         cfg = self.config
@@ -303,6 +330,7 @@ class ODELSMProblem(ABC):
         if cfg.write_csv_log:
             self.history.save_csv(os.path.join(cfg.result_dir, cfg.history_filename))
         self.phi = phi
+        self._save_final_density_plot()
         return phi
 
     def log_epoch(

@@ -38,7 +38,8 @@ class CellHomogenization:
         self.dim = dim
         self.lmbda, self.mu = mat.lmbda, mat.mu
         
-        msh, _, _ = io.gmsh.read_from_msh(filename, MPI.COMM_WORLD, gdim=dim)
+        msh_data = io.gmsh.read_from_msh(filename, MPI.COMM_WORLD, gdim=dim)
+        msh = msh_data.mesh
         msh = scale_mesh_to_unit(msh, unit_scale)
         self.msh = msh
         
@@ -55,29 +56,31 @@ class CellHomogenization:
         # define the function space 
         self.V = functionspace(self.msh, ("P", degree, (self.dim,)))  
         
-    def _periodic_indicator(self, x, direction=0, master=0.0, slave=1.0):
+    def _periodic_indicator(self, x, direction=0, masters=(0.0, 0.0, 0.0), slaves=(1.0, 1.0, 1.0)):
         """
         :param x:
         :param direction:
         :return:
         
         """
+        masters = np.asarray(masters)
+        slaves = np.asarray(slaves)
         if self.dim == 3:
             all_axis = set((0, 1, 2)) 
             # remove other axis
             all_axis.remove(direction)
             ax1, ax2 = tuple(all_axis)
             # set periodic condition at face only, remove edges and corners
-            at_ax1_edge = np.logical_or(np.isclose(x[ax1],master), np.isclose(x[ax1],slave))
-            at_ax2_edge = np.logical_or(np.isclose(x[ax2],master), np.isclose(x[ax2],slave))
+            at_ax1_edge = np.logical_or(np.isclose(x[ax1], masters[ax1]), np.isclose(x[ax1], slaves[ax1]))
+            at_ax2_edge = np.logical_or(np.isclose(x[ax2], masters[ax2]), np.isclose(x[ax2], slaves[ax2]))
             at_edges = np.logical_or(at_ax1_edge, at_ax2_edge)
-            return np.logical_and(np.isclose(x[direction], slave), np.logical_not(at_edges))
+            return np.logical_and(np.isclose(x[direction], slaves[direction]), np.logical_not(at_edges))
         else:
             other_axis = 1 - direction
             # set periodic condition at slave edge only, remove corner points
-            at_other_edge = np.logical_or(np.isclose(x[other_axis],master), np.isclose(x[other_axis],slave))
-            return np.logical_and(np.isclose(x[direction], slave), np.logical_not(at_other_edge))
-            
+            at_other_edge = np.logical_or(np.isclose(x[other_axis], masters[other_axis]), np.isclose(x[other_axis], slaves[other_axis]))
+            return np.logical_and(np.isclose(x[direction], slaves[direction]), np.logical_not(at_other_edge))
+             
     @staticmethod
     def _periodic_relation(x, direction=0, master=0.0, slave=1.0):
         """
@@ -87,19 +90,94 @@ class CellHomogenization:
         out_x = x.copy()
         out_x[direction] = x[direction] + master - slave # from slave surface to master surface
         return out_x
+
+    def _periodic_edge_indicator(self, x, directions=(0, 1), masters=(0.0, 0.0, 0.0), slaves=(1.0, 1.0, 1.0)):
+        """
+        Mark the interior of a slave-slave edge in 3-D.
+
+        :param x:
+        :param directions:
+        :return:
+        """
+        on_edge = np.ones(x.shape[1], dtype=bool)
+        for direction in directions:
+            on_edge = np.logical_and(on_edge, np.isclose(x[direction], slaves[direction]))
+
+        other_axis = tuple(set(range(self.dim)) - set(directions))
+        for direction in other_axis:
+            on_master = np.isclose(x[direction], masters[direction])
+            on_slave = np.isclose(x[direction], slaves[direction])
+            on_edge = np.logical_and(on_edge, np.logical_not(np.logical_or(on_master, on_slave)))
+        return on_edge
+
+    @staticmethod
+    def _periodic_edge_relation(x, directions=(0, 1), masters=(0.0, 0.0, 0.0), slaves=(1.0, 1.0, 1.0)):
+        """
+        Map a slave-slave edge onto the corresponding master-master edge.
+
+        :param x:
+        :param directions:
+        :return:
+        """
+        out_x = x.copy()
+        for direction in directions:
+            out_x[direction] = x[direction] + masters[direction] - slaves[direction]
+        return out_x
+
+    def _periodic_corner_indicator(self, x, slaves=(1.0, 1.0, 1.0)):
+        """
+        Mark the unique slave corner in 3-D.
+
+        :param x:
+        :return:
+        """
+        on_corner = np.ones(x.shape[1], dtype=bool)
+        for direction in range(self.dim):
+            on_corner = np.logical_and(on_corner, np.isclose(x[direction], slaves[direction]))
+        return on_corner
+
+    @staticmethod
+    def _periodic_corner_relation(x, masters=(0.0, 0.0, 0.0), slaves=(1.0, 1.0, 1.0)):
+        """
+        Map the slave corner onto the master corner in 3-D.
+
+        :param x:
+        :return:
+        """
+        out_x = x.copy()
+        for direction in range(len(masters)):
+            out_x[direction] = x[direction] + masters[direction] - slaves[direction]
+        return out_x
     
     def apply_periodic_bc(self, V, bcs, masters=(0.0, 0.0, 0.0), slaves=(1.0, 1.0, 1.0)):
         # Define boundary conditions -> periodic boundary conditions
+        masters = np.asarray(masters)
+        slaves = np.asarray(slaves)
         mpc = MultiPointConstraint(V = V)  # Define MPC object
         for direction in range(self.dim):
-            master = masters[direction]
-            slave = slaves[direction]
             mpc.create_periodic_constraint_geometrical(
                 V,
-                lambda x, d=direction:self._periodic_indicator(x, d, master, slave),
-                lambda x, d=direction:self._periodic_relation(x, d, master, slave),
+                lambda x, d=direction, masters=masters, slaves=slaves:self._periodic_indicator(x, d, masters, slaves),
+                lambda x, d=direction, masters=masters, slaves=slaves:self._periodic_relation(x, d, masters[d], slaves[d]),
                 bcs
             )
+        if self.dim == 3:
+            edge_directions = ((0, 1), (0, 2), (1, 2))
+            for directions in edge_directions:
+                mpc.create_periodic_constraint_geometrical(
+                    V,
+                    lambda x, dirs=directions, masters=masters, slaves=slaves:self._periodic_edge_indicator(x, dirs, masters, slaves),
+                    lambda x, dirs=directions, masters=masters, slaves=slaves:self._periodic_edge_relation(x, dirs, masters, slaves),
+                    bcs
+                )
+
+            mpc.create_periodic_constraint_geometrical(
+                V,
+                lambda x, slaves=slaves:self._periodic_corner_indicator(x, slaves),
+                lambda x, masters=masters, slaves=slaves:self._periodic_corner_relation(x, masters, slaves),
+                bcs
+            )
+        
         mpc.finalize()  # finalize creation of MPC constraints
         return mpc
 

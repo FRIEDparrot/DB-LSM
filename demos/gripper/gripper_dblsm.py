@@ -23,7 +23,7 @@ F_IN = 1.0e8
 class GripperDBLSMProblem(DensityLSMOptimProblem):
     """Density-bridged level-set gripper problem."""
 
-    def __init__(self, config: DensityLSMProblemConfig):
+    def __init__(self, config: DensityLSMProblemConfig,  use_compliance_target=False):
         mat, msh, V1, V2, phi0, bcs, ds_Fin, dS_Fout, design_mask = initialize_gripper_2d()
         V0 = fem.functionspace(msh, ("DG", 0))
         super().__init__(
@@ -35,7 +35,7 @@ class GripperDBLSMProblem(DensityLSMOptimProblem):
             config=config,
             design_mask=design_mask,
         )
-
+        self.use_compliance_target = use_compliance_target
         self.V2 = V2
         self.bcs = bcs
         self.ds_Fin = ds_Fin
@@ -43,8 +43,10 @@ class GripperDBLSMProblem(DensityLSMOptimProblem):
 
         u = ufl.TrialFunction(self.V2)
         v = ufl.TestFunction(self.V2)
-        k_in = fem.Constant(self.msh, K_IN)
-        k_out = fem.Constant(self.msh, K_OUT)
+        k_in = fem.Constant(self.msh, K_IN) if not use_compliance_target \
+            else fem.Constant(self.msh, K_IN*100) # scale ~1e8
+        k_out = fem.Constant(self.msh, K_OUT) if not use_compliance_target \
+            else fem.Constant(self.msh, K_OUT*100)  # same magnitude scale
 
         self._mu = fem.Function(self.V0)
         self._lmbda = fem.Function(self.V0)
@@ -58,8 +60,9 @@ class GripperDBLSMProblem(DensityLSMOptimProblem):
         a_kout = ufl.inner(k_out * ufl.avg(u)[1], ufl.avg(v)[1]) * self.dS_Fout
 
         traction_in = fem.Constant(self.msh, (F_IN, 0.0))
-        L_in = ufl.inner(traction_in, v) * self.ds_Fin
-
+        L_in = ufl.inner(traction_in, v) * self.ds_Fin if not use_compliance_target \
+            else ufl.inner(traction_in, v) * self.ds_Fin + ufl.inner(k_out * 0.01, ufl.avg(v)[1]) * self.dS_Fout 
+        
         self._u_sol = fem.Function(self.V2)
         self._solver = LinearSolver(
             comm=self.msh.comm,
@@ -85,6 +88,9 @@ class GripperDBLSMProblem(DensityLSMOptimProblem):
 
     @override
     def optim_target(self, rho: np.ndarray, return_sens: bool = True) -> DensityLSMOptimTargetResult:
+        if self.use_compliance_target:
+            # directly use compliance as target. not override the function
+            return super().optim_target(rho)
         cfg = self.config
         rho_filtered, rho_proj, drho_p_drho_f = self.filter_density(rho)
         mu, lmbda = effective_lame_params(
@@ -140,28 +146,3 @@ class GripperDBLSMProblem(DensityLSMOptimProblem):
             dJ_drho=dJ_drho_filtered,
             beta=beta,
         )
-
-
-def main() -> None:
-    os.chdir(os.path.dirname(__file__))
-    cfg = DensityLSMProblemConfig(
-        vol_frac=0.25,
-        max_iterations=150,
-        backend_type="mma",
-        use_HJ_steps=False,
-        result_dir="gripper_dbslm_mma_results",
-        result_filename="gripper_dbslm_mma.xdmf",
-        history_filename="gripper_dbslm_mma_history.csv",
-        mma_auxiliary_penalty=1.0e8,
-        penalty=3.5,
-        norm_factor=3.0,
-        mma_log_constraint=False,
-        apply_proj_filter=False,
-        apply_allen_chain_filter=False,
-    )
-    problem = GripperDBLSMProblem(cfg)
-    problem.solve()
-
-
-if __name__ == "__main__":
-    main()

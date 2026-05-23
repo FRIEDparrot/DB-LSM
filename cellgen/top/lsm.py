@@ -64,8 +64,6 @@ def compute_velocity_field(
     Parameters mirror the class-based implementation so other modules can
     reuse the velocity construction without duplicating logic.
     """
-    # TODO : remove this after running all cases  
-    assert elem_mask is not None, "elem_mask is required for volume fraction calculation in compute_velocity_field"
     mu_lsm_const = fem.Constant(msh, mu_lsm)
 
     grad_phi = ufl.grad(phi)

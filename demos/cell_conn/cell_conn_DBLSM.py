@@ -40,7 +40,7 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
             # Override volume fraction to be the average of the two cells' volume fractions.
             config.vol_frac = vf
             print("Setting initial volume fraction to {:.3f} based on cell geometries.".format(vf))
-        config.strict_boundary_mask=True # enforce strict boundary mask
+        config.strict_boundary_mask=False 
         super().__init__(
             mat=mat,
             msh=msh,

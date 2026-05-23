@@ -39,8 +39,6 @@ class _ObjectiveCallingParams(NamedTuple):
 
 @dataclass(frozen=True)
 class DensityLSMDriverConfig:
-    normalize_factor: float = 5.0  # factor x min_mesh_size to normalize the levelset
-    # tolerance for compute oia between two methods for switching
     oia_switch_tolerance: float = -0.02  # oia threshold to switch to the better method
     # r in the criterion: nucleate when dJ/drho_i < r * min_j(B_j * dJ/drho_j)
     compare_min_interval: int = 5  # minimum number of iterations between comparisons (to avoid noise)
@@ -393,13 +391,14 @@ class DensityLSMDriver:
             beta_g = 8
             exp_arg = np.exp(np.clip(-beta_g * phi_design, -50.0, 50.0))
             boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
-            dJ_dphi_arr = dJ_drho * boundary_coef
+            # drho_dphi_nom =  drho_dphi * 4 / (alpha * beta_g)  # gradient normalization 
+            dJ_dphi_arr = dJ_drho * boundary_coef  
             objective = ObjectiveResult(value=J, gradient=dJ_dphi_arr)
             phi_new_design: np.ndarray = self.problem.density_bridged_backend.update(
                 design_field=phi_design,
                 objective=objective,
                 dc_drho=dJ_drho,
-                alpha=alpha,
+                alpha=1.0,   # use 1.0 as the alpha 
                 beta=beta_g,
             )
         else:

@@ -9,7 +9,7 @@ os.chdir(os.path.dirname(__file__))
 def main():
     config = DensityLSMProblemConfig(
         vol_frac=0.25,
-        max_iterations=80,
+        max_iterations=100,
         use_HJ_steps=True,
         backend_type="mma-bridged",
         penalty=3.0,
@@ -17,7 +17,7 @@ def main():
         result_dir=f"results_mma_bridged_100_epoch",
         result_filename=f"density_3d_result.xdmf",
         history_filename=f"dblsm_3d_history.csv",
-        mma_auxiliary_penalty=1e8,  # larger penalty to ensure the volume constraint is satisfied
+        mma_auxiliary_penalty=2e8,  # larger penalty to ensure the volume constraint is satisfied
     )
     drv_config = DensityLSMDriverConfig()
     print("Starting optimization...")
