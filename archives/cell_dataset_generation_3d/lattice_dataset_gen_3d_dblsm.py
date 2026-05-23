@@ -27,7 +27,7 @@ def main():
     sample_num = 20
     rng = np.random.default_rng(run_seed)
     lattice_db = StrutLatticeDatabase.load(
-        "strut_lattice_database_3d.pkl",
+        "./database/strut_lattice_database_3d.pkl",
     )
     lattice_db.summary()
     sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
@@ -47,9 +47,9 @@ def main():
                 backend_type="mma-bridged",
                 use_HJ_steps=True,
                 penalty=3.0,
-                result_dir=f"results_{sample_tag}",
-                result_filename=f"cell_conn_dblsm_vol_frac_{vf_str}.xdmf",
-                history_filename=f"cell_conn_dblsm_history_vol_frac_{vf_str}.csv",
+                result_dir=f"database_dblsm/results_{sample_tag}",
+                result_filename=f"cell_conn_vol_frac_{vf_str}.xdmf",
+                history_filename=f"cell_conn_history_vol_frac_{vf_str}.csv",
                 mma_auxiliary_penalty=1e8,
                 density_filter_radius=1.5,
                 norm_factor=5.0,

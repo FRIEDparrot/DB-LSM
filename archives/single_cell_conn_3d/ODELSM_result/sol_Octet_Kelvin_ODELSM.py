@@ -1,11 +1,11 @@
 import numpy as np
 
-from cellgen.problems import DensityLSMProblemConfig, DensityLSMDriverConfig
+from cellgen.problems import ODELSMProblemConfig
 from cellgen.cells import StrutCell
 from cellgen.cells.data import get_octet_truss_data, get_cross_lattice_data, get_kelvin_data, get_star_cube_data
 from cellgen.utils import Region
 
-from demos.cell_conn import CellConnDBLSMProblem
+from demos.cell_conn import CellConnODELSMProblem
 
 import os
 os.chdir(os.path.dirname(__file__))
@@ -20,27 +20,17 @@ def build_cells():
 
 def main():
     conn_pair = "StarCube_Kelvin"
-    for vol_frac in [0.1]:
+    for vol_frac in [0.1, 0.15]:
         vf_str = f"{vol_frac:.3f}".replace(".", "_")
         print(f"Running optimization with volume fraction: {vf_str}")
         Octet_Cell, Kelvin_Cell = build_cells()
-        cfg = DensityLSMProblemConfig(
+        cfg = ODELSMProblemConfig(
             vol_frac=vol_frac,
             max_iterations=70,
-            backend_type="mma-bridged",
-            use_HJ_steps=True,
-            penalty=3.0,
-            result_dir=f"{conn_pair}_dblsm/results_vf_{vf_str}",
-            result_filename=f"cell_conn_dblsm_vol_frac_{vf_str}.xdmf",
-            history_filename=f"cell_conn_dblsm_history_vol_frac_{vf_str}.csv",
-            mma_auxiliary_penalty=1e8,
-            density_filter_radius=1.5,
-            norm_factor=3.0,
-            volume_penalty=1e3,  # increase volume penalty in H-J update steps
-            strict_boundary_mask=False,
+            result_dir=f"{conn_pair}_odelsm/results_{conn_pair}/{conn_pair}_vf_{vf_str}",
         )
         print("Starting optimization...")
-        problem = CellConnDBLSMProblem(
+        problem = CellConnODELSMProblem(
             cell_left=Octet_Cell,
             cell_right=Kelvin_Cell,
             config=cfg,
@@ -56,3 +46,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
