@@ -43,11 +43,11 @@ def main():
             vf_str = f"{vol_frac:.2f}".replace(".", "_")
             cfg = DensityLSMProblemConfig(
                 vol_frac=vol_frac,
-                max_iterations=50,
+                max_iterations=70,
                 backend_type="mma-bridged",
                 use_HJ_steps=True,
                 penalty=3.0,
-                result_dir=f"{conn_pair}/results_vf_{vf_str}P_rev",
+                result_dir=f"results_{sample_tag}",
                 result_filename=f"cell_conn_dblsm_vol_frac_{vf_str}.xdmf",
                 history_filename=f"cell_conn_dblsm_history_vol_frac_{vf_str}.csv",
                 mma_auxiliary_penalty=1e8,

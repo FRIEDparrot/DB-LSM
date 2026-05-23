@@ -83,7 +83,8 @@ def vol_constraint_phi(phi: np.ndarray,
     :param beta:
     :return:
     """
-    rho = rho_from_phi(phi, alpha=1.0, V_f=vol_frac, beta=beta)
+    # here alpha always use 1.0, use the solid fraction as the volume constraint 
+    rho = rho_from_phi(phi, alpha=alpha, V_f=vol_frac, beta=beta)
     g = np.dot(rho, nodal_vols) / total_volume - vol_frac
     dg_dh = nodal_vols / total_volume    # compute partial g / partial phi using chain rule
     exp_arg = np.exp(np.clip(-beta * phi, -50.0, 50.0))

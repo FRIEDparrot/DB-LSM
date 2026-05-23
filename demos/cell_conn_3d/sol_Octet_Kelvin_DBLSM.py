@@ -20,7 +20,7 @@ def build_cells():
 
 def main():
     conn_pair = "StarCube_Kelvin"
-    for vol_frac in [0.1, 0.15, 0.2]:
+    for vol_frac in [0.1]:
         vf_str = f"{vol_frac:.3f}".replace(".", "_")
         print(f"Running optimization with volume fraction: {vf_str}")
         Octet_Cell, Kelvin_Cell = build_cells()
@@ -30,14 +30,14 @@ def main():
             backend_type="mma-bridged",
             use_HJ_steps=True,
             penalty=3.0,
-            result_dir=f"{conn_pair}/results_vf_{vf_str}P_rev",
+            result_dir=f"{conn_pair}_dblsm/results_vf_{vf_str}",
             result_filename=f"cell_conn_dblsm_vol_frac_{vf_str}.xdmf",
             history_filename=f"cell_conn_dblsm_history_vol_frac_{vf_str}.csv",
             mma_auxiliary_penalty=1e8,
             density_filter_radius=1.5,
-            norm_factor=5.0,
+            norm_factor=3.0,
             volume_penalty=1e3,  # increase volume penalty in H-J update steps
-            strict_boundary_mask=True,
+            strict_boundary_mask=False,
         )
         print("Starting optimization...")
         problem = CellConnDBLSMProblem(
@@ -46,6 +46,9 @@ def main():
             config=cfg,
             dim=3,
             diameter=0.15,
+            nx=80,
+            ny=28,
+            nz=28,
         )
         print("Optimization problem initialized. Starting solve...")
         problem.solve()
