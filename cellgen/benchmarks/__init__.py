@@ -1,4 +1,5 @@
 from .init_holes import initialize_holes
+from .ALCOA_aircraft_bracket_3d import initialize_alcoa_bracket_3d
 from .cantilever_beam_mid import initialize_cantilever_example_mid
 from .cantilever_beam_btm import initialize_cantilever_example_bottom
 try:
