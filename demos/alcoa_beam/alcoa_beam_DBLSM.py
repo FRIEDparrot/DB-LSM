@@ -18,7 +18,7 @@ class AlcoaBeamDBLSMConfig(DensityLSMOptimProblem):
         self._lmbda = fem.Function(self.V0) 
         
         # apply a surface traction on the ring  
-        traction = fem.Constant(self.msh, (0.0, 0.0, -1e5))
+        traction = fem.Constant(self.msh, (0.0, 0.0, -1e5))   # this should also be adjusted
 
         u, v = ufl.TrialFunction(self.V2), ufl.TestFunction(self.V2)
         epsilon_u = strain(u)
