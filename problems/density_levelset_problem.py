@@ -138,7 +138,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     #     Module cellgen.optim.optim_backend_oc.OCBackendConfig
     # ========================================================================================
     penalty: float = 3.0
-    backend_type: DENSITY_LSM_BACKEND_TYPE = "oc"
+    backend_type: DENSITY_LSM_BACKEND_TYPE = "mma-bridged"  # default backend
     rho_min: float = 1e-3
     rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
     # MMA backend controls (used by both "mma" and "mma-bridged" backends)

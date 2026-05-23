@@ -24,7 +24,8 @@ def initialize_holes(
 
     :param phi0: level set function to be initialized, should be defined on the whole domain
     :param region: target region to place the holes
-    :param holes: number of holes in each dimension
+    :param holes: number of holes in each dimension, e.g. (6, 2) for 6 holes in x and 2 holes in y.
+        Can also be a single integer to specify the same number of holes in all dimensions.
     :param void_factors: spacing scale between neighboring holes, in units of radius
     :param radius: radius of the holes to be placed
     """
@@ -42,8 +43,7 @@ def initialize_holes(
     )
     if dim == 3:
         in_region &= (z >= region.zmin) & (z <= region.zmax)
-
-    phi0.x.array[in_region] = 1.0
+    
     deltas = region.deltas
     totals = holes * 2.0 * radius + (holes - 1) * radius * void_factors
 
@@ -78,5 +78,4 @@ def initialize_holes(
                     hole_sdf = np.sqrt((x - cx)**2 + (y - cy)**2 + (z - cz)**2) - radius
                     phi0.x.array[in_region] = np.minimum(phi0.x.array[in_region], hole_sdf[in_region])
     phi0.x.scatter_forward()
-    phi0 = reinitialize_level_set(phi0)
     return phi0

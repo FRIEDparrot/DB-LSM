@@ -10,10 +10,8 @@ from cellgen.utils import Region, element_centroids, min_mesh_size
 
 from dolfinx.io import XDMFFile
 
-
 """
 3d cantilever problem, used for the simplest 3d case test
-
 """
 
 def initialize_cantilever_3d(
