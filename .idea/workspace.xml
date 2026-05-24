@@ -4,7 +4,11 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="199e290d-0b42-4de8-a7e2-d4d59f557dc7" name="Changes" comment="" />
+    <list default="true" id="199e290d-0b42-4de8-a7e2-d4d59f557dc7" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density/mma_bridged/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density/mma_bridged/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_density.npy" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_density.npy" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_history.csv" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
