@@ -13,7 +13,7 @@ class CantileverODELSMProblem(ODELSMProblem):
     def __init__(
             self,
             config: ODELSMProblemConfig,
-            elx: int = 150,
+            elx: int = 100,
             ely: int = 50,
             hole_x: int = 12,
             hole_y: int = 4,

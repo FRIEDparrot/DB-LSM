@@ -15,6 +15,7 @@ letop
 **/*.step
 **/*.stl
 **/*.pvtu
+**/*.pyc
 
 **/iter_*.png
 **/*.bak

@@ -5,14 +5,24 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="199e290d-0b42-4de8-a7e2-d4d59f557dc7" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/level_set_optim_results/L_bracket/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/level_set_optim_results/L_bracket/convergence_history.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/sol_lbracket_lsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/sol_lbracket_lsm.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM_inplace/l_beam.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM_inplace/lsm_results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM_inplace/lsm_results/history.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/cellgen/drivers/density_lsm_driver.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/drivers/density_lsm_driver.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/cellgen/problems/density_levelset_problem.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/problems/density_levelset_problem.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/cellgen/problems/level_set_problem.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/problems/level_set_problem.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/demos/L_bracket/lbeam_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/L_bracket/lbeam_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only/results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only/results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only/sol_density_only.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only/sol_density_only.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_oc_density_only/results/dblsm_best_result.npy" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_oc_density_only/results/dblsm_best_result.npy" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_oc_density_only/results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_oc_density_only/results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/levelset_method/level_set_optim_ubc/convergence_history.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/levelset_method/sol_levelset.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/levelset_method/sol_levelset.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_density.npy" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_density.npy" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/sol_cantilever_mma.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/sol_cantilever_mma.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_density.npy" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_density.npy" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/sol_cantilever_top.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/sol_cantilever_top.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_LevelSet.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_LevelSet.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_ODELSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_ODELSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_beam/catilever_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_beam/catilever_SIMP.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -329,7 +339,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "ai.playground.ignore.import.keys.banner.in.settings": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "master",
+    "git-widget-placeholder": "main",
     "last_opened_file_path": "E:/works/TopologicalCellGeneration/demos/cell_conn_3d",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
@@ -418,6 +428,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/demos/1.cantilever_beam/cantilever_den_lsm/sol_mma_bridged.py" />
@@ -442,6 +453,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/demos/1.cantilever_beam/cantilever_den_lsm/sol_mma_density.py" />
@@ -466,6 +478,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/schedulers/test_density_lsm_scheduler.py" />
@@ -490,6 +503,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_levelset/cantelever_beam_levelset.py" />
@@ -514,6 +528,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_simp/cantilever_top.py" />
@@ -538,6 +553,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/2.mbb beam/simp_mbb_exm.py" />
@@ -562,6 +578,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_simp/cantilever_mma.py" />
@@ -586,6 +603,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/works/performance_opt/dblsm_density_perform.py" />
@@ -610,6 +628,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="E:\works\TopologicalCellGeneration\works\performance_opt\dblsm_lsm_perform.py" />
@@ -634,6 +653,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="E:\works\TopologicalCellGeneration\archives\MBB_example\simp_oc_50\default_sol.py" />
@@ -658,6 +678,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/demos/1.cantilever_beam/cantilever_den_lsm/sol_density_only.py" />
@@ -682,6 +703,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/demos/1.cantilever_beam/cantilever_den_lsm/sol_main.py" />
@@ -706,6 +728,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/sdf/level_set_reinit_test.py" />
@@ -730,6 +753,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/optim/mma_example.py" />
@@ -754,6 +778,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/sol_gripper_mechanical.py" />
@@ -778,6 +803,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/top/test_allen_cahn.py" />
@@ -802,6 +828,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/top/test_lsm_density.py" />
@@ -826,6 +853,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tests/filters/threshold_proj_filter_test.py" />
@@ -847,6 +875,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="_new_additionalArguments" value="&quot;&quot;" />
@@ -864,6 +893,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="_new_additionalArguments" value="&quot;&quot;" />
@@ -881,6 +911,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="_new_additionalArguments" value="&quot;&quot;" />
@@ -898,6 +929,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="_new_additionalArguments" value="&quot;&quot;" />
@@ -915,6 +947,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="RUN_TOOL" value="" />
       <option name="_new_additionalArguments" value="&quot;&quot;" />
@@ -960,8 +993,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-9b0f141eb926-JavaScript-PY-253.31033.139" />
-        <option value="bundled-python-sdk-2653e85de345-6d6dccd035ac-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-253.31033.139" />
+        <option value="bundled-js-predefined-d6986cc7102b-3bd3a6803838-JavaScript-PY-261.22158.340" />
+        <option value="bundled-python-sdk-b63d5a1f7c97-b61e75351b1f-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.22158.340" />
       </set>
     </attachedChunks>
   </component>
@@ -1104,6 +1137,7 @@
       <workItem from="1779178771372" duration="4798000" />
       <workItem from="1779248881400" duration="3386000" />
       <workItem from="1779263056655" duration="13000" />
+      <workItem from="1779605364669" duration="2291000" />
     </task>
     <servers />
   </component>
