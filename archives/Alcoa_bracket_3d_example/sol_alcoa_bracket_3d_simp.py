@@ -1,5 +1,8 @@
 from cellgen import SIMPOptimProblemConfig 
 from demos.alcoa_aerocraft_bracket import AlcoaBracketSIMPProblem
+import os
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
     for vol_frac in [0.15, 0.2, 0.25]:

@@ -18,7 +18,7 @@ class Lbracket_ODELSM_Problem(ODELSMProblem):
         rho0.interpolate(phi0)
         rho0.x.array[:] = np.where(rho0.x.array[:] >= 0.0, 1.0, 1e-3)  # initial guess for the density field
         
-        super().__init__(mat=mat, msh=msh, V0=V0, V1=V1, rho0=rho0, design_mask=design_mask, config=config)
+        super().__init__(mat=mat, msh=msh, V0=V0, V1=V1, rho0=rho0, phi0=phi0, design_mask=design_mask, config=config)
 
         # construct the linear solver for the state equation  
         u = ufl.TrialFunction(self.V2)

@@ -36,6 +36,7 @@ class CantileverODELSMProblem(ODELSMProblem):
             V0=V0,
             V1=V1,
             rho0=rho0,
+            phi0=phi0,
             config=config,
         )
         self.V2 = V2

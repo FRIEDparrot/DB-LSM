@@ -17,6 +17,7 @@ class Cantilever3D_ODELSM_Problem(ODELSMProblem):
             V0=V0,
             V1=V1,
             rho0 = rho0,  # let it initialize
+            phi0=phi0,
             config=config 
         )
         self.ds_load = ds_load

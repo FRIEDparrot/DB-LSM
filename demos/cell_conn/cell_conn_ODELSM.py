@@ -44,6 +44,7 @@ class CellConnODELSMProblem(ODELSMProblem):
             V0=V0,
             V1=V1,
             rho0=rho0,
+            phi0=phi0,
             config=config,
             design_mask=design_mask,
         )
