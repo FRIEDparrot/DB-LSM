@@ -10,7 +10,8 @@ def beam_problem():
         max_iterations=50,
         result_filename="simp_result_opt_mma.xdmf",
         backend="mma",
-        store_density_results=True
+        store_density_results=True,
+        mma_move=0.2,  # consistent with OC 
     )
     problem = CantileverSIMPProblem(
         config=config,
