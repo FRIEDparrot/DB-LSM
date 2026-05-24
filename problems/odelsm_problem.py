@@ -87,6 +87,7 @@ class ODELSMProblem(ABC):
             V0: fem.FunctionSpace,
             V1: fem.FunctionSpace,
             rho0: fem.Function,
+            phi0: fem.Function,
             config: ODELSMProblemConfig,
             design_mask: np.ndarray | None = None,
     ):
@@ -115,7 +116,7 @@ class ODELSMProblem(ABC):
         self.rho0.x.scatter_forward()
 
         self.phi = fem.Function(self.V1, name="phi")
-        self.phi.x.array[:] = 0.0
+        self.phi.x.array[:] = phi0.x.array
         self.phi.x.array[self.nodal_mask] = config.phi_init
         self.phi.x.scatter_forward()
 
