@@ -1,0 +1,2 @@
+from .alcoa_beam_DBLSM import AlcoaBracketDBLSMProblem
+from .alcoa_beam_SIMP import AlcoaBracketSIMPProblem

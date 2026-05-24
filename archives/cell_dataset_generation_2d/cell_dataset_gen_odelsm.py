@@ -24,7 +24,7 @@ def sample_random_cell_pair(seed: int | None = None) -> tuple[StrutCellRecord, S
 
 def main():
     run_seed = 42
-    sample_num = 50
+    sample_num = 2
     rng = np.random.default_rng(run_seed)
     sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
     for sample_idx, seed in enumerate(sample_seeds, start=1):
