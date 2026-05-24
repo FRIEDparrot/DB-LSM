@@ -12,15 +12,15 @@ from cellgen.utils import Region, element_centroids, min_mesh_size
 Complex 3d alcoa bracket benchmark problem. 
 """
 
-def locate_bolt_ring(xx: np.array, centers:list=[(0.05, 0.05), (0.05, -0.05), (0.25, 0.05), (0.25, -0.05)], inner_diameter=0.03, outer_diameter=0.06, thickness=0.03):
+def locate_bolt_ring(xx: np.array, centers:list=[(0.05, 0.05), (0.05, -0.05), (0.25, 0.05), (0.25, -0.05)], inner_diameter=0.04, outer_diameter=0.07, thickness=0.04):
     in_ring = np.zeros(xx.shape[1], dtype=bool) 
     for center in centers:
         dist = np.sqrt((xx[0] - center[0])**2 + (xx[1] - center[1])**2)
-        in_current_ring =((dist > inner_diameter/2) & (dist < outer_diameter/2) & (0 < (xx[2] - 0.15)) & ((xx[2] - 0.15) < thickness))
+        in_current_ring = (dist > inner_diameter/2) & (dist < outer_diameter/2) & (0 <= xx[2]) & (xx[2] <= thickness)
         in_ring = in_ring | in_current_ring
     return in_ring
 
-def locate_bolt_hole(xx: np.array, hole_xy:list=[(0.05, 0.05), (0.05, -0.05), (0.25, 0.05), (0.25, -0.05)], diameter=0.03):
+def locate_bolt_hole(xx: np.array, hole_xy:list=[(0.05, 0.05), (0.05, -0.05), (0.25, 0.05), (0.25, -0.05)], diameter=0.04):
     in_holes = np.zeros(xx.shape[1], dtype=bool) 
     for hole in hole_xy:
         hole_x, hole_y = hole 
@@ -59,20 +59,29 @@ def locate_exclude_wedge(xx: np.array):
     inside_triangle_with_blend = in_triangle_wedge & ~outside_blend  
     return inside_triangle_with_blend 
 
-def locate_void_near_column(xx: np.array, ring_center=(0.7, 0, 0.1), ring_outer_diameter=0.2, ring_thickness=12, void_center=(0.7, 0, 0.1), void_diameter=0.05):
+def locate_void_near_column(xx: np.array):
     """
     extrude from 3.5 to both sides to create a 7mm load connector 
     """
-    side_void = (xx[0] > 0.65) & (xx[2] < 0.25) & (np.abs(xx[1]) > 0.035)
+    side_void = (xx[0] > 0.6) & (xx[2] < 0.25) & (np.abs(xx[1]) > 0.035)
     bottom_void = (xx[0] > 0.6) & (xx[2] < 0.1) 
     right_btm_void = side_void | bottom_void
     return right_btm_void
 
-def locate_load_ring_surface(xx: np.array, center=(0.7, 0, 0.1), diameter=0.1, thickness=0.12, tol=0.01):
+def locate_load_ring_band(
+    xx: np.array,
+    center=(0.7, 0, 0.1),
+    diameter=0.1,
+    thickness=0.12,
+    band_thickness=0.02,
+):
+    inner_radius = diameter / 2
     dist = np.sqrt((xx[0] - center[0])**2 + (xx[2] - center[2])**2)
-    on_ring_surface = (np.abs(dist - diameter/2) < tol) & (np.abs(xx[1]) <= thickness/2)
-    return on_ring_surface
-
+    return (
+        (dist >= inner_radius)
+        & (dist <= inner_radius + band_thickness)
+        & (np.abs(xx[1]) <= thickness / 2)
+    )
 
 """
 ALCOA aircraft bracket 3d benchmark topology optimization problem.
@@ -133,19 +142,28 @@ def initialize_alcoa_bracket_3d(
     right_btm_void_elems = np.array(locate_void_near_column(elem_cords.T), dtype=bool) 
     load_ring_elems = np.array(locate_load_column_ring(elem_cords.T), dtype=bool)
     load_ring_inside_elems = np.array(locate_load_column_inside(elem_cords.T), dtype=bool)
+    in_bolt_ring = np.array(locate_bolt_ring(elem_cords.T), dtype=bool)
     design_mask[
-        in_hole_elems | top_left_void_elems | triangle_void_elems | right_btm_void_elems | load_ring_elems| load_ring_inside_elems
+        in_hole_elems | top_left_void_elems | triangle_void_elems | right_btm_void_elems | load_ring_elems| load_ring_inside_elems | in_bolt_ring
     ] = False
 
-    # ============== locate load surface =====================
-    load_surface_entities = mesh.locate_entities_boundary(msh, 2, locate_load_ring_surface)  
-    load_surface_tag = mesh.meshtags(
-        msh, 2, load_surface_entities, 
-        np.full(load_surface_entities.shape[0], 1, dtype=np.int32)
+    # ============== locate load region =====================
+    load_cells = mesh.locate_entities(msh, 3, locate_load_ring_band)
+    load_cell_tag = mesh.meshtags(
+        msh, 3, load_cells,
+        np.full(load_cells.shape[0], 1, dtype=np.int32)
     )
-    ds_load = ufl.Measure("ds", domain=msh, subdomain_data=load_surface_tag) 
+    dx_load = ufl.Measure("dx", domain=msh, subdomain_data=load_cell_tag, subdomain_id=1)
 
-    return mat, msh, V0, V1, V2, phi0, bcs, ds_load, design_mask
+    # Apply a resultant force over the tagged load-ring volume.
+    total_force = np.array((0.0, 0.0, -1e4), dtype=np.float64)   # 10KN downward force
+    load_volume_local = fem.assemble_scalar(fem.form(1.0 * dx_load))
+    load_volume = msh.comm.allreduce(load_volume_local, op=MPI.SUM)
+    if load_volume <= 0.0:
+        raise ValueError("Tagged ALCOA load region is empty; cannot distribute load.")
+    body_force = fem.Constant(msh, tuple(total_force / load_volume)) 
+
+    return mat, msh, V0, V1, V2, phi0, bcs, body_force, dx_load, design_mask
 
 
 
