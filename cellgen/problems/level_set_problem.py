@@ -150,7 +150,7 @@ class LevelSetProblemConfig:
         metadata={"doc": "If True, use strict masking for boundary nodes in filters"}
     )
     reinit_interval: int = field(
-        default=3,
+        default=1,
         metadata={"doc": "Number of iterations between level set reinitialization (default: 1, i.e., reinitialize every iteration)."}
     )
     normalize_levelset: bool = field(
