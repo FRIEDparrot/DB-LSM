@@ -945,14 +945,7 @@
     <list>
       <item itemvalue="Python.(density_lsm)mma_bridged" />
       <item itemvalue="Python.(density_lsm)mma_density" />
-      <item itemvalue="Python.denSLM 6x4 (density only)" />
-      <item itemvalue="Python.denSLM 6x4 (full)" />
       <item itemvalue="Python.(density_lsm)scheduler_test" />
-      <item itemvalue="Python.level_set_reinit_test" />
-      <item itemvalue="Python.mma_example" />
-      <item itemvalue="Python.test_allen_cahn" />
-      <item itemvalue="Python.test_lsm_density" />
-      <item itemvalue="Python.test_threshold_proj" />
       <item itemvalue="Python.(levelset)cantelever_beam" />
       <item itemvalue="Python.(simp) cantilever beam" />
       <item itemvalue="Python.(simp) mbb beam" />
@@ -960,7 +953,14 @@
       <item itemvalue="Python.dblsm_density_perform" />
       <item itemvalue="Python.dblsm_lsm_perform" />
       <item itemvalue="Python.default_sol" />
+      <item itemvalue="Python.denSLM 6x4 (density only)" />
+      <item itemvalue="Python.denSLM 6x4 (full)" />
+      <item itemvalue="Python.level_set_reinit_test" />
+      <item itemvalue="Python.mma_example" />
       <item itemvalue="Python.sol_gripper_mechanical" />
+      <item itemvalue="Python.test_allen_cahn" />
+      <item itemvalue="Python.test_lsm_density" />
+      <item itemvalue="Python.test_threshold_proj" />
       <item itemvalue="Python tests.Python tests for filters.test_filters.test_element_sensitivity_filter_weights_and_application" />
       <item itemvalue="Python tests.Python tests for tests.sdf.level_set_reinit_test.test_reinitialize_on_element" />
       <item itemvalue="Python tests.Python tests for tests.top.test_lsm_density.test_density_to_level_set" />
@@ -980,8 +980,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-9b0f141eb926-JavaScript-PY-253.31033.139" />
-        <option value="bundled-python-sdk-2653e85de345-6d6dccd035ac-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-253.31033.139" />
+        <option value="bundled-js-predefined-d6986cc7102b-3bd3a6803838-JavaScript-PY-261.22158.340" />
+        <option value="bundled-python-sdk-b63d5a1f7c97-b61e75351b1f-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.22158.340" />
       </set>
     </attachedChunks>
   </component>
@@ -1125,6 +1125,7 @@
       <workItem from="1779248881400" duration="3386000" />
       <workItem from="1779263056655" duration="13000" />
       <workItem from="1779607911391" duration="71000" />
+      <workItem from="1779691850465" duration="5000" />
     </task>
     <servers />
   </component>
