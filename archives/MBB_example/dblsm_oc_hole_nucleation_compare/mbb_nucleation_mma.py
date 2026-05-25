@@ -11,7 +11,7 @@ Compare the solution of an MBB beam with and without nucleation
 
 def main():
     for hole_nuc in [False, True]:
-        appendix="with_nuc" if hole_nuc else "without_nuc"
+        appendix="with_nuc" if hole_nuc else "without_nuc_density"
         config = DensityLSMProblemConfig(
             vol_frac=0.4,
             max_iterations=100,
