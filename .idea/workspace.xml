@@ -5,9 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="199e290d-0b42-4de8-a7e2-d4d59f557dc7" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density/mma_bridged/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density/mma_bridged/history.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_density.npy" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_density.npy" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/result_cmp/sol_compare_optim_results.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/result_cmp/sol_compare_optim_results.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_density.npy" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_density.npy" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/sol_cantilever_top.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/sol_cantilever_top.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

@@ -83,9 +83,9 @@ def read_history_bounds(path: Path) -> tuple[float | None, float | None]:
 
 def main() -> None:
     repo_root = Path(__file__).resolve().parents[3]
-    simp_density_path = repo_root / "archives/Cantilever_example/simp_mma/simp_results/simp_density.npy"
+    simp_density_path = repo_root / "archives/Cantilever_example/simp_oc/simp_results/simp_density.npy"
     lsm_density_path = repo_root / "archives/Cantilever_example/dblsm_oc_density_only/results/density_lsm_density.npy"
-    simp_history_path = repo_root / "archives/Cantilever_example/simp_mma/simp_results/simp_history.csv"
+    simp_history_path = repo_root / "archives/Cantilever_example/simp_oc/simp_results/simp_history.csv"
     lsm_history_path = repo_root / "archives/Cantilever_example/dblsm_oc_density_only/results/history.csv"
 
     mat, msh, _, V2, _, bcs, ds_load = initialize_cantilever_example_mid(
@@ -107,6 +107,7 @@ def main() -> None:
     proj_filter = ProjectionFilter(beta=10.0)
     rho_simp_proj, _ = proj_filter.apply(rho_simp)
 
+    # Missing SIMP distance filter in the compare path is the major cause of difference in complaince of history 
     J_simp = compute_compliance(
         mat=mat,
         msh=msh,
@@ -115,7 +116,7 @@ def main() -> None:
         bcs=bcs,
         ds_load=ds_load,
         rho=rho_simp,
-        penalty=3.0,
+        penalty=3.5,
         rho_min=1e-3,
         rho_max=1.0,
     )
@@ -127,7 +128,7 @@ def main() -> None:
         bcs=bcs,
         ds_load=ds_load,
         rho=rho_simp_proj,
-        penalty=3.0,
+        penalty=3.5,
         rho_min=1e-3,
         rho_max=1.0,
     )
@@ -139,7 +140,7 @@ def main() -> None:
         bcs=bcs,
         ds_load=ds_load,
         rho=rho_lsm_proj,
-        penalty=3.0,
+        penalty=3.5,
         rho_min=1e-3,
         rho_max=1.0 - 1e-3,
     )
