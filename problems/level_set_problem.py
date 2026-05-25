@@ -200,7 +200,7 @@ class LevelSetOptimProblem(ABC):
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
                  config: LevelSetProblemConfig,
-                 design_mask: np.ndarray = None,
+                 design_mask: np.ndarray | None = None,
                  ):
         self.config = config
         self.mat = mat

@@ -1,6 +1,6 @@
 from .materials import MaterialProperty
 from .mechanics import (
-    strain, 
+    strain,
     stress_u,
     strain_energy_density,
     strain_energy,
@@ -8,7 +8,7 @@ from .mechanics import (
     mises_stress,
     mises_strain,
     effective_stress_u,
-    effective_strain_e,
+    effective_stress_e,
     effective_strain_energy
 )
 from .drivers import (
