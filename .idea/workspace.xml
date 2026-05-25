@@ -5,11 +5,357 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="199e290d-0b42-4de8-a7e2-d4d59f557dc7" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.env" beforeDir="false" afterPath="$PROJECT_DIR$/.env" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/TopologicalCellGeneration.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/TopologicalCellGeneration.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/bookmarks.json" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/bookmarks.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/deployment.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/deployment.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.vscode/launch.json" beforeDir="false" afterPath="$PROJECT_DIR$/.vscode/launch.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.vscode/settings.json" beforeDir="false" afterPath="$PROJECT_DIR$/.vscode/settings.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.vscode/tasks.json" beforeDir="false" afterPath="$PROJECT_DIR$/.vscode/tasks.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/AGENTS.md" beforeDir="false" afterPath="$PROJECT_DIR$/AGENTS.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/LICENSE" beforeDir="false" afterPath="$PROJECT_DIR$/LICENSE" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Alcoa_bracket_3d_example/alcoa_beam_dblsm_output/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Alcoa_bracket_3d_example/alcoa_beam_dblsm_output/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Alcoa_bracket_3d_example/alcoa_bracket_3d_simp_vf_15/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Alcoa_bracket_3d_example/alcoa_bracket_3d_simp_vf_15/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_3d_example/mma_dblsm_3d/results_mma_bridged_100_epoch/dblsm_3d_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_3d_example/mma_dblsm_3d/results_mma_bridged_100_epoch/dblsm_3d_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_3d_example/mma_dblsm_3d/sol_dblsm_3d_mma_bridge.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_3d_example/mma_dblsm_3d/sol_dblsm_3d_mma_bridge.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_3d_example/oc_dblsm_3d/results_oc_100_epoch/dblsm_3d_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_3d_example/oc_dblsm_3d/results_oc_100_epoch/dblsm_3d_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_3d_example/oc_dblsm_3d/results_oc_50_epoch/dblsm_3d_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_3d_example/oc_dblsm_3d/results_oc_50_epoch/dblsm_3d_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_3d_example/oc_dblsm_3d/sol_dblsm_3d_oc.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_3d_example/oc_dblsm_3d/sol_dblsm_3d_oc.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_3d_example/odelsm_cantilever_3d/ode_lsm_optim_results/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_3d_example/odelsm_cantilever_3d/ode_lsm_optim_results/convergence_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_3d_example/simp_cantilever_3d/simp_oc_3d/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_3d_example/simp_cantilever_3d/simp_oc_3d/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_3d_example/simp_cantilever_3d/sol_3d_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_3d_example/simp_cantilever_3d/sol_3d_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.25_0.25_0.15/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.25_0.25_0.15/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.35_0.25_0.15/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.35_0.25_0.15/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.65_0.25_0.16/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.65_0.25_0.16/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.65_0.25_0.18/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.65_0.25_0.18/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.65_0.25_0.2/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.65_0.25_0.2/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.6_0.25_0.15/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/cantilever_hole_0.6_0.25_0.15/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/density_lsm_optim_results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/density_lsm_optim_results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/test_hole_mask.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_cantilever_hole_mask/test_hole_mask.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_initial_condition/density_lsm_optim_poor_condition/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_initial_condition/density_lsm_optim_poor_condition/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_initial_condition/density_lsm_optim_poor_condition_50/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_initial_condition/density_lsm_optim_poor_condition_50/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_initial_condition/sol_poor_condition.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_initial_condition/sol_poor_condition.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only/results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only/results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only/sol_density_only.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_density_only/sol_density_only.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_tran_poor_mesh/mma_bridged/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_tran_poor_mesh/mma_bridged/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_tran_poor_mesh/sol_mma_bridged_poor_mesh.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_tran_poor_mesh/sol_mma_bridged_poor_mesh.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density/mma_bridged/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density/mma_bridged/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density/sol_mma_bridged_density.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_density/sol_mma_bridged_density.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_full/mma_bridged/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_full/mma_bridged/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_full/sol_mma_bridged.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_mma_drv_trans_full/sol_mma_bridged.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_oc_density_only/results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_oc_density_only/results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_oc_density_only/sol_density_only.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/dblsm_oc_density_only/sol_density_only.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/levelset_method/level_set_optim_results/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/levelset_method/level_set_optim_results/convergence_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/levelset_method/sol_levelset.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/levelset_method/sol_levelset.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/odelsm_cantilever/cantilever_odelsm_smoke_results/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/odelsm_cantilever/cantilever_odelsm_smoke_results/convergence_history.csv" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/result_cmp/sol_compare_optim_results.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/result_cmp/sol_compare_optim_results.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_density.npy" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_density.npy" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/simp_results/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/sol_cantilever_mma.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_mma/sol_cantilever_mma.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/simp_results/simp_history.csv" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/sol_cantilever_top.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/sol_cantilever_top.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/sol_cantilever_top_proj.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_oc/sol_cantilever_top_proj.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_poor_mesh/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_poor_mesh/simp_results/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/Cantilever_example/simp_poor_mesh/sol_cantilever_top_poor_msh.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/Cantilever_example/simp_poor_mesh/sol_cantilever_top_poor_msh.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/l_beam_heuristic_different_epcohs.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/l_beam_heuristic_different_epcohs.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_10/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_10/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_100/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_100/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_20/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_20/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_30/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_30/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_40/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_40/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_50/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_50/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_60/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_60/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_70/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_70/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_80/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_80/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_90/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_compare_epoch/oc_iter_90/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_mma_grad_density_only/density_lsm_results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_mma_grad_density_only/density_lsm_results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_mma_grad_density_only/l_beam.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_mma_grad_density_only/l_beam.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_oc_density_only/density_lsm_results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_oc_density_only/density_lsm_results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_oc_density_only/l_beam.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_oc_density_only/l_beam.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_simp/L_bracket_simp.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_simp/L_bracket_simp.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_simp/simp_results_r1.5/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_simp/simp_results_r1.5/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_simp/simp_results_r3.0/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_beam_simp/simp_results_r3.0/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/level_set_optim_results/L_bracket/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/level_set_optim_results/L_bracket/convergence_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/sol_lbracket_lsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM/sol_lbracket_lsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM_inplace/lsm_results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM_inplace/lsm_results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM_inplace/sol_lbracket_lsm_inplace.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_LSM_inplace/sol_lbracket_lsm_inplace.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_ODELSM/L_bracket_ODELSM_results/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_ODELSM/L_bracket_ODELSM_results/convergence_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_ODELSM/sol_Lbracket_odelsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/L_bracket_example/L_bracket_ODELSM/sol_Lbracket_odelsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_100/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_100/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_150/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_150/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_35/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_35/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_40/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_40/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_50/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_50/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_60/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_60/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_75/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/dblsm_it_75/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/epoch_cmp.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/compare_differ_epochs/epoch_cmp.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_mma_drv_trans_density/bridged_sol.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_mma_drv_trans_density/bridged_sol.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_mma_drv_trans_density/mma_bridged/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_mma_drv_trans_density/mma_bridged/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_full_100/dblsm_oc_full.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_full_100/dblsm_oc_full.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_full_100/results_newHJ_100_epoch/filter_radius_history_r1.5.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_full_100/results_newHJ_100_epoch/filter_radius_history_r1.5.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_full_100/results_newHJ_100_epoch/filter_radius_history_r3.0.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_full_100/results_newHJ_100_epoch/filter_radius_history_r3.0.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_50_4.0x1.0/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_50_4.0x1.0/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_nonuc_density.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_nonuc_density.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_nonuc_full.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_nonuc_full.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_nuc_full.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_nuc_full.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_with_nuc_full/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_with_nuc_full/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_without_nuc_density/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_without_nuc_density/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_without_nuc_full/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_mma_without_nuc_full/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_nucleation_mma.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_nucleation_mma.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_nucleation_oc.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_nucleation_oc.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_nucleation_oc_full.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_nucleation_oc_full.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_oc_full_with_nuc/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_oc_full_with_nuc/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_oc_full_without_nuc/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_oc_full_without_nuc/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_results_with_nuc/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_results_with_nuc/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_results_without_nuc/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/dblsm_oc_hole_nucleation_compare/mbb_results_without_nuc/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/lsm_500/level_set_optim_results/mbb_beam/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/lsm_500/level_set_optim_results/mbb_beam/convergence_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/lsm_500/sol_mbb_lsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/lsm_500/sol_mbb_lsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/performance_opt/dblsm_density_perform.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/performance_opt/dblsm_density_perform.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/performance_opt/dblsm_lsm_perform.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/performance_opt/dblsm_lsm_perform.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/performance_opt/profile_dblsm_lsm.html" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/performance_opt/profile_dblsm_lsm.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/performance_opt/profile_simp_density.html" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/performance_opt/profile_simp_density.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/performance_opt/simp_perform.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/performance_opt/simp_perform.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/performance_opt/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/performance_opt/simp_results/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/simp_oc_50/default_sol.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/simp_oc_50/default_sol.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/MBB_example/simp_oc_50/simp_results/simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/MBB_example/simp_oc_50/simp_results/simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/archives/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/cell_dataset_generation_2d/cell_dataset_gen_dblsm_mma.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/cell_dataset_generation_2d/cell_dataset_gen_dblsm_mma.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/cell_dataset_generation_2d/cell_dataset_gen_dblsm_oc.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/cell_dataset_generation_2d/cell_dataset_gen_dblsm_oc.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/cell_dataset_generation_2d/cell_dataset_gen_odelsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/cell_dataset_generation_2d/cell_dataset_gen_odelsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/cell_dataset_generation_2d/generate_lattice_database.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/cell_dataset_generation_2d/generate_lattice_database.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/gripper_dbslm_mma_compliance/gripper_dbslm_mma_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/gripper_dbslm_mma_compliance/gripper_dbslm_mma_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/gripper_simp_compliance/gripper_simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/gripper_simp_compliance/gripper_simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/gripper_simp_mechanical/gripper_simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/gripper_simp_mechanical/gripper_simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/sol_gripper_compliance.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/sol_gripper_compliance.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/sol_gripper_dblsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/sol_gripper_dblsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/sol_gripper_mechanical.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/gripper_2d/gripper_simp/sol_gripper_mechanical.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/plate_support_3d/plate_support_3d_dbslm_80/plate_support_3d_dbslm_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/plate_support_3d/plate_support_3d_dbslm_80/plate_support_3d_dbslm_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/plate_support_3d/plate_support_3d_dbslm_oc_60/plate_support_3d_dbslm_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/plate_support_3d/plate_support_3d_dbslm_oc_60/plate_support_3d_dbslm_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/plate_support_3d/plate_support_3d_simp_80/plate_support_3d_simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/plate_support_3d/plate_support_3d_simp_80/plate_support_3d_simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/plate_support_3d/sol_plate3d_DBLSM_mma_bridged.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/plate_support_3d/sol_plate3d_DBLSM_mma_bridged.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/plate_support_3d/sol_plate3d_DBLSM_oc.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/plate_support_3d/sol_plate3d_DBLSM_oc.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/plate_support_3d/sol_plate3d_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/plate_support_3d/sol_plate3d_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/plate_support_3d/test_3d_picture/plate_support_3d_dbslm_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/plate_support_3d/test_3d_picture/plate_support_3d_dbslm_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/run_archieves.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/run_archieves.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_2d/build_test_cell.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_2d/build_test_cell.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_2d/cell_conn_dblsm_mma/cell_conn_dblsm_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_2d/cell_conn_dblsm_mma/cell_conn_dblsm_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_2d/cell_conn_dblsm_mma_full/cell_conn_dblsm_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_2d/cell_conn_dblsm_mma_full/cell_conn_dblsm_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_2d/cell_conn_dblsm_oc/cell_conn_dblsm_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_2d/cell_conn_dblsm_oc/cell_conn_dblsm_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_2d/cell_conn_simp_results/cell_conn_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_2d/cell_conn_simp_results/cell_conn_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_2d/sol_cell_conn_dblsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_2d/sol_cell_conn_dblsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_2d/sol_cell_conn_dblsm_mma.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_2d/sol_cell_conn_dblsm_mma.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_2d/sol_cell_conn_simp.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_2d/sol_cell_conn_simp.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_3d/DBLSM_result/StarCube_Kelvin_dblsm/results_vf_0_100/cell_conn_dblsm_history_vol_frac_0_100.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_3d/DBLSM_result/StarCube_Kelvin_dblsm/results_vf_0_100/cell_conn_dblsm_history_vol_frac_0_100.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_3d/DBLSM_result/StarCube_Kelvin_dblsm/results_vf_0_150/cell_conn_dblsm_history_vol_frac_0_150.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_3d/DBLSM_result/StarCube_Kelvin_dblsm/results_vf_0_150/cell_conn_dblsm_history_vol_frac_0_150.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_3d/DBLSM_result/sol_Octet_Kelvin_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_3d/DBLSM_result/sol_Octet_Kelvin_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_3d/ODELSM_result/results_StarCube_Kelvin/StarCube_Kelvin_vf_0_100/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_3d/ODELSM_result/results_StarCube_Kelvin/StarCube_Kelvin_vf_0_100/convergence_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_3d/ODELSM_result/results_StarCube_Kelvin/StarCube_Kelvin_vf_0_150/convergence_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_3d/ODELSM_result/results_StarCube_Kelvin/StarCube_Kelvin_vf_0_150/convergence_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_3d/SIMP_result/cell_conn_3d_simp_results/cell_conn_3d_history_vf_0_10.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_3d/SIMP_result/cell_conn_3d_simp_results/cell_conn_3d_history_vf_0_10.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_3d/SIMP_result/cell_conn_3d_simp_results/cell_conn_3d_history_vf_0_15.csv" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_3d/SIMP_result/cell_conn_3d_simp_results/cell_conn_3d_history_vf_0_15.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/archives/single_cell_conn_3d/SIMP_result/sol_StarCube_Kelvin_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/archives/single_cell_conn_3d/SIMP_result/sol_StarCube_Kelvin_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backup/hole_gen.py" beforeDir="false" afterPath="$PROJECT_DIR$/backup/hole_gen.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backup/mbb_beam_example.py" beforeDir="false" afterPath="$PROJECT_DIR$/backup/mbb_beam_example.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backup/mma_pdip.py" beforeDir="false" afterPath="$PROJECT_DIR$/backup/mma_pdip.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/backend/optim_backend_lsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/backend/optim_backend_lsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/backend/optim_backend_mma.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/backend/optim_backend_mma.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/backend/optim_backend_oc.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/backend/optim_backend_oc.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/backend/optim_backends.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/backend/optim_backends.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/L_bracket.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/L_bracket.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/cantilever_3d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/cantilever_3d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/cantilever_beam_btm.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/cantilever_beam_btm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/cantilever_beam_mid.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/cantilever_beam_mid.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/cell_conn_2d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/cell_conn_2d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/cell_conn_3d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/cell_conn_3d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/gripper_2d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/gripper_2d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/init_holes.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/init_holes.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/mbb_beam.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/mbb_beam.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/plate_support_3d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/plate_support_3d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/benchmarks/square_problem_2d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/benchmarks/square_problem_2d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/base_cell.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/base_cell.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/build_strut.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/build_strut.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/data/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/data/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/data/strut_data_2d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/data/strut_data_2d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/data/strut_data_3d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/data/strut_data_3d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/database/strut_db.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/database/strut_db.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/strut_cell.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/strut_cell.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/cells/tpms_cell.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/cells/tpms_cell.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/conn/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/conn/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/conn/basic_cell_conn.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/conn/basic_cell_conn.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/conn/cell_generator.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/conn/cell_generator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/drivers/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/drivers/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/drivers/density_lsm_driver.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/drivers/density_lsm_driver.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/drivers/density_lsm_protocol.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/drivers/density_lsm_protocol.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/filters/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/filters/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/filters/allen_cahn_filter.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/filters/allen_cahn_filter.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/filters/distance_filters.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/filters/distance_filters.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/filters/helmholtz_filter.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/filters/helmholtz_filter.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/filters/projection_filter.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/filters/projection_filter.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/filters/threshold_projection_filter.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/filters/threshold_projection_filter.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/homo/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/homo/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/homo/cell_homo.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/homo/cell_homo.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/homo/homo_visual_toolkit.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/homo/homo_visual_toolkit.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/interfaces/DensityDispProtocol.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/interfaces/DensityDispProtocol.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/interfaces/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/interfaces/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/materials/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/materials/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/materials/base.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/materials/base.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/materials/comm_material_libs.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/materials/comm_material_libs.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/mechanics.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/mechanics.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/metrics/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/metrics/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/metrics/comm.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/metrics/comm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/metrics/density.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/metrics/density.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/optim/mma.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/optim/mma.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/optim/optim_history.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/optim/optim_history.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/plot/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/plot/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/plot/contour_plot.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/plot/contour_plot.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/plot/function_plot.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/plot/function_plot.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/plot/implicit_plotter.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/plot/implicit_plotter.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/plot/save_files.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/plot/save_files.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/postprocessing/floating_struct_removal.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/postprocessing/floating_struct_removal.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/problems/density_levelset_problem.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/problems/density_levelset_problem.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/problems/level_set_problem.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/problems/level_set_problem.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/problems/simp_problem.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/problems/simp_problem.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/schedulers/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/schedulers/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/schedulers/density_lsm_scheduler.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/schedulers/density_lsm_scheduler.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/schedulers/plateau_detector.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/schedulers/plateau_detector.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/sdf/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/sdf/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/sdf/blend.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/sdf/blend.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/sdf/comm2d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/sdf/comm2d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/sdf/comm3d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/sdf/comm3d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/sdf/dig_holes.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/sdf/dig_holes.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/sdf/mesh_gen_2d.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/sdf/mesh_gen_2d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/sdf/mesh_sdf.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/sdf/mesh_sdf.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/sdf/sdf_functions.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/sdf/sdf_functions.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/top/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/top/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/top/ground_structure.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/top/ground_structure.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/top/lsm.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/top/lsm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/top/lsm_density.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/top/lsm_density.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/utils/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/utils/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/utils/fdm.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/utils/fdm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/utils/file_path.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/utils/file_path.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/utils/hilbertian_calculus.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/utils/hilbertian_calculus.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/utils/integrate_functions.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/utils/integrate_functions.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/utils/l2_projection.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/utils/l2_projection.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/utils/msc.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/utils/msc.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cellgen/utils/region.py" beforeDir="false" afterPath="$PROJECT_DIR$/cellgen/utils/region.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/L_bracket/Lbracket_LSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/L_bracket/Lbracket_LSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/L_bracket/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/L_bracket/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/L_bracket/lbeam_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/L_bracket/lbeam_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/L_bracket/lbeam_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/L_bracket/lbeam_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/alcoa_aerocraft_bracket/alcoa_beam_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/alcoa_aerocraft_bracket/alcoa_beam_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_3d/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_3d/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_3d/cantilever_3d_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_3d/cantilever_3d_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_3d/cantilever_3d_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_3d/cantilever_3d_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_LevelSet.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_LevelSet.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_ODELSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_beam/cantilever_ODELSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cantilever_beam/catilever_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cantilever_beam/catilever_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_mma_bridged_iter_50/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_mma_bridged_iter_50/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_oc_iter_50/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_oc_iter_50/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_simp_results/cantilever_btm_simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/demos/catilever_bridged_test/cantilever_btm_simp_results/cantilever_btm_simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cell_conn/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cell_conn/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cell_conn/cell_conn_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cell_conn/cell_conn_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cell_conn/cell_conn_LSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cell_conn/cell_conn_LSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/cell_conn/cell_conn_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/cell_conn/cell_conn_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/gripper/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/gripper/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/gripper/gripper_simp.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/gripper/gripper_simp.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/mbb_beam/mbb_beam_DBSLM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/mbb_beam/mbb_beam_DBSLM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/mbb_beam/mbb_beam_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/mbb_beam/mbb_beam_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/plate_support_3d/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/plate_support_3d/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/plate_support_3d/plate_support_3d_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/plate_support_3d/plate_support_3d_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/plate_support_3d/plate_support_3d_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/plate_support_3d/plate_support_3d_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/square_2d/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/square_2d/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/square_2d/square_2d_DBLSM.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/square_2d/square_2d_DBLSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/square_2d/square_2d_SIMP.py" beforeDir="false" afterPath="$PROJECT_DIR$/demos/square_2d/square_2d_SIMP.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/square_2d/square_2d_dbslm_mma_bridged_results/square_2d_dbslm_mma_bridged_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/demos/square_2d/square_2d_dbslm_mma_bridged_results/square_2d_dbslm_mma_bridged_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/square_2d/square_2d_dbslm_oc_results/square_2d_dbslm_oc_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/demos/square_2d/square_2d_dbslm_oc_results/square_2d_dbslm_oc_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demos/square_2d/square_2d_simp_results/square_2d_simp_history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/demos/square_2d/square_2d_simp_results/square_2d_simp_history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/Makefile" beforeDir="false" afterPath="$PROJECT_DIR$/docs/Makefile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/make.bat" beforeDir="false" afterPath="$PROJECT_DIR$/docs/make.bat" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/_static/private_toggle.css" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/_static/private_toggle.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/_static/private_toggle.js" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/_static/private_toggle.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.backend.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.backend.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.benchmarks.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.benchmarks.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.cells.data.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.cells.data.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.cells.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.cells.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.conn.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.conn.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.drivers.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.drivers.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.examples.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.examples.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.filters.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.filters.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.homo.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.homo.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.interfaces.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.interfaces.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.materials.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.materials.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.metrics.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.metrics.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.optim.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.optim.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.plot.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.plot.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.postprocessing.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.postprocessing.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.problems.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.problems.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.protocols.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.protocols.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.schedulers.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.schedulers.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.sdf.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.sdf.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.top.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.top.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/cellgen.utils.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/cellgen.utils.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/conf.py" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/conf.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/index.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/index.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/source/modules.rst" beforeDir="false" afterPath="$PROJECT_DIR$/docs/source/modules.rst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/requirements.txt" beforeDir="false" afterPath="$PROJECT_DIR$/requirements.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/tests/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/benchmarks/test_mbb_initialize_holes.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/benchmarks/test_mbb_initialize_holes.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/cell_create/sdf_create_demo.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/cell_create/sdf_create_demo.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/cell_create/star_cube_exm.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/cell_create/star_cube_exm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/cell_create/test_plot_cells_2d.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/cell_create/test_plot_cells_2d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/filters/test_filters.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/filters/test_filters.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/filters/threshold_proj_filter_test.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/filters/threshold_proj_filter_test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/hole_gen_val/out/convergence.csv" beforeDir="false" afterPath="$PROJECT_DIR$/tests/hole_gen_val/out/convergence.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/hole_gen_val/validation.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/hole_gen_val/validation.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/homo/homo_test.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/homo/homo_test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/homo/models/star_cube.msh" beforeDir="false" afterPath="$PROJECT_DIR$/tests/homo/models/star_cube.msh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/homo/models/star_cube_strut.msh" beforeDir="false" afterPath="$PROJECT_DIR$/tests/homo/models/star_cube_strut.msh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/homo/models/test_2d_cell.msh" beforeDir="false" afterPath="$PROJECT_DIR$/tests/homo/models/test_2d_cell.msh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/homo/models/test_2d_strut_cell.msh" beforeDir="false" afterPath="$PROJECT_DIR$/tests/homo/models/test_2d_strut_cell.msh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/homo/test_visualization_tookit.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/homo/test_visualization_tookit.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/mechanics/test_effective_stress.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/mechanics/test_effective_stress.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/mesh_creation/beam_2d.msh" beforeDir="false" afterPath="$PROJECT_DIR$/tests/mesh_creation/beam_2d.msh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/mesh_creation/beam_2d.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/mesh_creation/beam_2d.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/optim/mma_example.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/optim/mma_example.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/optim/mma_std.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/optim/mma_std.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/others/compare_j_density_lsm_simp.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/others/compare_j_density_lsm_simp.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/others/monitor_dofs_layout.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/others/monitor_dofs_layout.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/others/search_best_filter_p.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/others/search_best_filter_p.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/schedulers/test_density_lsm_scheduler.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/schedulers/test_density_lsm_scheduler.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/sdf/level_set_reinit_test.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/sdf/level_set_reinit_test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/sdf/sdf_blend_test.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/sdf/sdf_blend_test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/sdf/test_mesh_sdf_refactored.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/sdf/test_mesh_sdf_refactored.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/top/cantilever_ground/cantelever_beam_ground.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/top/cantilever_ground/cantelever_beam_ground.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/top/test_allen_cahn.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/top/test_allen_cahn.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/top/test_ground_strcutre_gen.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/top/test_ground_strcutre_gen.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/top/test_lsm_density.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/top/test_lsm_density.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/top/test_lsm_density_with_mask.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/top/test_lsm_density_with_mask.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/top/test_simp_utils.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/top/test_simp_utils.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/utils/delta_function_test.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/utils/delta_function_test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/utils/face_area_test.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/utils/face_area_test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/utils/test_mask_cast.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/utils/test_mask_cast.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/utils/test_msc.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/utils/test_msc.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/utils/test_region.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/utils/test_region.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/utils/validate_variation_form.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/utils/validate_variation_form.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/works/ODE_lsm_example/top58.py" beforeDir="false" afterPath="$PROJECT_DIR$/works/ODE_lsm_example/top58.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/works/mbb_beam_examples/DBLSM/density_lsm_results/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/works/mbb_beam_examples/DBLSM/density_lsm_results/history.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/works/mbb_beam_examples/DBLSM/more_holes.py" beforeDir="false" afterPath="$PROJECT_DIR$/works/mbb_beam_examples/DBLSM/more_holes.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/works/practices/NSO_test.py" beforeDir="false" afterPath="$PROJECT_DIR$/works/practices/NSO_test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/works/practices/bug_test.py" beforeDir="false" afterPath="$PROJECT_DIR$/works/practices/bug_test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/works/practices/time_dependent_problem.py" beforeDir="false" afterPath="$PROJECT_DIR$/works/practices/time_dependent_problem.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/works/scripts/dH_dalpha.py" beforeDir="false" afterPath="$PROJECT_DIR$/works/scripts/dH_dalpha.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/works/scripts/mapping_function.py" beforeDir="false" afterPath="$PROJECT_DIR$/works/scripts/mapping_function.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -945,7 +1291,14 @@
     <list>
       <item itemvalue="Python.(density_lsm)mma_bridged" />
       <item itemvalue="Python.(density_lsm)mma_density" />
+      <item itemvalue="Python.denSLM 6x4 (density only)" />
+      <item itemvalue="Python.denSLM 6x4 (full)" />
       <item itemvalue="Python.(density_lsm)scheduler_test" />
+      <item itemvalue="Python.level_set_reinit_test" />
+      <item itemvalue="Python.mma_example" />
+      <item itemvalue="Python.test_allen_cahn" />
+      <item itemvalue="Python.test_lsm_density" />
+      <item itemvalue="Python.test_threshold_proj" />
       <item itemvalue="Python.(levelset)cantelever_beam" />
       <item itemvalue="Python.(simp) cantilever beam" />
       <item itemvalue="Python.(simp) mbb beam" />
@@ -953,14 +1306,7 @@
       <item itemvalue="Python.dblsm_density_perform" />
       <item itemvalue="Python.dblsm_lsm_perform" />
       <item itemvalue="Python.default_sol" />
-      <item itemvalue="Python.denSLM 6x4 (density only)" />
-      <item itemvalue="Python.denSLM 6x4 (full)" />
-      <item itemvalue="Python.level_set_reinit_test" />
-      <item itemvalue="Python.mma_example" />
       <item itemvalue="Python.sol_gripper_mechanical" />
-      <item itemvalue="Python.test_allen_cahn" />
-      <item itemvalue="Python.test_lsm_density" />
-      <item itemvalue="Python.test_threshold_proj" />
       <item itemvalue="Python tests.Python tests for filters.test_filters.test_element_sensitivity_filter_weights_and_application" />
       <item itemvalue="Python tests.Python tests for tests.sdf.level_set_reinit_test.test_reinitialize_on_element" />
       <item itemvalue="Python tests.Python tests for tests.top.test_lsm_density.test_density_to_level_set" />
@@ -980,8 +1326,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-3bd3a6803838-JavaScript-PY-261.22158.340" />
-        <option value="bundled-python-sdk-b63d5a1f7c97-b61e75351b1f-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.22158.340" />
+        <option value="bundled-js-predefined-d6986cc7102b-9b0f141eb926-JavaScript-PY-253.31033.139" />
+        <option value="bundled-python-sdk-2653e85de345-6d6dccd035ac-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-253.31033.139" />
       </set>
     </attachedChunks>
   </component>
@@ -1126,6 +1472,7 @@
       <workItem from="1779263056655" duration="13000" />
       <workItem from="1779607911391" duration="71000" />
       <workItem from="1779691850465" duration="5000" />
+      <workItem from="1779726198373" duration="100000" />
     </task>
     <servers />
   </component>
@@ -1165,11 +1512,6 @@
           <url>file://$PROJECT_DIR$/cellgen/problems/density_levelset_problem.py</url>
           <line>295</line>
           <option name="timeStamp" value="11" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/cellgen/benchmarks/cell_conn_2d.py</url>
-          <line>98</line>
-          <option name="timeStamp" value="12" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

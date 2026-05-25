@@ -242,7 +242,7 @@ def effective_stress_u(mu: Any, lmbda: Any, u: fem.Function, rho: fem.Function, 
     sigma_eff = ufl.max_value(rho_min, rho) * sigma_u
     return sigma_eff
 
-def effective_strain_e(
+def effective_stress_e(
     mu: Any,
     lmbda: Any,
     rho: fem.Function,
