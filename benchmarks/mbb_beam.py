@@ -54,7 +54,7 @@ def initialize_mbb_beam_example(
 
     # Initialize level-set with cosine holes pattern
     phi0 = fem.Function(V1)
-    phi0.x.array[:] = 1.0  # Start with a solid domain (positive level-set) 
+    phi0.x.array[:] = 1.0  # Start with a solid domain (positive level-set), comment this line to start with full phi = 0
     phi0 = initialize_holes(
         phi0=phi0,
         region=Region([0.0, 0.0], [L, H], dim=2),
