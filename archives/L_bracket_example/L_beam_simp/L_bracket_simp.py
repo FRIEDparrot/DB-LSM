@@ -6,7 +6,7 @@ from demos.L_bracket.lbeam_SIMP import LBEAMSIMPProblem
 os.chdir(os.path.dirname(__file__))
 
 def main():
-    for r in [1.5]: # , 3.0
+    for r in [1.5, 3.0]:  
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             penalty=3.0,
