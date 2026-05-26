@@ -156,7 +156,7 @@ def initialize_alcoa_bracket_3d(
     dx_load = ufl.Measure("dx", domain=msh, subdomain_data=load_cell_tag, subdomain_id=1)
 
     # Apply a resultant force over the tagged load-ring volume.
-    total_force = np.array((0.0, 0.0, -1e4), dtype=np.float64)   # 10KN downward force
+    total_force = np.array((1e4 * np.sqrt(2), 0.0, -1e4 * np.sqrt(2)), dtype=np.float64)   # 10KN downward force
     load_volume_local = fem.assemble_scalar(fem.form(1.0 * dx_load))
     load_volume = msh.comm.allreduce(load_volume_local, op=MPI.SUM)
     if load_volume <= 0.0:
