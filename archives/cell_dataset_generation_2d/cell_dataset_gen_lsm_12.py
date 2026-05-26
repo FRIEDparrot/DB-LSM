@@ -2,9 +2,9 @@ import os
 import numpy as np
 
 from cellgen.cells import StrutCellRecord, StrutLatticeDatabase
-from cellgen.problems import SIMPOptimProblemConfig
+from cellgen.problems import LevelSetProblemConfig
 from cellgen.utils import Region
-from demos.cell_conn.cell_conn_SIMP import CellConnSIMPProblem
+from demos.cell_conn import CellConnLSMProblem
 
 os.chdir(os.path.dirname(os.path.realpath(__file__)))
 
@@ -29,13 +29,15 @@ def main() -> None:
     sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
 
     for sample_idx, seed in enumerate(sample_seeds, start=1):
+        if sample_idx != 12:
+            continue 
         cell1, cell2 = sample_random_cell_pair(seed=int(seed))
         left_cell, right_cell = cell1.to_strut_cell(), cell2.to_strut_cell()
         sample_tag = f"sample_{sample_idx:03d}_{cell1.name}_{cell2.name}"
         print(f"Begin cell connection generation for {cell1.name} and {cell2.name}")
 
         for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5]:
-            cfg = SIMPOptimProblemConfig(
+            cfg = LevelSetProblemConfig(
                 vol_frac=volume_frac,
                 max_iterations=70,
                 result_dir=f"./database_lsm/{sample_tag}",
