@@ -266,20 +266,20 @@ class ODELSMProblem(ABC):
             return
 
         last_record = self.history.last()
-        rho_values = last_record.get("rho_snapshot")
-        if rho_values is None:
+        phi_values = last_record.get("phi_snapshot")
+        if phi_values is None:
             return
         objective_val = self.history.strain_energies[-1] if self.history.strain_energies else float("nan")
-        rho_values = np.asarray(rho_values, dtype=float)
-        solid_frac = float(np.mean(rho_values[self.design_mask] > 0.5))
+        phi_values = np.asarray(phi_values, dtype=float)
+        solid_frac = float(np.mean(phi_values[self.nodal_mask] > 0))
         plot_path = Path(cfg.result_dir) / cfg.best_result_plot
         title = f"J={objective_val:.4e}\nsolid={solid_frac:.3f}"
         save_threshold_contour_2d(
             msh=self.msh,
-            values=rho_values,
-            threshold=0.5,
+            values=phi_values,
+            threshold=0,
             title=title,
-            data_type="cell",
+            data_type="point",
             output_path=plot_path,
         )
 

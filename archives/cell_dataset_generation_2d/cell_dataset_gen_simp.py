@@ -34,7 +34,9 @@ def main() -> None:
         sample_tag = f"sample_{sample_idx:03d}_{cell1.name}_{cell2.name}"
         print(f"Begin cell connection generation for {cell1.name} and {cell2.name}")
 
-        for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5]:
+        for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5, 0.65]:
+            if sample_idx != 12:
+                continue
             cfg = SIMPOptimProblemConfig(
                 vol_frac=volume_frac,
                 max_iterations=70,

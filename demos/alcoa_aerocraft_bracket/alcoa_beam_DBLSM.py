@@ -17,7 +17,7 @@ class AlcoaBracketDBLSMProblem(DensityLSMOptimProblem):
         self._mu = fem.Function(self.V0)
         self._lmbda = fem.Function(self.V0)
 
-        u, v = ufl.TrialFunction(self.V2), ufl.TestFunction(self.V2)
+        u, v = ufl.TrialFunction(V2), ufl.TestFunction(V2)
         epsilon_u = strain(u)
         epsilon_v = strain(v) 
         sigma_u = stress_e(mu=self._mu, lmbda=self._lmbda, epsilon=epsilon_u) 

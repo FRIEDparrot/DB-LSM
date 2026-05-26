@@ -24,12 +24,12 @@ def sample_random_cell_pair(seed: int | None = None) -> tuple[StrutCellRecord, S
 
 def main() -> None:
     run_seed = 42
-    sample_num = 50
+    sample_num = 70
     rng = np.random.default_rng(run_seed)
     sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
 
     for sample_idx, seed in enumerate(sample_seeds, start=1):
-        if sample_idx != 24:
+        if sample_idx != 12:
             continue 
         cell1, cell2 = sample_random_cell_pair(seed=int(seed))
         left_cell, right_cell = cell1.to_strut_cell(), cell2.to_strut_cell()
@@ -42,6 +42,7 @@ def main() -> None:
                 max_iterations=70,
                 result_dir=f"./database_lsm/{sample_tag}",
                 result_filename=f"result_{sample_tag}_vf{volume_frac:.2f}.xdmf",
+                history_filename=f"history_{sample_tag}_vf{volume_frac:.2f}.csv",
                 store_final_result=True,
                 final_result_filename=f"final_result_{sample_tag}_vf{volume_frac:.2f}.pkl",
                 save_result_plot=True,
