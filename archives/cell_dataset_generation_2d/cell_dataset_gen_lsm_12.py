@@ -29,32 +29,28 @@ def main() -> None:
     sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
 
     for sample_idx, seed in enumerate(sample_seeds, start=1):
-        if sample_idx != 12:
+        if sample_idx != 24:
             continue 
         cell1, cell2 = sample_random_cell_pair(seed=int(seed))
         left_cell, right_cell = cell1.to_strut_cell(), cell2.to_strut_cell()
         sample_tag = f"sample_{sample_idx:03d}_{cell1.name}_{cell2.name}"
         print(f"Begin cell connection generation for {cell1.name} and {cell2.name}")
 
-        for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5]:
+        for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5, 0.65]:
             cfg = LevelSetProblemConfig(
                 vol_frac=volume_frac,
                 max_iterations=70,
                 result_dir=f"./database_lsm/{sample_tag}",
-                result_filename=f"{sample_tag}_conn_lsm_vf{volume_frac}.xdmf",
-                history_filename=f"{sample_tag}_conn_lsm_history_vf{volume_frac}.csv",
-                store_density_results=True,
-                density_results_filename=f"{sample_tag}_conn_lsm_density_vf{volume_frac}.npy",
+                result_filename=f"result_{sample_tag}_vf{volume_frac:.2f}.xdmf",
+                store_final_result=True,
+                final_result_filename=f"final_result_{sample_tag}_vf{volume_frac:.2f}.pkl",
                 save_result_plot=True,
-                result_plot=f"{sample_tag}_conn_lsm_vf{volume_frac}.png",
-                penalty=3.0,
-                filter_radius=3.0,
-                backend="oc",
+                result_plot=f"final_result_{sample_tag}_vf{volume_frac:.2f}.png",
             )
-            problem = CellConnSIMPProblem(
+            problem = CellConnLSMProblem(
+                cell1 = left_cell,
+                cell2 =right_cell,
                 config=cfg,
-                cell_left=left_cell,
-                cell_right=right_cell,
             )
             problem.solve()
 

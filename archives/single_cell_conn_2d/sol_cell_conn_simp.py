@@ -1,7 +1,7 @@
 from cellgen import SIMPOptimProblemConfig
 from demos.cell_conn import CellConnSIMPProblem
 from build_test_cell import diamond_cell, pivot_cell
-from build_test_cell import diamond_cell, pivot_cell 
+
 import os
 os.chdir(os.path.dirname(os.path.realpath(__file__))) 
 

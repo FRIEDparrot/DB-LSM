@@ -47,27 +47,3 @@ class CellConnLSMProblem(LevelSetOptimProblem):
             "mat_mumps_icntl_24": 1,  # null pivot detection
         })
         return problem.solve()
-
-
-def main():
-    import os 
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    from cellgen.cells.data import get_center_diamond_data_2d, get_hexagon_star_data_2d
-    config = LevelSetProblemConfig(
-        vol_frac=0.3,
-        volume_penalty=100.0,
-        max_iterations=200,
-        velocity_factor=0.5,
-        result_dir="results/LSM",
-        tol=1e-20,
-    )
-    cell_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
-    points_dia, grid_dia = get_center_diamond_data_2d()
-    points_hex, grid_hex = get_hexagon_star_data_2d()
-    cell1 = StrutCell(region=cell_region, points=points_dia, grid=grid_dia)
-    cell2 = StrutCell(region=cell_region, points=points_hex, grid=grid_hex)
-    problem = CellConnLSMProblem(cell1=cell1, cell2=cell2, config=config)
-    problem.solve()
-    
-if __name__ == "__main__":
-    main()
