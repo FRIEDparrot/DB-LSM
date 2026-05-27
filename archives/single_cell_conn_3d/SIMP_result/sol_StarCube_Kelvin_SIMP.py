@@ -22,8 +22,9 @@ def main():
         vf_str = f"{vf:.2f}".replace(".", "_")
         cfg = SIMPOptimProblemConfig(
             vol_frac=vf,
+            filter_radius=1.5,
             max_iterations=50,
-            result_dir="cell_conn_3d_simp_results",
+            result_dir="cell_conn_3d_simp_results_r1.5",
             result_filename=f"cell_conn_3d_simp_vf_{vf_str}_.xdmf",
             history_filename=f"cell_conn_3d_history_vf_{vf_str}.csv",
             backend="oc",
