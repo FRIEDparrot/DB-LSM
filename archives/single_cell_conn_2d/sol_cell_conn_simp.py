@@ -9,6 +9,7 @@ def main():
     cfg = SIMPOptimProblemConfig(
         vol_frac=0.3,
         max_iterations=50,
+        filter_radius=1.5,
         result_dir="cell_conn_simp_results",
         result_filename="cell_conn_simp.xdmf",
         history_filename="cell_conn_history.csv",
