@@ -8,7 +8,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
 def main() -> None:
-    vol_frac = 0.40
+    vol_frac = 0.15
     vf_str = str(int(vol_frac * 100))
     cfg = ODELSMProblemConfig(
         vol_frac=vol_frac,

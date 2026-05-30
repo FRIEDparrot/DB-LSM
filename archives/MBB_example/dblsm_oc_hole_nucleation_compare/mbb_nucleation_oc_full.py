@@ -14,7 +14,7 @@ def main():
         appendix="with_nuc" if hole_nuc else "without_nuc"
         config = DensityLSMProblemConfig(
             vol_frac=0.4,
-            max_iterations=100,
+            max_iterations=200,
             use_HJ_steps=True,
             backend_type="oc",
             density_filter_radius=3.0,

@@ -12,7 +12,7 @@ Compare the solution of an MBB beam with and without nucleation
 def main():
     config = DensityLSMProblemConfig(
         vol_frac=0.4,
-        max_iterations=100,
+        max_iterations=200,
         use_HJ_steps=False,
         backend_type="mma-bridged",
         density_filter_radius=3.0,   # this would be crucial for MBB beam example 

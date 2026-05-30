@@ -6,7 +6,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
 def main():
-    for vol_frac in [0.4]:
+    for vol_frac in [0.15]:
         vf_str = str(int(vol_frac * 100)).zfill(2)
         config = SIMPOptimProblemConfig(
             vol_frac=vol_frac,
