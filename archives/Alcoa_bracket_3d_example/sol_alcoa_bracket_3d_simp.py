@@ -4,14 +4,16 @@ import os
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
+
 def main():
-    for vol_frac in [0.15, 0.2, 0.25]:
+    for vol_frac in [0.4]:
         vf_str = str(int(vol_frac * 100)).zfill(2)
         config = SIMPOptimProblemConfig(
             vol_frac=vol_frac,
-            max_iterations=70, 
+            max_iterations=50, 
             result_dir='alcoa_bracket_3d_simp_vf_{}'.format(vf_str),
             penalty=3.0,
+            filter_radius=1.5, # keep filter radius small to preserve thin features
         )
         print('Running Alcoa Bracket 3D SIMP optimization:')
         problem = AlcoaBracketSIMPProblem(config=config)
