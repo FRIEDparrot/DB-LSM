@@ -227,22 +227,27 @@ def main():
     import os 
     os.chdir(os.path.dirname(__file__))
     import dolfinx
-    from cellgen.cells.data import get_octet_truss_data, get_kelvin_data
-    nodes_octet, grids_octet = get_octet_truss_data()
+    from cellgen.cells.data import get_star_cube_data, get_kelvin_data
+    nodes_star_cube, grids_star_cube = get_star_cube_data()
     unit_region = Region([0.0, 0.0, 0.0], [1.0, 1.0, 1.0], dim=3)
-    Octet_Cell = StrutCell(points=nodes_octet, grid=grids_octet, region=unit_region)
+    Octet_Cell = StrutCell(points=nodes_star_cube, grid=grids_star_cube, region=unit_region)
     nodes_kelvin, grids_kelvin = get_kelvin_data()
     Kelvin_Cell = StrutCell(points=nodes_kelvin, grid=grids_kelvin, region=unit_region)
     mat, msh, V0, V1, V2, phi0, rho0, bcs, ds_load, design_mask, mpc, vf = initialize_cell_conn_3d(
         cell1=Octet_Cell,
         cell2=Kelvin_Cell,
         diameter=0.15,
-        nx=100,
-        ny=32,
-        nz=32,
+        nx=126,
+        ny=40,
+        nz=40,
+        center_holes=(5, 5, 5),
+        center_hole_radius= 0.04,
+        center_void_factors=2.0
     )
     from cellgen.sdf import normalize_levelset 
-    from cellgen.utils import node_mask_from_elem_mask 
+    from cellgen.utils import node_mask_from_elem_mask
+    design_mask_fn = fem.Function(V0, name="design_mask")
+    design_mask_fn.x.array[:] = design_mask.astype(np.float64)
     nodal_mask = node_mask_from_elem_mask(V1, design_mask, strict=True)
     nodal_mask_fn = fem.Function(V1, name="nodal_mask")
     nodal_mask_fn.x.array[:] = nodal_mask.astype(np.float64)
@@ -250,11 +255,8 @@ def main():
     with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "./exm_init/3d_cell_conn.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
         xdmf.write_function(phi0, 0.0)
-        xdmf.write_function(nodal_mask_fn, 0.0)
-        for time in range(10):
-            phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh), nodal_mask=nodal_mask)
-            xdmf.write_function(phi0, float(time+1))
-            xdmf.write_function(nodal_mask_fn, float(time+1))
+        xdmf.write_function(nodal_mask_fn)
+        xdmf.write_function(design_mask_fn)
             
 if __name__ == "__main__":
     main()
