@@ -4,7 +4,7 @@ from demos.alcoa_aerocraft_bracket import AlcoaBracketDBLSMProblem
 def main():
     import os 
     os.chdir(os.path.dirname(__file__)) 
-    vol_frac = 0.40
+    vol_frac = 0.15
     vf_str = str(int(vol_frac * 100))
     config = DensityLSMProblemConfig(
         vol_frac=vol_frac,
@@ -17,6 +17,8 @@ def main():
         mma_auxiliary_penalty=1e8,  # higher penalty for the 3D problem 
         volume_penalty=1e4,  # higher penalty for the 3D problem
         density_filter_radius=1.5,
+        store_best_result=True,
+        start_best_sample_iter=5,
     )
     problem = AlcoaBracketDBLSMProblem(config)
     problem.solve()

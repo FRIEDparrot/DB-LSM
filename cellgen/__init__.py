@@ -29,9 +29,9 @@ from .sdf import (
     reinitialize_level_set,
 )
 from .problems import (
-    DensityLSMOptimProblem, DensityLSMProblemConfig,
+    DensityLSMOptimProblem, DensityLSMProblemConfig, DensityLSMBestResult,
     LevelSetOptimProblem, LevelSetProblemConfig,
-    ODELSMProblem, ODELSMProblemConfig,
+    ODELSMProblem, ODELSMProblemConfig, ODELSMResult,
     SIMPOptimProblem, SIMPOptimProblemConfig
 )
 from .filters import (
