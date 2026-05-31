@@ -1,6 +1,4 @@
-import numpy as np
 from dolfinx import fem
-from mpi4py import MPI
 import ufl
 
 from cellgen.problems import DensityLSMOptimProblem, DensityLSMProblemConfig

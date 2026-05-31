@@ -90,6 +90,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     best_result_plot: str = "dblsm_best_result.png"
     norm_factor: float = 5.0  # factor to control the normalization of level-set function
     strict_boundary_mask: bool = False   # fixed phi near the boundary
+    write_displacement: bool = False # whether to write the displacement field to xdmf for visualization
 
     # use approximate sensitivity will reduce time cost
     use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
@@ -237,6 +238,7 @@ class DensityLSMOptimProblem(
         self.scheduler: DensityLSMScheduler = self._build_scheduler()
         self._xdmf: io.XDMFFile | None = None
         self.progress_bar = tqdm(iterable=range(config.max_iterations), desc="Optimizing", unit="iter")
+        self._last_displacement: fem.Function | None = None
 
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
@@ -392,6 +394,8 @@ class DensityLSMOptimProblem(
         lmbda_func = fem.Function(self.V0)
         lmbda_func.x.array[:] = lmbda
         u = self.compute_displacement(mu_func, lmbda_func)
+        if self.config.write_displacement:
+            self._last_displacement = u.copy()
 
         eps_u = strain(u)
         sgm_u = stress_e(mu=mu_func, lmbda=lmbda_func, epsilon=eps_u)
@@ -427,7 +431,7 @@ class DensityLSMOptimProblem(
             beta_expr =  ufl.inner(sgm_u, eps_u) * v * ufl.dx
             beta_cell = fem.assemble_vector(fem.form(beta_expr)).array
             shape_sens = -beta_cell / self.elem_vols
-
+            
         return DensityLSMOptimTargetResult(
             rho_filtered=rho_filtered,
             J=J_cell_penalized.sum(),
@@ -593,6 +597,11 @@ class DensityLSMOptimProblem(
             phi_fn.name = "phi"
             self._xdmf.write_function(phi_fn, iter_idx)
             self._xdmf.write_function(self.mask_func, iter_idx)
+
+            if self.config.write_displacement and self._last_displacement is not None:
+                self._last_displacement.name = "displacement"
+                self._xdmf.write_function(self._last_displacement, iter_idx)
+                
         if self._on_epoch is not None:
             self._on_epoch(iter_idx, phi_fn, rho_fn, objective_val)
 
