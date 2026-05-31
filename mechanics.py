@@ -229,6 +229,9 @@ def mises_strain(epsilon):
 def effective_stress_u(mu: Any, lmbda: Any, u: fem.Function, rho: fem.Function, rho_min=1e-3):
     r"""
     Compute the effective stress tensor for a material with density rho.
+    
+    .. math ::
+        \sigma_{eff} = \max(\rho, \rho_{min}) * (2\mu \varepsilon(u) + \lambda \text{tr}(\varepsilon(u))I)
 
     :param mu:
     :param lmbda:
@@ -288,7 +291,7 @@ def effective_strain_energy(
     """
     rho_new = ufl.max_value(rho, 1e-5)  # avoid zero density for numerical stability
     epsilon_v = strain(v)
-    sigma_u = effective_stress_u(mu, lmbda, u, rho_new)
+    sigma_u = effective_stress_u(mu, lmbda, u=u, rho=rho_new)
     W = inner(sigma_u, epsilon_v) * dx
     return W 
 
