@@ -15,12 +15,12 @@ class CantileverODELSMProblem(ODELSMProblem):
             config: ODELSMProblemConfig,
             elx: int = 100,
             ely: int = 50,
-            hole_x: int = 12,
+            hole_x: int = 6,
             hole_y: int = 4,
             cond: str = "holes",
     ):
         mat, msh, V1, V2, phi0, bcs, ds_load = initialize_cantilever_example_mid(
-            L=1.5,
+            L=1.0,
             H=0.5,
             elx=elx,
             ely=ely,
