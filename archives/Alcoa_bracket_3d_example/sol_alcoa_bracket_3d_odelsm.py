@@ -15,7 +15,7 @@ def main() -> None:
         penalty=3.0,
         max_iterations=50,
         initialize_density_at_first=0.1,
-        result_dir=f"alcoa_bracket_3d_odelsm_vf_{vf_str}",
+        result_dir=f"alcoa_bracket_3d_odelsm_vf_{vf_str}_with_result",
         sensitivity_filter_radius=1.5,
         regularization_factor=0.1,
         regularization_interval=4,

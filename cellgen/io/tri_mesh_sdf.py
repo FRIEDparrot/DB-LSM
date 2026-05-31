@@ -1,13 +1,12 @@
 import trimesh
 import numpy as np
-from scipy.ndimage import distance_transform_edt
-from sklearn.neighbors import KDTree
-import time
 import mesh_to_sdf
 import gmsh
 
 """
 IO module, loading mesh from gmsh file and computing SDF.
+
+The mesh should be trimesh
 """
 
 def load_mesh_from_file(mesh_file: str) -> tuple[trimesh.Trimesh, dict]:
