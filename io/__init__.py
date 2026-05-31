@@ -3,5 +3,8 @@ from .tri_mesh_sdf import (
     sdf_grid_from_mesh,
 )
 from .export_geometry import (
-    export_stl
+    extract_level_set_surface,
+    export_function_mesh,
+    export_level_set_surface,
+    export_stl,
 )
