@@ -11,7 +11,7 @@ from mpi4py import MPI
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain, effective_lame_params
-from cellgen.sdf import normalize_levelset, reinitialize_level_set
+from cellgen.sdf import normalize_levelset
 from cellgen.plot import save_levelset_contour_2d
 
 from cellgen.backend import (
@@ -47,9 +47,7 @@ from cellgen.filters import (
 from cellgen.utils import (
     min_mesh_size,
     element_volumes,
-    nodal_volumes,
     node_mask_from_elem_mask,
-    heaviside_smooth,
 )
 from cellgen.metrics import gsr, mnd
 from cellgen.schedulers.density_lsm_scheduler import (
@@ -613,7 +611,7 @@ class DensityLSMOptimProblem(
         cfg = self.config
         if not cfg.store_best_result:
             return
-        phi_reinit = reinitialize_level_set(phi_final)
+        phi_reinit = normalize_levelset(phi_final, h_min=self.h_min)
         phi_reinit.x.scatter_forward()
         rho_fn, _, _ = self.forward_cast(phi_reinit)
         rho_fn.x.scatter_forward()
