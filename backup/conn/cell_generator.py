@@ -1,6 +1,6 @@
 import numpy as np
 from cellgen.plot.implicit_plotter import ImplicitPlotter
-from ..utils.region import Region
+from cellgen.utils.region import Region
 from cellgen.cells.data import (
     get_tesseract_data,
     get_cube_data,
