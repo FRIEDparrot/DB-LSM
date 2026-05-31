@@ -68,6 +68,7 @@ def locate_void_near_column(xx: np.array):
     right_btm_void = side_void | bottom_void
     return right_btm_void
 
+# ===================== ALL "locate" function except this locates the non-design region, this one locates the load ring band where we want to apply the distributed load =========================
 def locate_load_ring_band(
     xx: np.array,
     center=(0.7, 0, 0.1),
@@ -109,7 +110,7 @@ def initialize_alcoa_bracket_3d(
     phi0 = fem.Function(V1) 
     phi0.x.array[:] = 1 
     hole_region = Region([0.0, -W/2, 0], [L, W/2, H], dim=3)
-    initialize_holes(phi0, region=hole_region, holes=(8, 3, 6), radius=0.02,  void_factors=(2.5, 1, 1.2)) 
+    initialize_holes(phi0, region=hole_region, holes=(13, 4, 8), radius=0.015,  void_factors=(2.0, 1.0, 1.0)) 
     
     elem_cords = element_centroids(msh)
     coords = V1.tabulate_dof_coordinates()
@@ -121,13 +122,16 @@ def initialize_alcoa_bracket_3d(
     bcs = [bc]
     
     # ============== construct level-set function phi ================  
-    in_hole_idx = np.array(locate_bolt_hole(coords.T), dtype=bool)
+    in_bolt_hole_idx = np.array(locate_bolt_hole(coords.T), dtype=bool)
+    bolt_ring_idx = np.array(locate_bolt_ring(coords.T), dtype=bool)
     top_left_void = np.array(locate_top_left(coords.T), dtype=bool) 
     triangle_void =  np.array(locate_exclude_wedge(coords.T), dtype=bool)
     right_btm_void = np.array(locate_void_near_column(coords.T), dtype=bool) 
     load_ring_solid = np.array(locate_load_column_ring(coords.T), dtype=bool)
     load_ring_void = np.array(locate_load_column_inside(coords.T), dtype=bool)
-    phi0.x.array[in_hole_idx] = -1 
+
+    phi0.x.array[in_bolt_hole_idx] = -1 
+    phi0.x.array[bolt_ring_idx] = 1   # solid on the bolt ring to ensure the bolt holes are well defined
     phi0.x.array[top_left_void] = -1
     phi0.x.array[right_btm_void] = -1
     phi0.x.array[triangle_void] = -1
@@ -135,14 +139,15 @@ def initialize_alcoa_bracket_3d(
     phi0.x.array[load_ring_void] = -1
 
     # ===================== locate design mask ========================= 
-    design_mask = np.ones(len(elem_cords), dtype=bool) 
+    design_mask = np.ones(len(elem_cords), dtype=bool)
     in_hole_elems = np.array(locate_bolt_hole(elem_cords.T), dtype=bool)
+    in_bolt_ring = np.array(locate_bolt_ring(elem_cords.T), dtype=bool)
     top_left_void_elems = np.array(locate_top_left(elem_cords.T), dtype=bool)
     triangle_void_elems = np.array(locate_exclude_wedge(elem_cords.T), dtype=bool)
     right_btm_void_elems = np.array(locate_void_near_column(elem_cords.T), dtype=bool) 
     load_ring_elems = np.array(locate_load_column_ring(elem_cords.T), dtype=bool)
     load_ring_inside_elems = np.array(locate_load_column_inside(elem_cords.T), dtype=bool)
-    in_bolt_ring = np.array(locate_bolt_ring(elem_cords.T), dtype=bool)
+    
     design_mask[
         in_hole_elems | top_left_void_elems | triangle_void_elems | right_btm_void_elems | load_ring_elems| load_ring_inside_elems | in_bolt_ring
     ] = False
@@ -156,7 +161,7 @@ def initialize_alcoa_bracket_3d(
     dx_load = ufl.Measure("dx", domain=msh, subdomain_data=load_cell_tag, subdomain_id=1)
 
     # Apply a resultant force over the tagged load-ring volume.
-    total_force = np.array((0.0, 0.0, -1e4), dtype=np.float64)   # 10KN downward force
+    total_force = np.array((1e4 * np.sqrt(2)/2, 0.0, -1e4 * np.sqrt(2)/2), dtype=np.float64)   # 10KN force towards positive x direction
     load_volume_local = fem.assemble_scalar(fem.form(1.0 * dx_load))
     load_volume = msh.comm.allreduce(load_volume_local, op=MPI.SUM)
     if load_volume <= 0.0:
@@ -170,7 +175,7 @@ def initialize_alcoa_bracket_3d(
 if __name__ == "__main__":
     import os
     os.chdir(os.path.dirname(__file__))
-    mat, msh, V0, V1, V2, phi0, bcs, ds_load, design_mask = initialize_alcoa_bracket_3d()
+    mat, msh, V0, V1, V2, phi0, bcs, body_force, dx_load, design_mask = initialize_alcoa_bracket_3d()
     phi0.name = "phi0"
     elem_mask = fem.Function(V0)
     elem_mask.x.array[:] = design_mask.astype(np.float64)

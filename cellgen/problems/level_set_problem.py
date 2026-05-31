@@ -1,4 +1,5 @@
 from abc import abstractmethod, ABC
+from pathlib import Path
 from typing import Union
 
 from dolfinx import mesh, fem, io, plot
@@ -26,6 +27,7 @@ from cellgen.filters import (
     HelmholtzFilter,
     AllenCahnFilter
 )
+from cellgen.plot import save_levelset_contour_2d
 from cellgen.utils import (
     heaviside,
     dirac_delta_cp,
@@ -33,6 +35,17 @@ from cellgen.utils import (
     min_mesh_size, element_volumes, node_mask_from_elem_mask,
 )
 from cellgen.utils.integrate_functions import heaviside_smooth
+
+
+@dataclass
+class LevelSetFinalResult:
+    r"""Serialized final optimization state for pure level-set runs."""
+
+    J: float
+    phi: np.ndarray
+    solid_frac: float
+    target_vol_frac: float
+    iter_num: int
 
 
 @dataclass
@@ -121,9 +134,33 @@ class LevelSetProblemConfig:
         default="level_set_optim_results",
         metadata={"doc": "Path to save optimization results."}
     )
+    result_filename: str = field(
+        default="level_set_optimization_results.xdmf",
+        metadata={"doc": "Filename for the XDMF optimization output."}
+    )
+    history_filename: str = field(
+        default="convergence_history.csv",
+        metadata={"doc": "Filename for the convergence history CSV."}
+    )
+    store_final_result: bool = field(
+        default=False,
+        metadata={"doc": "If True, save the final level set result to a NumPy file."}
+    )
+    final_result_filename: str = field(
+        default="level_set_final_result.npy",
+        metadata={"doc": "Filename for the saved final level set result."}
+    )
     save_all_iterations: bool = field(
         default=True,
         metadata={"doc": "If True, save results for all iterations. If False, only save the last iteration."}
+    )
+    save_result_plot: bool = field(
+        default=False,
+        metadata={"doc": "If True, save a 2D contour plot for the final iteration."}
+    )
+    result_plot: str = field(
+        default="level_set_result.png",
+        metadata={"doc": "Filename for the saved final iteration contour plot."}
     )
     save_levelset_image: bool = field(
         default=False,
@@ -200,7 +237,7 @@ class LevelSetOptimProblem(ABC):
                  V1: fem.FunctionSpace,
                  phi0: fem.Function,
                  config: LevelSetProblemConfig,
-                 design_mask: np.ndarray = None,
+                 design_mask: np.ndarray | None = None,
                  ):
         self.config = config
         self.mat = mat
@@ -356,6 +393,66 @@ class LevelSetOptimProblem(ABC):
             if not os.path.exists(result_dir):
                 os.makedirs(result_dir)
 
+    def _build_final_result(self, phi: fem.Function) -> LevelSetFinalResult:
+        r"""Assemble the final saved result from the terminal level-set state."""
+        phi.x.scatter_forward()
+        phi_values = phi.x.array.copy()
+        objective_val = float(self._compute_strain_energy(phi=phi))
+        solid_frac = float(np.mean(phi_values[self.nodal_mask] > 0.0))
+        return LevelSetFinalResult(
+            J=objective_val,
+            phi=phi_values,
+            solid_frac=solid_frac,
+            target_vol_frac=float(self.config.vol_frac),
+            iter_num=len(self.history.iterations),
+        )
+
+    def _save_final_result(self, final_result: LevelSetFinalResult) -> None:
+        r"""Save the final optimization state."""
+        cfg = self.config
+        if not cfg.store_final_result:
+            return
+
+        output_path = Path(cfg.result_dir) / cfg.final_result_filename
+        comm = self.msh.comm
+        if comm.size > 1:
+            phi_all = comm.gather(final_result.phi, root=0)
+            if comm.rank != 0:
+                return
+            final_result = LevelSetFinalResult(
+                J=final_result.J,
+                phi=np.concatenate(phi_all),
+                solid_frac=final_result.solid_frac,
+                target_vol_frac=final_result.target_vol_frac,
+                iter_num=final_result.iter_num,
+            )
+        np.save(output_path, final_result, allow_pickle=True)
+
+    def _save_final_result_plot(self, final_result: LevelSetFinalResult) -> None:
+        r"""Save the final level-set contour from the terminal iteration."""
+        cfg = self.config
+        if not cfg.save_result_plot or self.msh.comm.size != 1 or self.msh.topology.dim != 2:
+            return
+
+        plot_path = Path(cfg.result_dir) / cfg.result_plot
+        title = f"J={final_result.J:.4e}\nsolid={final_result.solid_frac:.3f}"
+        save_levelset_contour_2d(
+            msh=self.msh,
+            phi=final_result.phi,
+            title=title,
+            output_path=plot_path,
+        )
+
+    def _compute_strain_energy(self, phi: fem.Function) -> float:
+        r"""Compute the compliance-like strain energy for a level-set state."""
+        u = self.compute_displacement(phi)
+        rho = heaviside(phi)
+        return assemble_scalar(
+            fem.form(effective_strain_energy(
+                self.mat.mu, self.mat.lmbda, rho, u, u,
+            ))
+        )
+
     def solve(self) -> fem.Function:
         r"""
         Solve the level set topology optimization problem.
@@ -368,7 +465,7 @@ class LevelSetOptimProblem(ABC):
         phi = self.phi
         xdmf = io.XDMFFile(
             self.msh.comm,
-            os.path.join(self.result_dir, "level_set_optimization_results.xdmf"),
+            os.path.join(self.result_dir, cfg.result_filename),
             "w"
         )
         xdmf.write_mesh(self.msh)
@@ -399,6 +496,7 @@ class LevelSetOptimProblem(ABC):
             if self.allen_chain_filter is not None:
                 phi_new = self.allen_chain_filter.apply(phi_new, nodal_mask=self.nodal_mask)
 
+            phi_reinit = phi_new
             if it % self.config.reinit_interval == 0:
                 phi_reinit = self._reinitialize_level_set(phi_new, nodal_mask=self.nodal_mask)
 
@@ -413,8 +511,11 @@ class LevelSetOptimProblem(ABC):
                 print("Convergence achieved.")
                 break
         if cfg.write_csv_log:
-            self.history.save_csv(os.path.join(self.result_dir, "convergence_history.csv"))
+            self.history.save_csv(os.path.join(self.result_dir, cfg.history_filename))
         xdmf.close()
+        final_result = self._build_final_result(phi)
+        self._save_final_result(final_result)
+        self._save_final_result_plot(final_result)
 
         return phi
 
@@ -455,9 +556,10 @@ class LevelSetOptimProblem(ABC):
         self.timer = now
         self.history.add_iteration(
             iter_num=iter_num + 1,
-            volume_frac=vf_current,
+            vol_frac=vf_current,
             strain_energy=E_eps,
             delta_t=delta_t,
+            phi_snapshot=phi_old.x.array.copy(),
         )
         # ---- save PNG snapshot every N steps ----
         if iter_num % self.config.save_frequency == 0  and cfg.save_levelset_image:

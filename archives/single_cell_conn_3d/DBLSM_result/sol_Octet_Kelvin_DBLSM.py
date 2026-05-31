@@ -20,17 +20,19 @@ def build_cells():
 
 def main():
     conn_pair = "StarCube_Kelvin"
-    for vol_frac in [0.1, 0.15]:
+    for vol_frac in [0.15]:
         vf_str = f"{vol_frac:.3f}".replace(".", "_")
         print(f"Running optimization with volume fraction: {vf_str}")
         Octet_Cell, Kelvin_Cell = build_cells()
+
+        meta = "with_HJ_steps_5x5holes_r004"
         cfg = DensityLSMProblemConfig(
             vol_frac=vol_frac,
             max_iterations=70,
             backend_type="mma-bridged",
             use_HJ_steps=True,
             penalty=3.0,
-            result_dir=f"{conn_pair}_dblsm/results_vf_{vf_str}",
+            result_dir=f"{conn_pair}_dblsm_{meta}/results_vf_{vf_str}",
             result_filename=f"cell_conn_dblsm_vol_frac_{vf_str}.xdmf",
             history_filename=f"cell_conn_dblsm_history_vol_frac_{vf_str}.csv",
             mma_auxiliary_penalty=1e8,
@@ -49,6 +51,9 @@ def main():
             nx=80,
             ny=28,
             nz=28,
+            center_holes=(5, 5, 5),
+            center_hole_radius= 0.04,
+            center_void_factors=2.0
         )
         print("Optimization problem initialized. Starting solve...")
         problem.solve()

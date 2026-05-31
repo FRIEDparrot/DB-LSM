@@ -209,6 +209,17 @@ class ODELSMProblem(ABC):
             print("The maximum sensitivity is too small:", beta_max)
         return beta_cg1
 
+    def _penalized_density_field(self, rho_fn: fem.Function) -> fem.Function:
+        r"""Return the SIMP-penalized density field used by the constitutive law."""
+        cfg = self.config
+        rho_penalized = fem.Function(self.V0)
+        rho_penalized.x.array[:] = (
+            cfg.rho_min
+            + (cfg.rho_max - cfg.rho_min) * rho_fn.x.array ** cfg.penalty
+        )
+        rho_penalized.x.scatter_forward()
+        return rho_penalized
+
     def _initialize_solver(self) -> None:
         if self.config.result_dir is not None and not os.path.exists(self.config.result_dir):
             os.makedirs(self.config.result_dir)
@@ -266,20 +277,20 @@ class ODELSMProblem(ABC):
             return
 
         last_record = self.history.last()
-        rho_values = last_record.get("rho_snapshot")
-        if rho_values is None:
+        phi_values = last_record.get("phi_snapshot")
+        if phi_values is None:
             return
         objective_val = self.history.strain_energies[-1] if self.history.strain_energies else float("nan")
-        rho_values = np.asarray(rho_values, dtype=float)
-        solid_frac = float(np.mean(rho_values[self.design_mask] > 0.5))
+        phi_values = np.asarray(phi_values, dtype=float)
+        solid_frac = float(np.mean(phi_values[self.nodal_mask] > 0))
         plot_path = Path(cfg.result_dir) / cfg.best_result_plot
         title = f"J={objective_val:.4e}\nsolid={solid_frac:.3f}"
         save_threshold_contour_2d(
             msh=self.msh,
-            values=rho_values,
-            threshold=0.5,
+            values=phi_values,
+            threshold=0,
             title=title,
-            data_type="cell",
+            data_type="point",
             output_path=plot_path,
         )
 
@@ -355,12 +366,13 @@ class ODELSMProblem(ABC):
                 xdmf.write_function(rho_fn, iter_num)
 
         vf_current = volume_fraction_phi(self.msh, phi_fn, elem_mask=self.design_mask)
+        rho_penalized = self._penalized_density_field(rho_fn)
         E_eps = assemble_scalar(
             fem.form(
                 effective_strain_energy(
                     self.mat.mu,
                     self.mat.lmbda,
-                    rho_fn,
+                    rho_penalized,
                     u_fn,
                     u_fn,
                 )

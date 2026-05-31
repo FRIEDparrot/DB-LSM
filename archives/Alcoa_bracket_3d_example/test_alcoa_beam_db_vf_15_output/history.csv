@@ -1,0 +1,2 @@
+iteration,convergence,volume_fraction_phi,strain_energy,vol_frac_change,mnd,avg_material_move,beta,target_gradient,gsr,interface_area,tai,volume_fraction,plateau,mean_rc,cv,delta_t,solid_frac,method
+0,,,3.6669107889295427,,0.28122452855622043,,8.0,,0.4770333333333333,,,0.18100725069512955,False,,,183.01921619201312,0.9250576479631053,density

@@ -34,11 +34,11 @@ def main() -> None:
         sample_tag = f"sample_{sample_idx:03d}_{cell1.name}_{cell2.name}"
         print(f"Begin cell connection generation for {cell1.name} and {cell2.name}")
 
-        for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5]:
+        for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5, 0.65]:
             cfg = SIMPOptimProblemConfig(
                 vol_frac=volume_frac,
                 max_iterations=70,
-                result_dir=f"./database_simp/{sample_tag}",
+                result_dir=f"./database_simp_r15/{sample_tag}",
                 result_filename=f"{sample_tag}_conn_simp_vf{volume_frac}.xdmf",
                 history_filename=f"{sample_tag}_conn_simp_history_vf{volume_frac}.csv",
                 store_density_results=True,
@@ -46,7 +46,7 @@ def main() -> None:
                 save_result_plot=True,
                 result_plot=f"{sample_tag}_conn_simp_vf{volume_frac}.png",
                 penalty=3.0,
-                filter_radius=3.0,
+                filter_radius=1.5,
                 backend="oc",
             )
             problem = CellConnSIMPProblem(

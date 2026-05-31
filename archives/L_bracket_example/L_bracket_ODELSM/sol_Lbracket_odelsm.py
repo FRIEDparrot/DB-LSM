@@ -6,7 +6,7 @@ os.chdir(os.path.dirname(__file__))
 def main(): 
     cfg = ODELSMProblemConfig(
         vol_frac=0.4,
-        max_iterations=100, 
+        max_iterations=50, 
         initialize_density_at_first=0.1,
         result_dir="L_bracket_ODELSM_results",
     )

@@ -11,7 +11,7 @@ from mpi4py import MPI
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain, effective_lame_params
-from cellgen.sdf import normalize_levelset, reinitialize_level_set
+from cellgen.sdf import normalize_levelset
 from cellgen.plot import save_levelset_contour_2d
 
 from cellgen.backend import (
@@ -47,9 +47,7 @@ from cellgen.filters import (
 from cellgen.utils import (
     min_mesh_size,
     element_volumes,
-    nodal_volumes,
     node_mask_from_elem_mask,
-    heaviside_smooth,
 )
 from cellgen.metrics import gsr, mnd
 from cellgen.schedulers.density_lsm_scheduler import (
@@ -90,6 +88,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     best_result_plot: str = "dblsm_best_result.png"
     norm_factor: float = 5.0  # factor to control the normalization of level-set function
     strict_boundary_mask: bool = False   # fixed phi near the boundary
+    write_displacement: bool = False # whether to write the displacement field to xdmf for visualization
 
     # use approximate sensitivity will reduce time cost
     use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
@@ -237,6 +236,7 @@ class DensityLSMOptimProblem(
         self.scheduler: DensityLSMScheduler = self._build_scheduler()
         self._xdmf: io.XDMFFile | None = None
         self.progress_bar = tqdm(iterable=range(config.max_iterations), desc="Optimizing", unit="iter")
+        self._last_displacement: fem.Function | None = None
 
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
@@ -392,6 +392,8 @@ class DensityLSMOptimProblem(
         lmbda_func = fem.Function(self.V0)
         lmbda_func.x.array[:] = lmbda
         u = self.compute_displacement(mu_func, lmbda_func)
+        if self.config.write_displacement:
+            self._last_displacement = u.copy()
 
         eps_u = strain(u)
         sgm_u = stress_e(mu=mu_func, lmbda=lmbda_func, epsilon=eps_u)
@@ -427,7 +429,7 @@ class DensityLSMOptimProblem(
             beta_expr =  ufl.inner(sgm_u, eps_u) * v * ufl.dx
             beta_cell = fem.assemble_vector(fem.form(beta_expr)).array
             shape_sens = -beta_cell / self.elem_vols
-
+            
         return DensityLSMOptimTargetResult(
             rho_filtered=rho_filtered,
             J=J_cell_penalized.sum(),
@@ -593,6 +595,11 @@ class DensityLSMOptimProblem(
             phi_fn.name = "phi"
             self._xdmf.write_function(phi_fn, iter_idx)
             self._xdmf.write_function(self.mask_func, iter_idx)
+
+            if self.config.write_displacement and self._last_displacement is not None:
+                self._last_displacement.name = "displacement"
+                self._xdmf.write_function(self._last_displacement, iter_idx)
+                
         if self._on_epoch is not None:
             self._on_epoch(iter_idx, phi_fn, rho_fn, objective_val)
 
@@ -604,7 +611,7 @@ class DensityLSMOptimProblem(
         cfg = self.config
         if not cfg.store_best_result:
             return
-        phi_reinit = reinitialize_level_set(phi_final)
+        phi_reinit = normalize_levelset(phi_final, h_min=self.h_min)
         phi_reinit.x.scatter_forward()
         rho_fn, _, _ = self.forward_cast(phi_reinit)
         rho_fn.x.scatter_forward()

@@ -44,6 +44,7 @@ class DensityLSMDriverConfig:
     compare_min_interval: int = 5  # minimum number of iterations between comparisons (to avoid noise)
     # whether filter level-set after density update
     filter_levelset_in_density: bool = False
+    use_early_stop: bool = False  # whether to use early stopping in stage 3 when plateau is detected 
     # ====================== Nucleation configs =======================
     hole_nucleation: bool = False  # whether to allow manually hole nucleation in OC density mode
     log_nucleation_info: bool = True  # whether to print nucleation info during optimization
@@ -184,7 +185,7 @@ class DensityLSMDriver:
                 elapsed=elapsed,
             )
             self.phi = phi_new
-            if decision.should_stop:
+            if decision.should_stop and self.config.use_early_stop:
                 break
             self._handle_scheduler_decision(decision)
             prev_stage = stage

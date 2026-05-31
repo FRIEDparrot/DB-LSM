@@ -12,6 +12,7 @@ class LBEAMDensityLSMProblem(DensityLSMOptimProblem):
                  config: DensityLSMProblemConfig):
         mat, msh, V1, V2, phi0, bcs, ds_load, design_mask = initialize_L_bracket()
         V0 = fem.functionspace(msh, ("DG", 0))
+        config.strict_boundary_mask = False
         super().__init__(
             mat=mat,
             msh=msh,

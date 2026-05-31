@@ -52,7 +52,6 @@ class CellConnDBLSMProblem(DensityLSMOptimProblem):
         )
 
         self.V2 = V2
-        self.rho0 = rho0
         self.bcs = bcs
         self.ds_load = ds_load
         self.mpc = mpc

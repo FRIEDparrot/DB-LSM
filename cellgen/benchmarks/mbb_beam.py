@@ -5,7 +5,8 @@ import ufl
 
 from cellgen.materials import StructuralSteel
 from cellgen.benchmarks.init_holes import initialize_holes
-from cellgen.utils import Region
+from cellgen.utils import Region, min_mesh_size
+from cellgen.sdf import normalize_levelset
 
 def initialize_mbb_beam_example(
     L = 1.5,
@@ -53,6 +54,7 @@ def initialize_mbb_beam_example(
 
     # Initialize level-set with cosine holes pattern
     phi0 = fem.Function(V1)
+    phi0.x.array[:] = 1.0  # Start with a solid domain (positive level-set), comment this line to start with full phi = 0
     phi0 = initialize_holes(
         phi0=phi0,
         region=Region([0.0, 0.0], [L, H], dim=2),
@@ -81,6 +83,7 @@ def initialize_mbb_beam_example(
             msh, 1, load_boundary,
             np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1
     )
+    phi0 = normalize_levelset(phi0, h_min=min_mesh_size(msh))
     if not return_velocity_bcs:
         return mat, msh, V1, V2, phi0, bcs, ds_load
     else:
@@ -89,4 +92,12 @@ def initialize_mbb_beam_example(
         velocity_dofs_right_bottom = fem.locate_dofs_topological(V1, 1, right_bottom_facets)
         velocity_bcs = [fem.dirichletbc(fem.Constant(msh, 0.0), velocity_dofs_left, V1), fem.dirichletbc(fem.Constant(msh, 0.0), velocity_dofs_right_bottom, V1)]
         return mat, msh, V1, V2, phi0, bcs, ds_load, velocity_bcs
-    
+
+if __name__ == "__main__":
+    import os 
+    os.chdir(os.path.dirname(__file__))
+    mat, msh, V1, V2, phi0, bcs, ds_load = initialize_mbb_beam_example(hole_x=0, hole_y=0)  # No holes for visualization  
+    from dolfinx.io import XDMFFile
+    with XDMFFile(msh.comm, "./exm_init/mbb_beam_mesh.xdmf", "w") as xdmf:
+        xdmf.write_mesh(msh)
+        xdmf.write_function(phi0)

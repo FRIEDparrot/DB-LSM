@@ -1,24 +1,26 @@
 import os
-from archives.L_bracket_example.mbb_beam.mbb_beam_DBSLM import MBBDensityLSMProblem
+from demos.mbb_beam.mbb_beam_DBSLM import MBBDensityLSMProblem
 from cellgen.problems import DensityLSMProblemConfig
 from cellgen.drivers import DensityLSMDriverConfig
 
 os.chdir(os.path.dirname(__file__))
 
 def main():
-    for iterations in [40, 50, 60, 75, 100, 150]:
+    for iterations in [20, 35, 50, 75, 100]:
         config = DensityLSMProblemConfig(
             vol_frac=0.4,
             max_iterations=iterations,
             use_HJ_steps=True,
-            backend_type="oc",
+            backend_type="mma-bridged",
             penalty=3.0,
             density_reinit_interval=10,
             result_dir="dblsm_it_{}".format(iterations),
-            density_filter_radius=1.5,
+            density_filter_radius=3.0,
+            velocity_factor=1.0,
+            force_switch_threshold=0.7,
         )
         problem = MBBDensityLSMProblem(
-            config=config, L=1.5, H = 0.5, hole_x=4, hole_y=2,
+            config=config,
         )
         print("Begin MBB beam optimization")
 
