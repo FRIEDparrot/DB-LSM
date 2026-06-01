@@ -84,9 +84,9 @@ def main():
     print(f"ODELSM compliance: {J_od:.4e}")
 
 def compute_strain_energy(rho: fem.Function) -> float:
-    mu, lmbda = effective_lame_params(E=mat.E, nu=mat.nu, rho=rho.x.array, rho_min=1e-3)
-    _mu.x.array[:] = mu
-    _lmbda.x.array[:] = lmbda
+    mu_arr, lmbda_arr = effective_lame_params(E=mat.E, nu=mat.nu, rho=rho.x.array, rho_min=1e-3)
+    _mu.x.array[:] = mu_arr
+    _lmbda.x.array[:] = lmbda_arr
     u_sol = fem.Function(V2)
     _solver.solve(L_form=_L_form, u=u_sol)
     
