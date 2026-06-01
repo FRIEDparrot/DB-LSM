@@ -253,7 +253,7 @@ class DensityLSMOptimProblem(
         self._last_consist_compliance = None
 
     @abstractmethod
-    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
+    def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
         """
         Compute the displacement field based on the current density field
         :return:
