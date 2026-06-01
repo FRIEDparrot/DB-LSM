@@ -15,7 +15,7 @@ import time
 from cellgen import stress_u
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import (
-    strain, effective_strain_energy, effective_stress_u, effective_lame_params, stress_e,
+    strain, effective_strain_energy, effective_stress_u,
 )
 from cellgen.backend import (
     LSMBackend, LSMBackendConfig, ObjectiveResult
