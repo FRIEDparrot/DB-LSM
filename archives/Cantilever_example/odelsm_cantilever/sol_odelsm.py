@@ -15,6 +15,7 @@ def main() -> None:
         write_csv_log=True,
         store_best_result=True,
         best_result_filename="best_result.npy",
+        compute_consist_compliance=True,
     )
     problem = CantileverODELSMProblem(config=cfg)
     problem.solve()

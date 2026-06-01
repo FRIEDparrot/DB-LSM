@@ -19,6 +19,7 @@ from cellgen.filters import DistanceBasedFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import effective_lame_params, effective_strain_energy, strain, stress_e
 from cellgen.optim import OptimizationHistory
+from cellgen.postprocessing import consist_density
 from cellgen.plot import save_threshold_contour_2d
 from cellgen.utils import (
     CachedL2Projector,
@@ -77,6 +78,7 @@ class ODELSMProblemConfig:
     objective_tolerance: float = 1.0e-4
     convergence_window: int = 5
     min_converged_iterations: int = 50
+    compute_consist_compliance: bool = False
 
 @dataclass
 class ODELSMResult:
@@ -153,10 +155,35 @@ class ODELSMProblem(
         )
         self._l2_projector = CachedL2Projector(self.V1)
 
+        self._consist_compliance_filter = DistanceBasedFilter(msh, rmin=1.5 * self.h_min, p=1.0) if config.compute_consist_compliance else None
+        self._last_consist_compliance = None
+
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
         r"""Compute the structural displacement for the current density-derived stiffness."""
         raise NotImplementedError
+
+    def _update_consist_compliance(self, rho: np.ndarray) :
+        if not self.config.compute_consist_compliance or self._consist_compliance_filter is None:
+            return 
+        rho_filtered = consist_density(
+            rho, 
+            vol_frac=self.config.vol_frac,
+            density_filter=self._consist_compliance_filter,
+            filter_type="pf", 
+            design_mask=self.design_mask,
+        )
+        mu, lmbda = effective_lame_params(self.mat.E, self.mat.nu, rho_filtered)
+        mu_fn, lmbda_fn = fem.Function(self.V0), fem.Function(self.V0)
+        mu_fn.x.array[:] = mu
+        lmbda_fn.x.array[:] = lmbda
+        u: fem.Function = self.compute_displacement(mu_fn, lmbda_fn) 
+        eps_u = strain(u)
+        sgm_u = stress_e(mu=mu_fn, lmbda=lmbda_fn, epsilon=eps_u)
+        J = fem.assemble_scalar(fem.form(
+            ufl.inner(sgm_u, eps_u) * ufl.dx
+        ))
+        self._last_consist_compliance = J
 
     def _compute_density_response(
             self,
@@ -172,6 +199,7 @@ class ODELSMProblem(
             rho_fn.x.array[:] = cfg.rho_min + (cfg.rho_max - cfg.rho_min) * rho_fn.x.array
             rho_fn.x.array[~self.design_mask] = self.rho0.x.array[~self.design_mask]
         rho_fn.x.scatter_forward()
+        self._update_consist_compliance(rho=rho_fn.x.array)
         mu_arr, lmbda_arr = effective_lame_params(
             E=self.mat.E,
             nu=self.mat.nu,
@@ -408,6 +436,7 @@ class ODELSMProblem(
             nodal_volume_fraction=self._ode_backend.last_volume_fraction,
             rho_snapshot=rho_fn.x.array.copy(),
             phi_snapshot=phi_fn.x.array.copy(),
+            consist_compliance=self._last_consist_compliance,
         )
 
         if iter_num % max(cfg.save_frequency, 1) == 0 and cfg.save_levelset_image:

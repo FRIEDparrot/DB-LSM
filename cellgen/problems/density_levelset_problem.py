@@ -43,7 +43,9 @@ from cellgen.filters import (
     HelmholtzFilter,
     AllenCahnFilter,
 )
-
+from cellgen.postprocessing import (
+    consist_density
+)
 from cellgen.utils import (
     min_mesh_size,
     element_volumes,
@@ -92,6 +94,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
 
     # use approximate sensitivity will reduce time cost
     use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
+    compute_consist_compliance: bool = False    # compute a consist compliance at each step and report it in history, used for compare different methods
 
     # ====================== filter settings  ======================
     apply_density_filter: bool = True
@@ -246,6 +249,9 @@ class DensityLSMOptimProblem(
         self.progress_bar = tqdm(iterable=range(config.max_iterations), desc="Optimizing", unit="iter")
         self._last_displacement: fem.Function | None = None
 
+        self._consist_compliance_filter = DistanceBasedFilter(msh, rmin=1.5 * self.h_min, p=1.0) if config.compute_consist_compliance else None
+        self._last_consist_compliance = None
+
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function):
         """
@@ -279,6 +285,29 @@ class DensityLSMOptimProblem(
             dt=config.allen_chain_filter_dt,
             steps=config.allen_chain_filter_steps,
         ) if config.apply_allen_chain_filter else None
+
+    def _update_consist_compliance(self, rho: np.ndarray) :
+        if not self.config.compute_consist_compliance or self._consist_compliance_filter is None:
+            return 
+        rho_filtered = consist_density(
+            rho, 
+            vol_frac=self.config.vol_frac,
+            density_filter=self._consist_compliance_filter,
+            filter_type="pf", 
+            design_mask=self.elem_mask,
+        )
+        mu, lmbda = effective_lame_params(self.mat.E, self.mat.nu, rho_filtered)
+        mu_fn, lmbda_fn = fem.Function(self.V0), fem.Function(self.V0)
+        mu_fn.x.array[:] = mu
+        lmbda_fn.x.array[:] = lmbda
+        u: fem.Function = self.compute_displacement(mu_fn, lmbda_fn)
+        
+        eps_u = strain(u)
+        sgm_u = stress_e(mu=mu_fn, lmbda=lmbda_fn, epsilon=eps_u)
+        J = fem.assemble_scalar(fem.form(
+            ufl.inner(sgm_u, eps_u) * ufl.dx
+        ))
+        self._last_consist_compliance = J
 
     def _build_density_backend(self) -> None:
         cfg = self.config
@@ -401,6 +430,7 @@ class DensityLSMOptimProblem(
             4. shape_sensitivity : shape sensitivity in DG0 (used for level-set velocity construction)
         """
         cfg = self.config
+        self._update_consist_compliance(rho=rho)
         rho_filtered, rho_proj, drho_p_drho_f = self.filter_density(rho)
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu,
@@ -599,6 +629,7 @@ class DensityLSMOptimProblem(
             delta_t=iter_time,
             solid_frac=solid_frac,
             method=method.value,
+            consist_compliance=self._last_consist_compliance,
         )
 
         self.progress_bar.update()
