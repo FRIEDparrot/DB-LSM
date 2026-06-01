@@ -190,7 +190,7 @@ class SIMPOptimProblem(
         :param rho:
         :return:
         """
-        self.update_consist_compliance(rho) 
+        self._update_consist_compliance(rho) 
         rho_filtered, rho_proj, factor = self.filter_density(rho)
         mu, lmbda = self._get_lame_params(rho_proj)
         u: fem.Function = self.compute_displacement(mu, lmbda)
@@ -207,7 +207,7 @@ class SIMPOptimProblem(
 
         return rho_filtered, float(obj), dc_drho_real
     
-    def update_consist_compliance(self, rho: np.ndarray) :
+    def _update_consist_compliance(self, rho: np.ndarray) :
         if not self.config.compute_consist_compliance or self._consist_compliance_filter is None:
             return 
         rho_filtered = consist_density(
