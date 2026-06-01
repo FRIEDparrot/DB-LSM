@@ -280,6 +280,8 @@ def effective_strain_energy(
     .. math::
         J = \int_{\Omega} \rho(x) * \sigma(u) : \epsilon(u)   d\Omega
 
+    Caution : It's often only used for compute rho * mat.mu * mat.lmbda 
+        
     :param mu: Shear modulus (Lamé's second parameter).
     :param lmbda: First Lamé parameter.
     :param rho: Function | Expression of density, typically obtained from level-set function via Heaviside function.
@@ -305,7 +307,7 @@ def lame_params(E: float, nu: float):
     """
     mu = E / (2 * (1 + nu))
     lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
-    return lmbda, mu
+    return mu, lmbda 
 
 def effective_lame_params(
         E: float, nu: float, rho: np.ndarray, penalty: float = 3.5,
@@ -320,4 +322,4 @@ def effective_lame_params(
     E_eff = E * (rho_min + (rho_max - rho_min) * rho ** penalty)
     mu = E_eff / (2 * (1 + nu))
     lmbda = E_eff * nu / ((1 + nu) * (1 - 2 * nu))
-    return lmbda, mu
+    return mu, lmbda 

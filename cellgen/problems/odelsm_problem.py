@@ -14,6 +14,7 @@ from tqdm import tqdm
 import ufl
 
 from cellgen.backend import ODELSMBackend, ODELSMBackendConfig, ObjectiveResult
+from cellgen.interfaces import DensityDisplacementInterface
 from cellgen.filters import DistanceBasedFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import effective_lame_params, effective_strain_energy, strain, stress_e
@@ -69,13 +70,24 @@ class ODELSMProblemConfig:
     save_levelset_image: bool = False
     save_best_result_plot: bool = False
     best_result_plot: str = "ode_lsm_best_result.png"
+    store_best_result: bool = False
+    best_result_filename: str = "odelsm_best_result.npy"
     write_csv_log: bool = True
     strict_boundary_mask: bool = False
     objective_tolerance: float = 1.0e-4
     convergence_window: int = 5
     min_converged_iterations: int = 50
 
-class ODELSMProblem(ABC):
+@dataclass
+class ODELSMResult:
+    phi: np.ndarray
+    rho: np.ndarray
+    solid_frac: float
+
+class ODELSMProblem(
+    ABC,
+    DensityDisplacementInterface,
+):
     r"""
     Base class for ODE-driven level-set topology optimization.
     """
@@ -160,7 +172,7 @@ class ODELSMProblem(ABC):
             rho_fn.x.array[:] = cfg.rho_min + (cfg.rho_max - cfg.rho_min) * rho_fn.x.array
             rho_fn.x.array[~self.design_mask] = self.rho0.x.array[~self.design_mask]
         rho_fn.x.scatter_forward()
-        lmbda_arr, mu_arr = effective_lame_params(
+        mu_arr, lmbda_arr = effective_lame_params(
             E=self.mat.E,
             nu=self.mat.nu,
             rho=rho_fn.x.array,
@@ -341,8 +353,11 @@ class ODELSMProblem(ABC):
         xdmf.close()
         if cfg.write_csv_log:
             self.history.save_csv(os.path.join(cfg.result_dir, cfg.history_filename))
+        self.post_processing(
+            phi=phi,
+            rho=rho_fn,
+        )
         self.phi = phi
-        self._save_final_density_plot()
         return phi
 
     def log_epoch(
@@ -421,21 +436,27 @@ class ODELSMProblem(ABC):
 
     def post_processing(
             self,
-            xdmf,
-            progress_bar,
-            phi_new: fem.Function,
-            rho_old: fem.Function,
-            u_old: fem.Function,
-            iter_num: int,
-            target_volume_fraction: float,
+            phi: fem.Function,
+            rho: fem.Function,
     ) -> None:
         r"""Backward-compatible wrapper for epoch logging."""
-        self.log_epoch(
-            xdmf=xdmf,
-            progress_bar=progress_bar,
-            iter_num=iter_num,
-            phi_fn=phi_new,
-            rho_fn=rho_old,
-            u_fn=u_old,
-            target_volume_fraction=target_volume_fraction,
-        )
+        comm = self.msh.comm
+        if comm.size > 1:
+            phi_all = comm.gather(phi.x.array.copy(), root=0)
+            if comm.rank != 0:
+                return
+            final_result = ODELSMResult(
+                phi=np.concatenate(phi_all),
+                rho=rho.x.array.copy(),
+                solid_frac=float(np.mean(np.concatenate(phi_all)[self.nodal_mask] > 0)),
+            )
+        else: 
+            final_result = ODELSMResult(
+                phi=phi.x.array.copy(),
+                rho=rho.x.array.copy(),
+                solid_frac=float(np.mean(phi.x.array[self.nodal_mask] > 0)),
+            )
+        if self.config.store_best_result and comm.size == 1:
+            best_path = os.path.join(self.config.result_dir, self.config.best_result_filename)
+            np.save(best_path, final_result, allow_pickle=True)
+        self._save_final_density_plot()

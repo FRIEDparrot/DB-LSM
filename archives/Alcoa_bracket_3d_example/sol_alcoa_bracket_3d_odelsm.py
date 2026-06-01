@@ -20,6 +20,9 @@ def main() -> None:
         regularization_factor=0.1,
         regularization_interval=4,
         write_csv_log=True,
+        save_best_result_plot=True,
+        store_best_result=True,
+        best_result_filename="alcoa_bracket_3d_odelsm_best_result.npy"
     )
     problem = AlcoaBeamODELSMProblem(config=cfg)
     problem.solve()

@@ -4,7 +4,7 @@ Test script for refactored mesh_sdf.py using gmsh
 import sys
 sys.path.insert(0, '../..')
 
-from cellgen.sdf.mesh_sdf import load_mesh_from_file, sdf_grid_from_mesh
+from cellgen.io.tri_mesh_sdf import load_mesh_from_file, sdf_grid_from_mesh
 
 # Test loading mesh from .msh file
 mesh_file = "works/schwarzP_lattice.msh"

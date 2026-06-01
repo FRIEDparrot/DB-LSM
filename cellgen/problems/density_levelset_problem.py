@@ -7,7 +7,6 @@ import numpy as np
 from abc import ABC, abstractmethod
 from typing import Callable, Literal
 from dataclasses import dataclass
-from mpi4py import MPI
 
 from cellgen import MaterialProperty
 from cellgen.mechanics import stress_e, strain, effective_lame_params

@@ -1,4 +1,4 @@
-
+meshio[all]>=5.3.5
 Sphinx>=7.3.0
 myst-parser>=2.0.0
 pydata-sphinx-theme>=0.15.2

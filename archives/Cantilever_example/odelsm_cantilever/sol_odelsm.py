@@ -13,6 +13,8 @@ def main() -> None:
         save_all_iterations=True,
         save_frequency=1,
         write_csv_log=True,
+        store_best_result=True,
+        best_result_filename="best_result.npy",
     )
     problem = CantileverODELSMProblem(config=cfg)
     problem.solve()
