@@ -24,7 +24,8 @@ class DensityLSMConfigProtocol(Protocol):
     vol_frac: float
     penalty: float
     norm_factor: float
-
+    backend_type: str 
+    lsm_backend_type: str
 
 class DensityLSMOptimTargetResult(NamedTuple):
     rho_filtered: np.ndarray
