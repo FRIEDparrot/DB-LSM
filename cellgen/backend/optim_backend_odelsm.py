@@ -28,12 +28,12 @@ class ODELSMBackendConfig:
     ) -> "ODELSMBackendConfig":
         return cls(
             vol_frac=cfg.vol_frac,
-            dt=getattr(cfg, "dt", 0.01),
-            lagrange_lower=getattr(cfg, "lagrange_lower", -1.0e3),
-            lagrange_upper=getattr(cfg, "lagrange_upper", 1.0e3),
-            volume_tolerance=getattr(cfg, "volume_tolerance", 1.0e-3),
-            max_bisection_iter=getattr(cfg, "max_bisection_iter", 100),
-            lagrange_tolerance=getattr(cfg, "lagrange_tolerance", 1.0e-12),
+            dt=getattr(cfg, "odelsm_dt", 0.01),
+            lagrange_lower=getattr(cfg, "odelsm_lagrange_lower", -1.0e3),
+            lagrange_upper=getattr(cfg, "odelsm_lagrange_upper", 1.0e3),
+            volume_tolerance=getattr(cfg, "odelsm_volume_tolerance", 1.0e-3),
+            max_bisection_iter=getattr(cfg, "odelsm_max_bisection_iter", 100),
+            lagrange_tolerance=getattr(cfg, "odelsm_lagrange_tolerance", 1.0e-12),
         )
 
 

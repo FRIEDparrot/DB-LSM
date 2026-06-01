@@ -1,2 +1,0 @@
-iteration,convergence,volume_fraction_phi,strain_energy,vol_frac_change,mnd,avg_material_move,beta,target_gradient,gsr,interface_area,tai,delta_t,lagrange_multiplier,nodal_volume_fraction,rho_snapshot,phi_snapshot
-1,,0.9997944425179531,0.0004609776538801052,,,0.999996820084237,,0.999,,,,0.4536869999992632,10.7574462890625,0.999710648148148,[0.99999682 0.99999682 0.99999682 ... 0.99999682 0.99999682 0.99999682],[0.00215482 0.00198259 0.00198259 ... 0.00202983 0.00202983 0.00201315]

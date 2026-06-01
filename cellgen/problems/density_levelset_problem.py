@@ -19,6 +19,7 @@ from cellgen.backend import (
     MMAConfig,
     MMABridgedBackend,
     LevelSetTypeBackend, LSMBackendConfig, LSMBackend,
+    ODELSMBackend, ODELSMBackendConfig,
     ObjectiveResult, MMADensityBackend, DensityBridgedTypeBackend
 )
 from cellgen.drivers import (
@@ -68,8 +69,8 @@ We use the research similar to the topCut implement
       https://doi.org/10.1007/s00158-020-02527-1 
 """
 
-DENSITY_LSM_BACKEND_TYPE = Literal["oc", "mma", "mma-bridged"]
-
+DENSITY_BACKEND_TYPE = Literal["oc", "mma", "mma-bridged"]
+LSM_BACKEND_TYPE = Literal["lsm", "odelsm"]
 
 @dataclass
 class DensityLSMProblemConfig(DensityLSMConfigProtocol):
@@ -136,7 +137,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     #     Module cellgen.optim.optim_backend_oc.OCBackendConfig
     # ========================================================================================
     penalty: float = 3.0
-    backend_type: DENSITY_LSM_BACKEND_TYPE = "mma-bridged"  # default backend
+    backend_type: DENSITY_BACKEND_TYPE = "mma-bridged"  # default backend
     rho_min: float = 1e-3
     rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
     # MMA backend controls (used by both "mma" and "mma-bridged" backends)
@@ -149,12 +150,20 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     mma_auxiliary_penalty_sq: float = 1.0
     mma_log_constraint: bool = False
 
+    lsm_backend_type: str = "lsm"   # "lsm" or "odelsm"
     # velocity / smoothing controls (mirrored from level-set config)
     mu_lsm: float = 0.1
     use_hilbertian_extension: bool = True
     velocity_factor: float = 1.0
     volume_penalty: float = 10.0
 
+    # odelsm backend config
+    odelsm_dt : float = 0.01
+    odelsm_lagrange_lower: float = -1.0e3
+    odelsm_lagrange_upper: float = 1.0e3
+    odelsm_volume_tolerance: float = 1.0e-3
+    odelsm_max_bisection_iter: int = 100
+    odelsm_lagrange_tolerance: float = 1.0e-12
 
 @dataclass
 class DensityLSMBestResult:
@@ -300,18 +309,31 @@ class DensityLSMOptimProblem(
 
     def _build_levelset_backend(self) -> LevelSetTypeBackend:
         cfg = self.config
-        lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(cfg)
-        
-        return LSMBackend(
-            cfg=lsm_backend_config,
-            msh=self.msh,
-            V_phi=self.V1,
-            V_beta=self.V0,
-            h_min=self.h_min,
-            Delta=self.Delta,
-            nodal_mask=self.nodal_mask,
-            elem_mask=self.elem_mask,
-        )
+        if cfg.lsm_backend_type == "lsm":
+            lsm_backend_config: LSMBackendConfig = LSMBackendConfig.from_problem_config(cfg)
+            
+            return LSMBackend(
+                cfg=lsm_backend_config,
+                msh=self.msh,
+                V_phi=self.V1,
+                V_beta=self.V0,
+                h_min=self.h_min,
+                Delta=self.Delta,
+                nodal_mask=self.nodal_mask,
+                elem_mask=self.elem_mask,
+            )
+        elif cfg.lsm_backend_type == "odelsm":
+            if self.config.level_set_reinit_interval != 1:
+                print("Warning: for ODELSM backend, it's recommended to set level_set_reinit_interval to 1.")
+
+            odelsm_backend_config: ODELSMBackendConfig = ODELSMBackendConfig.from_problem_config(cfg)
+            return ODELSMBackend(
+                cfg=odelsm_backend_config,
+                V1=self.V1,
+                nodal_mask=self.nodal_mask,
+            )
+        else:
+            raise NotImplementedError(f"Level-set backend {cfg.lsm_backend_type} not implemented yet")
 
     def _build_scheduler(self) -> DensityLSMScheduler:
         scheduler_config = DensityLSMSchedulerConfig.from_problem_config(self.config)
@@ -428,7 +450,10 @@ class DensityLSMOptimProblem(
             beta_expr =  ufl.inner(sgm_u, eps_u) * v * ufl.dx
             beta_cell = fem.assemble_vector(fem.form(beta_expr)).array
             shape_sens = -beta_cell / self.elem_vols
-            
+        
+        if self.config.lsm_backend_type == "odelsm":
+            shape_sens = -shape_sens # for ODELSM, we use the negative shape sensitivity as velocity 
+
         return DensityLSMOptimTargetResult(
             rho_filtered=rho_filtered,
             J=J_cell_penalized.sum(),
@@ -535,8 +560,9 @@ class DensityLSMOptimProblem(
             self._level_set_steps += 1
         # note : this add more computation for log, in real implementation but we don't count it in elapsed
         rho_fn, _, _ = self.forward_cast(phi_fn)
+        _, rho_proj, _ = self.filter_density(rho_fn.x.array)
         vol_frac = np.mean(rho_fn.x.array[self.elem_mask])  # assume same element volume
-        solid_frac = np.mean(rho_fn.x.array[self.elem_mask] > cfg.vol_frac)   # solid volume fraction
+        solid_frac = np.mean(rho_proj[self.elem_mask] > cfg.vol_frac)   # solid volume fraction
 
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
@@ -549,11 +575,10 @@ class DensityLSMOptimProblem(
             and (self.best_result is None or objective_val < self.best_result.J)
         ):
             phi_fn.x.scatter_forward()
-            rho_fn.x.scatter_forward()
             self.best_result = DensityLSMBestResult(
                 J=float(objective_val),
                 phi=phi_fn.x.array.copy(),
-                rho=rho_fn.x.array.copy(),
+                rho=rho_proj.copy(),
                 mnd=float(mnd_val),
                 solid_frac=float(solid_frac),
                 target_vol_frac=float(cfg.vol_frac),
@@ -613,18 +638,18 @@ class DensityLSMOptimProblem(
         phi_reinit = normalize_levelset(phi_final, h_min=self.h_min)
         phi_reinit.x.scatter_forward()
         rho_fn, _, _ = self.forward_cast(phi_reinit)
-        rho_fn.x.scatter_forward()
+        _, rho_proj, _ = self.filter_density(rho_fn.x.array)
         objective = self.optim_target(rho_fn.x.array, return_sens=False)
         objective_val = float(objective.J)
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
-        solid_frac = float(np.mean(rho_fn.x.array[self.elem_mask] > cfg.vol_frac))
+        solid_frac = float(np.mean(rho_proj[self.elem_mask] > cfg.vol_frac))
         iter_idx = self.scheduler.iteration - 1
 
         if self.best_result is None or objective_val < self.best_result.J:
             self.best_result = DensityLSMBestResult(
                 J=objective_val,
                 phi=phi_reinit.x.array.copy(),
-                rho=rho_fn.x.array.copy(),
+                rho=rho_proj.copy(),
                 mnd=float(mnd_val),
                 solid_frac=solid_frac,
                 target_vol_frac=float(cfg.vol_frac),

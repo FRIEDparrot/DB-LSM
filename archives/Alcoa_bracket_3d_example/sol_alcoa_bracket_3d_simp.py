@@ -10,10 +10,12 @@ def main():
         vf_str = str(int(vol_frac * 100)).zfill(2)
         config = SIMPOptimProblemConfig(
             vol_frac=vol_frac,
-            max_iterations=50, 
+            max_iterations=100, 
             result_dir='alcoa_bracket_3d_simp_vf_{}'.format(vf_str),
             penalty=3.0,
             filter_radius=1.5, # keep filter radius small to preserve thin features
+            store_density_results=True,
+            density_results_filename='alcoa_bracket_3d_simp_vf_{}_density_results.npy'.format(vf_str)
         )
         print('Running Alcoa Bracket 3D SIMP optimization:')
         problem = AlcoaBracketSIMPProblem(config=config)

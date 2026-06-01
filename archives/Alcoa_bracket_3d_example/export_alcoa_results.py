@@ -27,6 +27,9 @@ DBLSM_RESULT_DIRS = (
 ODELSM_RESULT_DIRS = (
     ROOT_DIR / "alcoa_bracket_3d_odelsm_vf_15",
 )
+SIMP_RESULT_DIRS = (
+    ROOT_DIR / "alcoa_bracket_3d_simp_vf_15",
+)
 
 DBLSM_FILENAMES = (
     "dblsm_best_result.npy",
@@ -34,6 +37,11 @@ DBLSM_FILENAMES = (
 ODELSM_FILENAMES = (
     "alcoa_bracket_3d_odelsm_best_result.npy",
     "odelsm_best_result.npy",
+    "best_result.npy",
+)
+SIMP_FILENAMES = (
+    "alcoa_bracket_3d_simp_best_result.npy",
+    "simp_best_result.npy",
     "best_result.npy",
 )
 
