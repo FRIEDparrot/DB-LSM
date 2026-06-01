@@ -107,7 +107,7 @@ class LSMBackend(LevelSetTypeBackend):
             objective: ObjectiveResult,
             **_: Any,
     ) -> fem.Function:
-        """
+        r"""
         Update the level-set field using filtered shape sensitivity ``beta``.
 
         :param design_field: current level-set field ``phi``.
