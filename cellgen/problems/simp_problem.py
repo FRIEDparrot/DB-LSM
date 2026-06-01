@@ -134,7 +134,6 @@ class SIMPOptimProblem(
             E=self.mat.E, nu=self.mat.nu, rho=rho, penalty=cfg.penalty, rho_min=cfg.rho_min,
             rho_max=cfg.rho_max
         )
-        print("SIMP  mu: ", mu, "lmbda:", lmbda)
         mu_func, lmbda_func = fem.Function(self.V0), fem.Function(self.V0)
         mu_func.x.array[:] = mu
         lmbda_func.x.array[:] = lmbda
