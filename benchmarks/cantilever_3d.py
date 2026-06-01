@@ -64,6 +64,7 @@ def initialize_cantilever_3d(
             msh, 2, load_boundary,
         np.full(len(load_boundary), 1, dtype=np.int32)), subdomain_id=1
     )
+    # already fixed `subdomain_id=1` in the measure definition 
     return StructuralSteel, msh, V1, V2, phi0, bcs, ds_load
 
 

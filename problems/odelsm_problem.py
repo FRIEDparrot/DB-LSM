@@ -14,6 +14,7 @@ from tqdm import tqdm
 import ufl
 
 from cellgen.backend import ODELSMBackend, ODELSMBackendConfig, ObjectiveResult
+from cellgen.interfaces import DensityDisplacementInterface
 from cellgen.filters import DistanceBasedFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import effective_lame_params, effective_strain_energy, strain, stress_e
@@ -83,7 +84,10 @@ class ODELSMResult:
     rho: np.ndarray
     solid_frac: float
 
-class ODELSMProblem(ABC):
+class ODELSMProblem(
+    ABC,
+    DensityDisplacementInterface,
+):
     r"""
     Base class for ODE-driven level-set topology optimization.
     """
@@ -168,7 +172,7 @@ class ODELSMProblem(ABC):
             rho_fn.x.array[:] = cfg.rho_min + (cfg.rho_max - cfg.rho_min) * rho_fn.x.array
             rho_fn.x.array[~self.design_mask] = self.rho0.x.array[~self.design_mask]
         rho_fn.x.scatter_forward()
-        lmbda_arr, mu_arr = effective_lame_params(
+        mu_arr, lmbda_arr = effective_lame_params(
             E=self.mat.E,
             nu=self.mat.nu,
             rho=rho_fn.x.array,
@@ -454,5 +458,5 @@ class ODELSMProblem(ABC):
             )
         if self.config.store_best_result and comm.size == 1:
             best_path = os.path.join(self.config.result_dir, self.config.best_result_filename)
-        np.save(best_path, final_result, allow_pickle=True)
-        self._save_final_density_plot() 
+            np.save(best_path, final_result, allow_pickle=True)
+        self._save_final_density_plot()
