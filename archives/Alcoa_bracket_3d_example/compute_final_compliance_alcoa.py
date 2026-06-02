@@ -15,8 +15,9 @@ os.chdir(os.path.dirname(__file__))
 Compute the final compliance for the Alcoa airplane beam case. 
 """
 
-alcoa_bracket_odelsm_result = "./alcoa_bracket_3d_odelsm_best_result.npy"
-alcoa_bracket_dblsm_result = "./dblsm_best_result.npy"
+# alcoa_bracket_simp_result = "./alcoa_bracket_3d_simp_vf_20/alcoa_bracket_3d_simp_vf_20_density_results.npy"
+alcoa_bracket_odelsm_result = "./alcoa_bracket_3d_odelsm_vf_20/alcoa_bracket_3d_odelsm_best_result.npy"
+alcoa_bracket_dblsm_result = "./alcoa_beam_dblsm_vf_20_output/dblsm_best_result.npy"
 
 problem = AlcoaBracketSIMPProblem(
     config=SIMPOptimProblemConfig(

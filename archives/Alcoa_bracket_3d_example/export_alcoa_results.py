@@ -27,7 +27,7 @@ ODELSM_RESULT_DIRS = (
     ROOT_DIR / "alcoa_bracket_3d_odelsm_vf_15",
 )
 SIMP_RESULT_DIRS = (
-    ROOT_DIR / "alcoa_bracket_3d_simp_vf_15",
+    ROOT_DIR / "alcoa_bracket_3d_simp_vf_20",
 )
 
 DBLSM_FILENAMES = (
@@ -109,17 +109,17 @@ def main() -> None:
         candidate_names=DBLSM_FILENAMES,
         label="DBLSM",
     )
-    odelsm_result = _find_result_file(
-        candidate_dirs=ODELSM_RESULT_DIRS,
-        candidate_names=ODELSM_FILENAMES,
-        label="ODE-LSM",
-    )
+    # odelsm_result = _find_result_file(
+    #     candidate_dirs=ODELSM_RESULT_DIRS,
+    #     candidate_names=ODELSM_FILENAMES,
+    #     label="ODE-LSM",
+    # )
 
     dblsm_stl = _export_result_stl(dblsm_result, V1)
-    odelsm_stl = _export_result_stl(odelsm_result, V1)
+    # odelsm_stl = _export_result_stl(odelsm_result, V1)
 
     print(f"Exported DBLSM STL to {dblsm_stl}")
-    print(f"Exported ODE-LSM STL to {odelsm_stl}")
+    # print(f"Exported ODE-LSM STL to {odelsm_stl}")
 
 
 if __name__ == "__main__":
