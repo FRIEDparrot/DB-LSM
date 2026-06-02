@@ -683,7 +683,7 @@ class DensityLSMOptimProblem(
         objective = self.optim_target(rho_fn.x.array, return_sens=False)
         objective_val = float(objective.J)
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
-        solid_frac = float(np.mean(rho_proj[self.elem_mask] > cfg.vol_frac))
+        solid_frac = volume_fraction_phi(self.msh, phi_reinit, self.elem_mask)
         iter_idx = self.scheduler.iteration - 1
 
         if self.best_result is None or objective_val < self.best_result.J:
