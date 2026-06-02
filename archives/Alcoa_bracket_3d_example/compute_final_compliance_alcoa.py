@@ -1,0 +1,77 @@
+from dolfinx import fem, io
+import numpy as np 
+import os
+
+from cellgen import DensityLSMBestResult, ODELSMResult, SIMPOptimProblemConfig
+from cellgen.filters import DistanceBasedFilter
+from cellgen.postprocessing import final_structural_strain_energy
+
+# import some problem
+from demos.alcoa_aerocraft_bracket import AlcoaBracketSIMPProblem
+
+os.chdir(os.path.dirname(__file__))
+
+"""
+Compute the final compliance for the Alcoa airplane beam case. 
+"""
+
+alcoa_bracket_simp_result = "./alcoa_bracket_3d_simp_vf_20/alcoa_bracket_3d_simp_vf_20_density_results.npy"
+alcoa_bracket_odelsm_result = "./alcoa_bracket_3d_odelsm_vf_20/alcoa_bracket_3d_odelsm_best_result.npy"
+alcoa_bracket_dblsm_result = "./alcoa_beam_dblsm_vf_20_output/dblsm_best_result.npy"
+
+problem = AlcoaBracketSIMPProblem(
+    config=SIMPOptimProblemConfig(
+        vol_frac=0.15,
+    )
+)
+density_filter = DistanceBasedFilter(
+    msh=problem.msh,
+    rmin=1.5 * problem.h_min,
+)
+
+msh = problem.msh
+V0 = problem.V0
+design_mask = problem.design_mask
+
+# load the density field 
+def main():
+    rho_sn  = np.load(alcoa_bracket_simp_result, allow_pickle=True)
+    
+    loaded_dblsm_result = np.load(alcoa_bracket_dblsm_result, allow_pickle=True) 
+    db_res : DensityLSMBestResult = loaded_dblsm_result.item()
+
+    loaded_odelsm_result = np.load(alcoa_bracket_odelsm_result, allow_pickle=True)
+    odelsm_res : ODELSMResult = loaded_odelsm_result.item()
+    
+    
+    rho_sn_fn = fem.Function(V0)
+    rho_sn_fn.x.array[:] = rho_sn
+    rho_sn_fn.name = "rho_sn"
+
+    rho_db = db_res.rho
+    rho_db_fn = fem.Function(V0)
+    rho_db_fn.x.array[:] = rho_db
+    rho_db_fn.name = "rho_db"
+
+    rho_od = odelsm_res.rho
+    rho_od_fn = fem.Function(V0)
+    rho_od_fn.x.array[:] = rho_od
+    rho_od_fn.name = "rho_od"
+
+    with io.XDMFFile(msh.comm, "alcoa_bracket_3d_final_compliance_density.xdmf", "w") as xdmf:
+        xdmf.write_mesh(msh)
+        xdmf.write_function(rho_sn_fn)
+        xdmf.write_function(rho_db_fn)
+        xdmf.write_function(rho_od_fn)
+
+    J_sn = final_structural_strain_energy(rho_sn_fn, problem, density_filter, design_mask=design_mask)
+    print(f"SIMP compliance: {J_sn:.4e}")
+
+    J_db = final_structural_strain_energy(rho_db_fn, problem, density_filter, design_mask=design_mask)
+    print(f"DBLSM compliance: {J_db:.4e}")
+
+    J_od = final_structural_strain_energy(rho_od_fn, problem, density_filter, design_mask=design_mask)
+    print(f"ODELSM compliance: {J_od:.4e}")
+
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,7 @@ def beam_problem():
         result_filename="simp_result.xdmf",
         backend="oc",
         store_density_results=True,
+        compute_consist_compliance=True,
     )
     problem = CantileverSIMPProblem(config=config)
     result = problem.solve()

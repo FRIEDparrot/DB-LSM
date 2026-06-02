@@ -16,6 +16,7 @@ from cellgen.filters import DistanceBasedFilter, ProjectionFilter
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e, effective_lame_params
 from cellgen.metrics import mnd
+from cellgen.postprocessing import consist_density
 from cellgen.plot import save_threshold_contour_2d
 from cellgen.backend import OCBackendConfig, OCBackend, DensityTypeBackend, ObjectiveResult, MMAConfig
 from cellgen.utils import element_volumes, min_mesh_size
@@ -50,6 +51,7 @@ class SIMPOptimProblemConfig:
     mma_auxiliary_penalty_sq: float = 1.0
     mma_log_constraint: bool = False
 
+    compute_consist_compliance: bool = False    # compute a consist compliance at each step and report it in history, used for compare different methods
 
 class SIMPOptimProblem(
     ABC,
@@ -72,8 +74,8 @@ class SIMPOptimProblem(
         self.tot_volume = np.sum(self.elem_vols)
         self.h_min = min_mesh_size(msh)
         self.V0 = V0
-        self.rho_min = 1e-3
-        self.rho_max = 1.0
+        self.rho_min = config.rho_min
+        self.rho_max = config.rho_max
         self.lmbda, self.mu = mat.lmbda, mat.mu
         self.dist_filter = DistanceBasedFilter(msh, rmin=config.filter_radius * self.h_min, p=1.0)
         self.proj_filter = ProjectionFilter(beta=config.proj_beta) if config.use_proj_filter else None
@@ -83,6 +85,9 @@ class SIMPOptimProblem(
         self.design_mask = design_mask.astype(bool) if design_mask is not None else np.ones(len(self.elem_vols), dtype=bool)
 
         self.backend = self._initialize_backend(config.backend)
+
+        self._consist_compliance_filter = DistanceBasedFilter(msh, rmin=1.5 * self.h_min, p=1.0) if config.compute_consist_compliance else None
+        self._last_consist_compliance = None
 
     def initialize_density(self) -> fem.Function:
         """
@@ -132,7 +137,7 @@ class SIMPOptimProblem(
         assert self.mat.E is not None and self.mat.nu is not None, "lack elastic parameters"
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu, rho=rho, penalty=cfg.penalty, rho_min=cfg.rho_min,
-            rho_max=cfg.rho_max
+            rho_max=cfg.rho_max,
         )
         mu_func, lmbda_func = fem.Function(self.V0), fem.Function(self.V0)
         mu_func.x.array[:] = mu
@@ -185,6 +190,7 @@ class SIMPOptimProblem(
         :param rho:
         :return:
         """
+        self._update_consist_compliance(rho) 
         rho_filtered, rho_proj, factor = self.filter_density(rho)
         mu, lmbda = self._get_lame_params(rho_proj)
         u: fem.Function = self.compute_displacement(mu, lmbda)
@@ -200,7 +206,22 @@ class SIMPOptimProblem(
         obj = np.sum(c_i)
 
         return rho_filtered, float(obj), dc_drho_real
-
+    
+    def _update_consist_compliance(self, rho: np.ndarray) :
+        if not self.config.compute_consist_compliance or self._consist_compliance_filter is None:
+            return 
+        rho_filtered = consist_density(
+            rho, 
+            vol_frac=self.config.vol_frac,
+            density_filter=self._consist_compliance_filter,
+            filter_type="pf", 
+            design_mask=self.design_mask
+        )
+        mu, lmbda = self._get_lame_params(rho_filtered)
+        u: fem.Function = self.compute_displacement(mu, lmbda)
+        c_i, _ = self.compute_sensitivity(rho_filtered, u) 
+        self._last_consist_compliance = np.sum(c_i)
+        
     def _initialize_backend(self, backend_name: str) -> DensityTypeBackend:
         if backend_name == "oc":
             oc_config = OCBackendConfig.from_problem_config(self.config)
@@ -277,6 +298,7 @@ class SIMPOptimProblem(
                     strain_energy=obj,
                     mnd=mnd_val,
                     delta_t=iter_time,
+                    consist_compliance=self._last_consist_compliance,  # report 0 if not computed
                 )
                 if (it + 1) % 1 == 0:
                     rho.x.scatter_forward()  # Only scatter when writing to file
@@ -301,9 +323,7 @@ class SIMPOptimProblem(
                 output_path=plot_path,
             )
         return rho
-
-
-
+    
     # =================================== OPTIONAL  ============================
     # def nlspace_solve(self, filename="simp_result_nlspace.xdmf"):
     #     r"""

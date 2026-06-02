@@ -22,6 +22,7 @@ def main():
         result_dir="results/",
         result_filename="density_lsm_optim.xdmf",
         store_best_result=True,
+        compute_consist_compliance=True,
     )
     problem = CantileverDBLSMProblem(config=config)
     print("Begin Density-Based level set optimization")
