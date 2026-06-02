@@ -50,6 +50,7 @@ from cellgen.utils import (
     min_mesh_size,
     element_volumes,
     node_mask_from_elem_mask,
+    volume_fraction_phi,
 )
 from cellgen.metrics import gsr, mnd
 from cellgen.schedulers.density_lsm_scheduler import (
@@ -85,6 +86,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     result_filename: str = "density_lsm_optim.xdmf"
     store_best_result: bool = False
     start_best_sample_iter: int = 10     # start to sample the best solution after n iteration on level-set stage begins
+    best_sample_vf_tol: float = 0.025     # sample should satisfy the vf tolerance 
     best_result_filename: str = "dblsm_best_result.npy"
     save_best_result_plot: bool = False
     best_result_plot: str = "dblsm_best_result.png"
@@ -93,7 +95,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     write_displacement: bool = False # whether to write the displacement field to xdmf for visualization
 
     # use approximate sensitivity will reduce time cost
-    use_approx_shape_sens: bool = False # whether to use the approximated shape sensitivity (beta) for level-set updating
+    use_approx_shape_sens: bool = False         # whether to use the approximated shape sensitivity (beta) for level-set updating
     compute_consist_compliance: bool = False    # compute a consist compliance at each step and report it in history, used for compare different methods
 
     # ====================== filter settings  ======================
@@ -599,7 +601,7 @@ class DensityLSMOptimProblem(
         rho_fn, _, _ = self.forward_cast(phi_fn)
         _, rho_proj, _ = self.filter_density(rho_fn.x.array)
         vol_frac = np.mean(rho_fn.x.array[self.elem_mask])  # assume same element volume
-        solid_frac = np.mean(rho_proj[self.elem_mask] > cfg.vol_frac)   # solid volume fraction
+        solid_frac = volume_fraction_phi(self.msh, phi_fn, self.elem_mask)
 
         mnd_val = mnd(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
         gsr_val = gsr(rho_fn, rho_min=cfg.rho_min, rho_max=cfg.rho_max)
@@ -610,6 +612,7 @@ class DensityLSMOptimProblem(
             cfg.store_best_result
             and self._level_set_steps > cfg.start_best_sample_iter
             and (self.best_result is None or objective_val < self.best_result.J)
+            and abs(solid_frac - cfg.vol_frac) <= cfg.best_sample_vf_tol
         ):
             phi_fn.x.scatter_forward()
             self.best_result = DensityLSMBestResult(
