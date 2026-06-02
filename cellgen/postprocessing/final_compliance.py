@@ -73,7 +73,7 @@ def final_structural_strain_energy(
     )
     V0 = rho.function_space
     mat = problem.mat
-    mu_arr, lmbda_arr = effective_lame_params(E=mat.E, nu=mat.nu, rho=rho_filtered, rho_min=1e-9)
+    mu_arr, lmbda_arr = effective_lame_params(E=mat.E, nu=mat.nu, rho=rho_filtered, rho_min=1e-8)
     mu_fn = fem.Function(V0)
     mu_fn.x.array[:] = mu_arr
     lmbda_fn = fem.Function(V0)

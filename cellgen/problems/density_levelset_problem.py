@@ -142,7 +142,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     penalty: float = 3.0
     backend_type: DENSITY_BACKEND_TYPE = "mma-bridged"  # default backend
     rho_min: float = 1e-3
-    rho_max: float = 1.0 - 1e-3  # max density, prevent level-set remapping issue
+    rho_max: float = 1.0   # max density, prevent level-set remapping issue
     # MMA backend controls (used by both "mma" and "mma-bridged" backends)
     mma_asyinit: float = 0.5
     mma_asydecr: float = 0.7
@@ -153,7 +153,7 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     mma_auxiliary_penalty_sq: float = 1.0
     mma_log_constraint: bool = False
 
-    lsm_backend_type: str = "lsm"   # "lsm" or "odelsm"
+    lsm_backend_type: LSM_BACKEND_TYPE = "lsm"   # "lsm" or "odelsm"
     # velocity / smoothing controls (mirrored from level-set config)
     mu_lsm: float = 0.1
     use_hilbertian_extension: bool = True
@@ -227,7 +227,7 @@ class DensityLSMOptimProblem(
         self.nodal_mask = node_mask_from_elem_mask(V1=V1, elem_mask=self.elem_mask, strict=config.strict_boundary_mask) # fix boundary phi to avoid
         self.phi0 = normalize_levelset(phi0, h_min=self.h_min, factor=config.norm_factor, nodal_mask=self.nodal_mask)
         self.phi = self.phi0.copy()  # copy an exact function
-        self.phi0.x.array[~self.nodal_mask] = phi0.x.array[~self.nodal_mask]
+        self.phi0.x.array[~self.nodal_mask] = phi0.x.array[~self.nodal_mask]     # -1 in void region, 1 in solid region
         self.mask_func = fem.Function(self.V0, name="elem_mask")
         self.mask_func.x.array[:] = self.elem_mask
 
@@ -296,7 +296,11 @@ class DensityLSMOptimProblem(
             filter_type="pf", 
             design_mask=self.elem_mask,
         )
-        mu, lmbda = effective_lame_params(self.mat.E, self.mat.nu, rho_filtered)
+        mu, lmbda = effective_lame_params(
+            self.mat.E, self.mat.nu, rho_filtered, 
+            rho_min=self.config.rho_min, rho_max=self.config.rho_max, 
+            penalty=self.penalty
+        )
         mu_fn, lmbda_fn = fem.Function(self.V0), fem.Function(self.V0)
         mu_fn.x.array[:] = mu
         lmbda_fn.x.array[:] = lmbda
@@ -381,7 +385,9 @@ class DensityLSMOptimProblem(
             V_rho=self.V0,
             vol_frac=cfg.vol_frac,
             beta=self.scheduler.get_beta(),
-            elem_mask=self.elem_mask
+            elem_mask=self.elem_mask,
+            rho_min=cfg.rho_min,
+            rho_max=cfg.rho_max,
         )
 
     def filter_density(self, rho: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -482,8 +488,9 @@ class DensityLSMOptimProblem(
             shape_sens = -beta_cell / self.elem_vols
         
         if self.config.lsm_backend_type == "odelsm":
-            shape_sens = -shape_sens # for ODELSM, we use the negative shape sensitivity as velocity 
+            shape_sens = -shape_sens # for ODELSM, we use the negative shape sensitivity as velocity
 
+        shape_sens[~self.elem_mask] = 0.0  # ensure the non-design region has zero shape sensitivity
         return DensityLSMOptimTargetResult(
             rho_filtered=rho_filtered,
             J=J_cell_penalized.sum(),

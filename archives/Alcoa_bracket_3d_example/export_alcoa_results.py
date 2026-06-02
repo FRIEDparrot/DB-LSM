@@ -21,8 +21,7 @@ The STL files are written into each method's own result directory.
 ROOT_DIR = Path(__file__).resolve().parent
 
 DBLSM_RESULT_DIRS = (
-    ROOT_DIR / "alcoa_beam_dblsm_vf_15_output",
-    ROOT_DIR / "test_alcoa_beam_db_vf_15_output",
+    ROOT_DIR / "alcoa_beam_dblsm_vf_20_output",
 )
 ODELSM_RESULT_DIRS = (
     ROOT_DIR / "alcoa_bracket_3d_odelsm_vf_15",

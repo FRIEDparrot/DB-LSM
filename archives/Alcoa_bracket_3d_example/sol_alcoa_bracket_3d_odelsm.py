@@ -8,7 +8,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
 def main() -> None:
-    vol_frac = 0.15
+    vol_frac = 0.20
     vf_str = str(int(vol_frac * 100))
     cfg = ODELSMProblemConfig(
         vol_frac=vol_frac,
@@ -23,6 +23,7 @@ def main() -> None:
         save_best_result_plot=True,
         store_best_result=True,
         best_result_filename="alcoa_bracket_3d_odelsm_best_result.npy",
+        rho_min=1e-8
     )
     problem = AlcoaBeamODELSMProblem(config=cfg)
     problem.solve()
