@@ -74,8 +74,8 @@ class SIMPOptimProblem(
         self.tot_volume = np.sum(self.elem_vols)
         self.h_min = min_mesh_size(msh)
         self.V0 = V0
-        self.rho_min = 1e-3
-        self.rho_max = 1.0
+        self.rho_min = config.rho_min
+        self.rho_max = config.rho_max
         self.lmbda, self.mu = mat.lmbda, mat.mu
         self.dist_filter = DistanceBasedFilter(msh, rmin=config.filter_radius * self.h_min, p=1.0)
         self.proj_filter = ProjectionFilter(beta=config.proj_beta) if config.use_proj_filter else None
@@ -137,7 +137,7 @@ class SIMPOptimProblem(
         assert self.mat.E is not None and self.mat.nu is not None, "lack elastic parameters"
         mu, lmbda = effective_lame_params(
             E=self.mat.E, nu=self.mat.nu, rho=rho, penalty=cfg.penalty, rho_min=cfg.rho_min,
-            rho_max=cfg.rho_max
+            rho_max=cfg.rho_max,
         )
         mu_func, lmbda_func = fem.Function(self.V0), fem.Function(self.V0)
         mu_func.x.array[:] = mu

@@ -110,7 +110,7 @@ def initialize_alcoa_bracket_3d(
     phi0 = fem.Function(V1) 
     phi0.x.array[:] = 1 
     hole_region = Region([0.0, -W/2, 0], [L, W/2, H], dim=3)
-    initialize_holes(phi0, region=hole_region, holes=(6, 2, 4), radius=0.015,  void_factors=(3.5, 2.0, 2.0)) 
+    initialize_holes(phi0, region=hole_region, holes=(10, 3, 6), radius=0.02,  void_factors=(2.0, 1.5, 2.0)) 
     
     elem_cords = element_centroids(msh)
     coords = V1.tabulate_dof_coordinates()

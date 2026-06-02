@@ -57,8 +57,6 @@ class OCBackend(DensityTypeBackend):
             self,
             design_field: np.ndarray,
             objective: ObjectiveResult,
-            rho_min: float = 1e-3,
-            rho_max: float = 1.0 - 1e-3,
             **_: Any,
     ) -> np.ndarray:
         """
@@ -93,8 +91,8 @@ class OCBackend(DensityTypeBackend):
         )
         # Optimized: avoid redundant array creation and computation
         B_k = np.maximum(-dc_array / Lmbda, 1e-10)
-        lower = np.maximum(rho_min, rho_array * (1 - zeta))
-        upper = np.minimum(rho_max, rho_array * (1 + zeta))
+        lower = np.maximum(cfg.rho_min, rho_array * (1 - zeta))
+        upper = np.minimum(cfg.rho_max, rho_array * (1 + zeta))
 
         # Create result array and fill non-design region with max density
         rho_sol_array = np.clip(rho_array * np.sqrt(B_k), lower, upper)
