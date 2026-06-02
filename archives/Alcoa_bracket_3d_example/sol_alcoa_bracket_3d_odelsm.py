@@ -23,7 +23,7 @@ def main() -> None:
         save_best_result_plot=True,
         store_best_result=True,
         best_result_filename="alcoa_bracket_3d_odelsm_best_result.npy",
-        rho_min=1e-8
+        rho_min=1e-8,
     )
     problem = AlcoaBeamODELSMProblem(config=cfg)
     problem.solve()
