@@ -609,7 +609,7 @@ class DensityLSMOptimProblem(
         iter_time = elapsed
 
         if (
-            cfg.store_best_result
+            cfg.store_best_result and cfg.use_HJ_steps and method == UpdateStepType.LEVEL_SET
             and self._level_set_steps > cfg.start_best_sample_iter
             and (self.best_result is None or objective_val < self.best_result.J)
             and abs(solid_frac - cfg.vol_frac) <= cfg.best_sample_vf_tol
