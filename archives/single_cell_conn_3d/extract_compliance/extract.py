@@ -18,7 +18,7 @@ def build_cells():
 
 def main():
     cfg = SIMPOptimProblemConfig(
-        vf=0.15,
+        vol_frac=0.15,
     )
     StarCube_Cell, Kelvin_Cell = build_cells()
     problem = CellConnSIMPProblem(

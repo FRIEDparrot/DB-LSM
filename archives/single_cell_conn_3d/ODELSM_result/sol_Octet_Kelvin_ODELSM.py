@@ -29,6 +29,7 @@ def main():
             max_iterations=70,
             result_dir=f"{conn_pair}_odelsm_r1.5/results_{conn_pair}/{conn_pair}_vf_{vf_str}",
             sensitivity_filter_radius=1.5,
+            store_best_result=True,
         )
         print("Starting optimization...")
         problem = CellConnODELSMProblem(
