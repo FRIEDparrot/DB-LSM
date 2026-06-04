@@ -18,6 +18,7 @@ def main():
         save_levelset_image=True,
         save_frequency=10,
         reinit_interval=1,
+        store_final_result=True,
     )
     problem = LBEAMLSMProblem(config)
     problem.solve()
