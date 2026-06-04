@@ -39,14 +39,14 @@ def main() -> None:
         for volume_frac in [0.2, 0.25, 0.3, 0.4, 0.5, 0.65]:
             cfg = LevelSetProblemConfig(
                 vol_frac=volume_frac,
-                max_iterations=70,
+                max_iterations=200,
                 result_dir=f"./database_lsm/{sample_tag}",
                 result_filename=f"result_{sample_tag}_vf{volume_frac:.2f}.xdmf",
                 history_filename=f"history_{sample_tag}_vf{volume_frac:.2f}.csv",
                 store_final_result=True,
-                final_result_filename=f"final_result_{sample_tag}_vf{volume_frac:.2f}.pkl",
+                final_result_filename=f"final_result_lsm_{sample_tag}_vf{volume_frac:.2f}.npy",
                 save_result_plot=True,
-                result_plot=f"final_result_{sample_tag}_vf{volume_frac:.2f}.png",
+                result_plot=f"final_result_lsm_{sample_tag}_vf{volume_frac:.2f}.png",
             )
             problem = CellConnLSMProblem(
                 cell1 = left_cell,

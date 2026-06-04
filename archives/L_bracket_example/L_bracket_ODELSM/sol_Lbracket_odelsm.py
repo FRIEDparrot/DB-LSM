@@ -9,6 +9,8 @@ def main():
         max_iterations=50, 
         initialize_density_at_first=0.1,
         result_dir="L_bracket_ODELSM_results",
+        store_best_result=True,
+        sensitivity_filter_radius=3.0,
     )
     problem = Lbracket_ODELSM_Problem(config=cfg)
     problem.solve()

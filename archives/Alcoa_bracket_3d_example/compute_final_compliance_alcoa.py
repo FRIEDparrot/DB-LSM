@@ -5,6 +5,7 @@ import os
 from cellgen import DensityLSMBestResult, ODELSMResult, SIMPOptimProblemConfig
 from cellgen.filters import DistanceBasedFilter
 from cellgen.postprocessing import final_structural_strain_energy
+from cellgen.utils import volume_fraction_phi
 
 # import some problem
 from demos.alcoa_aerocraft_bracket import AlcoaBracketSIMPProblem
@@ -31,6 +32,7 @@ density_filter = DistanceBasedFilter(
 
 msh = problem.msh
 V0 = problem.V0
+V1 = fem.functionspace(msh, ("CG", 1))
 design_mask = problem.design_mask
 
 # load the density field 
@@ -48,15 +50,38 @@ def main():
     rho_sn_fn.x.array[:] = rho_sn
     rho_sn_fn.name = "rho_sn"
 
+    J_sn = final_structural_strain_energy(rho_sn_fn, problem, density_filter, design_mask=design_mask)
+    print(f"SIMP compliance: {J_sn:.4e}")
+    print(f"SIMP solid_frac:", np.mean(rho_sn_fn.x.array[design_mask] > 0.5))
+     
     rho_db = db_res.rho
     rho_db_fn = fem.Function(V0)
     rho_db_fn.x.array[:] = rho_db
     rho_db_fn.name = "rho_db"
 
+    phi_db_fn = fem.Function(V1)
+    phi_db_fn.x.array[:] = db_res.phi
+    phi_db_fn.name = "phi_db"
+
+    J_db = final_structural_strain_energy(rho_db_fn, problem, density_filter, design_mask=design_mask)
+    print(f"DBLSM compliance: {J_db:.4e}")
+    print(f"DBLSM iteration number:", db_res.iter_num)
+    print(f"DBLSM solid_frac:", db_res.solid_frac)
+    print(f"DBLSM solid_frac_phi:", volume_fraction_phi(msh, phi_db_fn, elem_mask=design_mask))
+
     rho_od = odelsm_res.rho
     rho_od_fn = fem.Function(V0)
     rho_od_fn.x.array[:] = rho_od
     rho_od_fn.name = "rho_od"
+
+    phi_od_fn = fem.Function(V1)
+    phi_od_fn.x.array[:] = odelsm_res.phi
+    phi_od_fn.name = "phi_od"
+
+    J_od = final_structural_strain_energy(rho_od_fn, problem, density_filter, design_mask=design_mask)
+    print(f"ODELSM compliance: {J_od:.4e}") 
+    print(f"ODELSM solid_frac:", odelsm_res.solid_frac)
+    print(f"ODELSM solid_frac_phi:", volume_fraction_phi(msh, phi_od_fn, elem_mask=design_mask))
 
     with io.XDMFFile(msh.comm, "alcoa_bracket_3d_final_compliance_density.xdmf", "w") as xdmf:
         xdmf.write_mesh(msh)
@@ -64,14 +89,6 @@ def main():
         xdmf.write_function(rho_db_fn)
         xdmf.write_function(rho_od_fn)
 
-    J_sn = final_structural_strain_energy(rho_sn_fn, problem, density_filter, design_mask=design_mask)
-    print(f"SIMP compliance: {J_sn:.4e}")
-
-    J_db = final_structural_strain_energy(rho_db_fn, problem, density_filter, design_mask=design_mask)
-    print(f"DBLSM compliance: {J_db:.4e}")
-
-    J_od = final_structural_strain_energy(rho_od_fn, problem, density_filter, design_mask=design_mask)
-    print(f"ODELSM compliance: {J_od:.4e}")
 
 if __name__ == "__main__":
     main()

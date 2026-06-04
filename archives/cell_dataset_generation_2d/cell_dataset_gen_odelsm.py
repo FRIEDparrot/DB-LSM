@@ -41,11 +41,13 @@ def main():
                 max_iterations=70,
                 penalty=3.0,
                 result_dir=f"./database_odelsm/{sample_tag}",
-                result_filename=f"{sample_tag}_conn_dblsm_vf{volume_frac}.xdmf",
-                history_filename=f"{sample_tag}_conn_dblsm_history_vf{volume_frac}.csv",
+                result_filename=f"{sample_tag}_conn_odelsm_vf{volume_frac}.xdmf",
+                history_filename=f"{sample_tag}_conn_odelsm_history_vf{volume_frac}.csv",
                 save_best_result_plot=True,
-                best_result_plot=f"{sample_tag}_conn_dblsm_vf{volume_frac}.png",
+                best_result_plot=f"{sample_tag}_conn_odelsm_vf{volume_frac}.png",
                 strict_boundary_mask=False,
+                store_best_result=True,
+                best_result_filename=f"{sample_tag}_conn_odelsm_vf{volume_frac}.xdmf",
             )
             problem = CellConnODELSMProblem(
                 config=cfg, cell_left=left_cell, cell_right=right_cell,

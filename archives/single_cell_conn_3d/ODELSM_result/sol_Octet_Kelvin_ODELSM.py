@@ -20,7 +20,7 @@ def build_cells():
 
 def main():
     conn_pair = "StarCube_Kelvin"
-    for vol_frac in [0.10]:
+    for vol_frac in [0.15]:
         vf_str = f"{vol_frac:.3f}".replace(".", "_")
         print(f"Running optimization with volume fraction: {vf_str}")
         Octet_Cell, Kelvin_Cell = build_cells()
@@ -29,6 +29,7 @@ def main():
             max_iterations=70,
             result_dir=f"{conn_pair}_odelsm_r1.5/results_{conn_pair}/{conn_pair}_vf_{vf_str}",
             sensitivity_filter_radius=1.5,
+            store_best_result=True,
         )
         print("Starting optimization...")
         problem = CellConnODELSMProblem(

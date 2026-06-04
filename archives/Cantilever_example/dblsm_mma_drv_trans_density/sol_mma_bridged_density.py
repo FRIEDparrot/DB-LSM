@@ -13,9 +13,6 @@ def main():
         use_HJ_steps=False,
         penalty=3.0,
         density_reinit_interval=10,
-        level_set_reinit_interval=3,
-        density_iteration_prop=0.35,
-        heuristic_prop=0.3,
         backend_type="mma-bridged",
         rho_min=1e-3,
         rho_max=1.0 - 1e-3,
@@ -24,6 +21,7 @@ def main():
         apply_proj_filter=True,
         result_dir="mma_bridged/",
         result_filename="density_lsm_optim.xdmf",
+        store_best_result=True,
     )
     problem = CantileverDBLSMProblem(hole_x=6, hole_y=4, elx=100, ely=50, config=config)
     print("Begin Density-Based level set optimization")

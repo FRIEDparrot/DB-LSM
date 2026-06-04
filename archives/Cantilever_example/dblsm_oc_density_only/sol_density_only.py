@@ -11,7 +11,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 def main():
     config = DensityLSMProblemConfig(
         vol_frac=0.4,
-        max_iterations=53,
+        max_iterations=50,
         penalty=3.0,
         use_HJ_steps=False,
         density_reinit_interval=10,

@@ -16,6 +16,7 @@ def solve_optimization():
         apply_sensitivity_filter=True,
         save_levelset_image=True,
         use_hilbertian_extension=True,
+        store_final_result=True,
     )
     problem = CantileverBeamLSMProblem(config=config)
     problem.solve()

@@ -28,6 +28,8 @@ def main():
             result_filename=f"cell_conn_3d_simp_vf_{vf_str}_.xdmf",
             history_filename=f"cell_conn_3d_history_vf_{vf_str}.csv",
             backend="oc",
+            store_density_results=True,
+            density_results_filename=f"cell_conn_3d_density_vf_{vf_str}_.npy",
         )
         print("Starting optimization...")
         problem = CellConnSIMPProblem(

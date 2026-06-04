@@ -19,7 +19,7 @@ def main():
         density_filter_radius=1.5,
         store_best_result=True,
         start_best_sample_iter=5,
-        rho_min=1e-8,
+        rho_min=1e-8,   # avoid shadow ersatz material effect 
     )
     problem = AlcoaBracketDBLSMProblem(config)
     problem.solve()

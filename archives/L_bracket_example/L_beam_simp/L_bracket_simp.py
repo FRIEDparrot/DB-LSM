@@ -7,12 +7,16 @@ os.chdir(os.path.dirname(__file__))
 
 def main():
     for r in [1.5, 3.0]:  
+        r_str = str(r).replace('.', '_')
         config = SIMPOptimProblemConfig(
             vol_frac=0.4,
             penalty=3.0,
             max_iterations=50,
-            filter_radius=3.0,
-            result_dir=f"simp_results_r{r}"
+            filter_radius=r,
+            rho_min=1e-3,
+            result_dir=f"simp_results_r{r}",
+            store_density_results=True,
+            density_results_filename=f"simp_results_r{r_str}.npy",
         )
         problem = LBEAMSIMPProblem(config=config)
         print("Begin L bracket optimization")
