@@ -150,6 +150,10 @@ class LevelSetProblemConfig:
         default="level_set_final_result.npy",
         metadata={"doc": "Filename for the saved final level set result."}
     )
+    final_result_vf_tol: float = field(
+        default=0.025,
+        metadata={"doc": "Volume-fraction tolerance used when selecting the saved final result."}
+    )
     save_all_iterations: bool = field(
         default=True,
         metadata={"doc": "If True, save results for all iterations. If False, only save the last iteration."}
@@ -314,6 +318,7 @@ class LevelSetOptimProblem(ABC):
         )
         self._beta_fn = fem.Function(self.V1)
         self.timer = time.perf_counter()
+        self.best_final_result: LevelSetFinalResult | None = None
 
     def _reinitialize_level_set(self, phi: fem.Function, nodal_mask: np.ndarray) -> fem.Function:
         """
@@ -398,7 +403,7 @@ class LevelSetOptimProblem(ABC):
         phi.x.scatter_forward()
         phi_values = phi.x.array.copy()
         objective_val = float(self._compute_strain_energy(phi=phi))
-        solid_frac = float(np.mean(phi_values[self.nodal_mask] > 0.0))
+        solid_frac = float(volume_fraction_phi(self.msh, phi, elem_mask=self.design_mask))
         return LevelSetFinalResult(
             J=objective_val,
             phi=phi_values,
@@ -406,6 +411,39 @@ class LevelSetOptimProblem(ABC):
             target_vol_frac=float(self.config.vol_frac),
             iter_num=len(self.history.iterations),
         )
+
+    def _maybe_update_best_final_result(
+        self,
+        phi: fem.Function,
+        objective_val: float,
+        solid_frac: float,
+        iter_num: int,
+    ) -> None:
+        r"""Track the lowest-compliance level-set state within the final-result volume tolerance."""
+        if abs(solid_frac - self.config.vol_frac) > self.config.final_result_vf_tol:
+            return
+
+        phi.x.scatter_forward()
+        candidate = LevelSetFinalResult(
+            J=float(objective_val),
+            phi=phi.x.array.copy(),
+            solid_frac=float(solid_frac),
+            target_vol_frac=float(self.config.vol_frac),
+            iter_num=iter_num,
+        )
+        if self.best_final_result is None or candidate.J < self.best_final_result.J:
+            self.best_final_result = candidate
+
+    def _select_final_result(self, phi: fem.Function) -> LevelSetFinalResult:
+        r"""Select the saved final result using the best in-tolerance sample, with terminal-state fallback."""
+        terminal_result = self._build_final_result(phi)
+        self._maybe_update_best_final_result(
+            phi=phi,
+            objective_val=terminal_result.J,
+            solid_frac=terminal_result.solid_frac,
+            iter_num=terminal_result.iter_num,
+        )
+        return self.best_final_result if self.best_final_result is not None else terminal_result
 
     def _save_final_result(self, final_result: LevelSetFinalResult) -> None:
         r"""Save the final optimization state."""
@@ -470,6 +508,7 @@ class LevelSetOptimProblem(ABC):
         )
         xdmf.write_mesh(self.msh)
         self.history.clear()
+        self.best_final_result = None
 
         for it in range(cfg.max_iterations):
             # 1. Compute structural displacement
@@ -513,7 +552,7 @@ class LevelSetOptimProblem(ABC):
         if cfg.write_csv_log:
             self.history.save_csv(os.path.join(self.result_dir, cfg.history_filename))
         xdmf.close()
-        final_result = self._build_final_result(phi)
+        final_result = self._select_final_result(phi)
         self._save_final_result(final_result)
         self._save_final_result_plot(final_result)
 
@@ -560,6 +599,12 @@ class LevelSetOptimProblem(ABC):
             strain_energy=E_eps,
             delta_t=delta_t,
             phi_snapshot=phi_old.x.array.copy(),
+        )
+        self._maybe_update_best_final_result(
+            phi=phi_old,
+            objective_val=E_eps,
+            solid_frac=vf_current,
+            iter_num=iter_num + 1,
         )
         # ---- save PNG snapshot every N steps ----
         if iter_num % self.config.save_frequency == 0  and cfg.save_levelset_image:

@@ -46,15 +46,15 @@ def main():
                 vol_frac=volume_frac,
                 max_iterations=70,
                 penalty=3.0,
-                density_filter_radius=3.0,
+                density_filter_radius=1.5,
                 backend_type="oc",
                 volume_penalty=1e5,
                 velocity_factor=0.6,  # for more stable refinement at the later stage
-                result_dir=f"./database_dblsm_oc_r3/{sample_tag}",
+                result_dir=f"./database_dblsm_oc_r1.5/{sample_tag}",
                 result_filename=f"{sample_tag}_conn_dblsm_vf{volume_frac}.xdmf",
                 history_filename=f"{sample_tag}_conn_dblsm_history_vf{volume_frac}.csv",
                 store_best_result=True,
-                best_result_filename=f"{sample_tag}_conn_dblsm_best_vf{volume_frac}.xdmf",
+                best_result_filename=f"{sample_tag}_conn_dblsm_best_vf{volume_frac}.npy",
                 save_best_result_plot=True,
                 best_result_plot=f"{sample_tag}_conn_dblsm_best_vf{volume_frac}.png",
             )

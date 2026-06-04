@@ -4,6 +4,8 @@ import numpy as np
 import ufl
 from dolfinx import fem
 
+from cellgen.problems import SIMPOptimProblem
+
 from cellgen.benchmarks import initialize_L_bracket
 from cellgen.mechanics import effective_lame_params, strain, strain_energy, stress_e
 from cellgen.utils import heaviside, solve_linear_problem
@@ -18,7 +20,102 @@ def load_saved_result(path: Path):
         return result.item()
     return result
 
+def analyze_stored_pkl_result(name: str, result, V0, V1, design_mask: np.ndarray) -> tuple[fem.Function, dict[str, float | str]]:
+    r"""Convert the saved payload into an extracted density and collect summary metrics."""
+    if isinstance(result, np.ndarray):
+        rho = threshold_simp_density(V0, result, design_mask)
+        analysis = {
+            "method": "simp",
+            "raw_mean_density": float(np.mean(result[design_mask])),
+        }
+        return rho, analysis
 
+    lower_name = name.lower()
+    if "dblsm" in lower_name:
+        rho = heaviside_density_from_phi(V0, V1, result.phi, name=name)
+        analysis = {
+            "method": "dblsm",
+            "stored_J": float(result.J),
+            "stored_solid_frac": float(result.solid_frac),
+            "stored_rho_mean": float(np.mean(result.rho[design_mask])),
+            "heaviside_vs_stored_rho_l1": float(np.mean(np.abs(rho.x.array[design_mask] - result.rho[design_mask]))),
+        }
+        return rho, analysis
+
+    if "odelsm" in lower_name:
+        rho = heaviside_density_from_phi(V0, V1, result.phi, name=name)
+        analysis = {
+            "method": "odelsm",
+            "stored_solid_frac": float(result.solid_frac),
+            "stored_rho_mean": float(np.mean(result.rho[design_mask])),
+            "heaviside_vs_stored_rho_l1": float(np.mean(np.abs(rho.x.array[design_mask] - result.rho[design_mask]))),
+        }
+        return rho, analysis
+
+    if "level_set" in lower_name or "lsm" in lower_name:
+        rho = heaviside_density_from_phi(V0, V1, result.phi, name=name)
+        analysis = {
+            "method": "lsm",
+            "stored_J": float(result.J),
+            "stored_solid_frac": float(result.solid_frac),
+        }
+        return rho, analysis
+
+    raise ValueError(f"Unsupported result type for {name}")
+
+
+def report_all_compliance_results(result_dir: Path, problem:SIMPOptimProblem):
+    """
+    Analyze all saved results in the given directory, extract compliance values, and print a summary report.
+    """
+    result_paths = sorted(result_dir.glob("*.npy"))
+    rows: list[dict[str, float | str]] = []
+    msh = problem.msh
+    V0 = problem.V0
+    V1 = fem.functionspace(msh, ("P", 1))
+    design_mask = problem.design_mask
+    for path in result_paths:
+        result = load_saved_result(path)
+        rho, analysis = analyze_stored_pkl_result(path.name, result, V0, V1, design_mask)
+        
+        compliance = compute_extracted_compliance(
+            problem=problem,
+            rho_arr=rho.x.array,
+            rho_min=1.0e-3,
+        )
+        strain_energy_val = 0.5 * compliance
+
+        row = {
+            "file": path.name,
+            "method": analysis["method"],
+            "true_compliance": compliance,
+            "true_strain_energy": strain_energy_val,
+            "extracted_solid_frac": float(np.mean(rho.x.array[design_mask] > 0.5)),
+            "extracted_mean_density": float(np.mean(rho.x.array[design_mask])),
+        }
+        row.update(analysis)
+        rows.append(row)
+
+    if msh.comm.rank == 0:
+        for row in rows:
+            print(f"file: {row['file']}")
+            print(f"  method: {row['method']}")
+            print(f"  true_compliance: {row['true_compliance']:.6e}")
+            print(f"  true_strain_energy: {row['true_strain_energy']:.6e}")
+            print(f"  extracted_solid_frac: {row['extracted_solid_frac']:.6f}")
+            print(f"  extracted_mean_density: {row['extracted_mean_density']:.6f}")
+            if "raw_mean_density" in row:
+                print(f"  raw_mean_density: {row['raw_mean_density']:.6f}")
+            if "stored_J" in row:
+                print(f"  stored_J: {row['stored_J']:.6e}")
+            if "stored_solid_frac" in row:
+                print(f"  stored_solid_frac: {row['stored_solid_frac']:.6f}")
+            if "stored_rho_mean" in row:
+                print(f"  stored_rho_mean: {row['stored_rho_mean']:.6f}")
+            if "heaviside_vs_stored_rho_l1" in row:
+                print(f"  heaviside_vs_stored_rho_l1: {row['heaviside_vs_stored_rho_l1']:.6e}")
+            print("") 
+    
 def function_from_array(V, values: np.ndarray, name: str) -> fem.Function:
     r"""Create a function on ``V`` from a flat array."""
     values = np.asarray(values, dtype=np.float64).reshape(-1)
@@ -38,12 +135,10 @@ def threshold_simp_density(
     design_mask: np.ndarray | None = None,
     threshold: float = 0.5,
 ) -> fem.Function:
-    r"""Extract a binary density field from a saved SIMP density array."""
+    r"""Extract a binary density field from a saved full-domain SIMP density array."""
     rho_raw = function_from_array(V0, density_values, "simp_raw_density")
     rho = fem.Function(V0, name="simp_extracted_density")
     rho.x.array[:] = np.where(rho_raw.x.array >= threshold, 1.0, 1e-10)
-    design_mask = np.ones_like(rho.x.array, dtype=bool) if design_mask is None else design_mask
-    rho.x.array[~design_mask] = 1e-10
     rho.x.scatter_forward()
     return rho
 
@@ -55,12 +150,10 @@ def heaviside_density_from_phi(
     design_mask: np.ndarray | None = None,
     name: str = "heaviside_density",
 ) -> fem.Function:
-    r"""Extract a binary DG0 density from a saved level-set field."""
+    r"""Extract a binary DG0 density from a saved full-domain level-set field."""
     phi = function_from_array(V1, phi_values, f"{name}_phi")
     rho = fem.Function(V0, name=f"{name}_rho")
     rho.interpolate(fem.Expression(heaviside(phi), V0.element.interpolation_points))
-    design_mask = np.ones_like(rho.x.array, dtype=bool) if design_mask is None else design_mask
-    rho.x.array[~design_mask] = 0.0
     rho.x.scatter_forward()
     return rho
 
