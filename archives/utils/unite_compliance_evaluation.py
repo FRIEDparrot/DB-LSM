@@ -64,7 +64,7 @@ def analyze_stored_pkl_result(name: str, result, V0, V1, design_mask: np.ndarray
     raise ValueError(f"Unsupported result type for {name}")
 
 
-def report_all_compliance_results(result_dir: Path, problem:SIMPOptimProblem):
+def report_all_compliance_results(result_dir: Path, problem:SIMPOptimProblem, rho_min=1.0e-3):
     """
     Analyze all saved results in the given directory, extract compliance values, and print a summary report.
     """
@@ -81,7 +81,7 @@ def report_all_compliance_results(result_dir: Path, problem:SIMPOptimProblem):
         compliance = compute_extracted_compliance(
             problem=problem,
             rho_arr=rho.x.array,
-            rho_min=1.0e-3,
+            rho_min=rho_min,
         )
         strain_energy_val = 0.5 * compliance
 
