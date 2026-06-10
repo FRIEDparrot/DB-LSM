@@ -31,6 +31,8 @@ def main():
     rng = np.random.default_rng(run_seed)
     sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
     for sample_idx, seed in enumerate(sample_seeds, start=1):
+        if sample_idx != 12:
+            continue 
         cell1, cell2 = sample_random_cell_pair(seed=int(seed))
         definition_region = Region([0.0, 0.0], [1.0, 1.0], dim=2)
         left_cell, right_cell = (
