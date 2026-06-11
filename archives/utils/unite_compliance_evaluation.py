@@ -87,9 +87,9 @@ def report_all_compliance_results(result_dir: Path, problem:SIMPOptimProblem, rh
         )
 
         rho_consist_fn = function_from_array(problem.V0, rho_consist, name="rho_consist") 
-        with io.XDMFFile(problem.msh.comm, f"exm_consist_density/{path.name[:-4]}.xdmf", "w") as xdmf:
-            xdmf.write_mesh(problem.msh)
-            xdmf.write_function(rho_consist_fn)  
+        # with io.XDMFFile(problem.msh.comm, f"exm_consist_density/{path.name[:-4]}.xdmf", "w") as xdmf:
+        #     xdmf.write_mesh(problem.msh)
+        #     xdmf.write_function(rho_consist_fn)  
         strain_energy_val = 0.5 * compliance
 
         row = {
