@@ -1,3 +1,4 @@
+import numpy as np
 from typing import Protocol
 from dolfinx import fem, mesh
 from abc import abstractmethod
@@ -12,6 +13,7 @@ class DensityDisplacementInterface(Protocol):
     """
     mat: MaterialProperty
     msh: mesh.Mesh
+    design_mask: np.ndarray
     @abstractmethod
     def compute_displacement(self, mu: fem.Function, lmbda: fem.Function) -> fem.Function:
         """

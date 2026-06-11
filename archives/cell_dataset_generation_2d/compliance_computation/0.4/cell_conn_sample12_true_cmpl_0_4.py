@@ -11,6 +11,8 @@ from archives.utils import (
     report_all_compliance_results, 
 )
 
+import os 
+os.chdir(os.path.dirname(__file__))
 
 def main():
     RESULT_DIR = Path(__file__).resolve().parent
@@ -20,7 +22,7 @@ def main():
     c1 = StrutCell(region=reg, points=c1_p, grid=c1_g)
     c2 = StrutCell(region=reg, points=c2_p, grid=c2_g) 
     problem = CellConnSIMPProblem(config=SIMPOptimProblemConfig(
-        vol_frac=0.3
+        vol_frac=0.4
     ), cell_left=c1, cell_right=c2, dim=2)
     
     report_all_compliance_results(RESULT_DIR, problem)

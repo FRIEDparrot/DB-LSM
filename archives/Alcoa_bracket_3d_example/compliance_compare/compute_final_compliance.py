@@ -5,8 +5,6 @@ from archives.utils import report_all_compliance_results
 
 RESULT_DIR = Path(__file__).resolve().parent 
 
-
-
 def main() -> None:
     cfg = SIMPOptimProblemConfig(
         vol_frac=0.2,

@@ -1,13 +1,12 @@
 from pathlib import Path
 
 import numpy as np
-import ufl
-from dolfinx import fem
+from dolfinx import fem, io
 
 from cellgen.problems import SIMPOptimProblem
 from cellgen.filters import DistanceBasedFilter
 from cellgen.mechanics import effective_lame_params, strain_energy
-from cellgen.utils import heaviside, min_mesh_size
+from cellgen.utils import heaviside_smooth, min_mesh_size
 from cellgen.postprocessing import consist_density
 from cellgen.interfaces import DensityDisplacementInterface
 
@@ -66,7 +65,8 @@ def analyze_stored_pkl_result(name: str, result, V0, V1, design_mask: np.ndarray
 
 def report_all_compliance_results(result_dir: Path, problem:SIMPOptimProblem, rho_min=1.0e-3):
     """
-    Analyze all saved results in the given directory, extract compliance values, and print a summary report.
+    Analyze all saved results in the given directory, extract compliance values, 
+        and print a summary report.
     """
     result_paths = sorted(result_dir.glob("*.npy"))
     rows: list[dict[str, float | str]] = []
@@ -77,13 +77,19 @@ def report_all_compliance_results(result_dir: Path, problem:SIMPOptimProblem, rh
     for path in result_paths:
         result = load_saved_result(path)
         rho, analysis = analyze_stored_pkl_result(path.name, result, V0, V1, design_mask)
-        
-        compliance = compute_extracted_compliance(
+        # with io.XDMFFile("sample_density/"+path.name+".mdmf", "w") as xdmf:
+
+        rho_consist, compliance = compute_extracted_compliance(
             problem=problem,
             filter_type="tpf" if analysis["method"]=="dblsm" else "pf",
             rho_arr=rho.x.array,
             rho_min=rho_min,
         )
+
+        rho_consist_fn = function_from_array(problem.V0, rho_consist, name="rho_consist") 
+        with io.XDMFFile(problem.msh.comm, f"exm_consist_density/{path.name[:-4]}.xdmf", "w") as xdmf:
+            xdmf.write_mesh(problem.msh)
+            xdmf.write_function(rho_consist_fn)  
         strain_energy_val = 0.5 * compliance
 
         row = {
@@ -134,13 +140,12 @@ def heaviside_density_from_phi(
     V0,
     V1,
     phi_values: np.ndarray,
-    design_mask: np.ndarray | None = None,
     name: str = "heaviside_density",
 ) -> fem.Function:
     r"""Extract a binary DG0 density from a saved full-domain level-set field."""
     phi = function_from_array(V1, phi_values, f"{name}_phi")
     rho = fem.Function(V0, name=f"{name}_rho")
-    rho.interpolate(fem.Expression(heaviside(phi), V0.element.interpolation_points))
+    rho.interpolate(fem.Expression(heaviside_smooth(phi,h=1e-6), V0.element.interpolation_points))
     rho.x.scatter_forward()
     return rho
 
@@ -149,9 +154,9 @@ def compute_extracted_compliance(
     rho_arr: np.ndarray,
     filter_type: str = "pf",
     penalty: float = 3.5,
-    rho_min: float = 1.0e-3,
+    rho_min: float = 1.0e-8,
     rho_max: float = 1.0,
-) -> float:
+) -> tuple[np.ndarray, float]:
     r_min = min_mesh_size(problem.msh)
     DensityFilter = DistanceBasedFilter(problem.msh, rmin=r_min, p=1.0)
 
@@ -160,7 +165,8 @@ def compute_extracted_compliance(
         rho_arr,
         vol_frac=problem.config.vol_frac,
         density_filter=DensityFilter,
-        filter_type=filter_type, 
+        filter_type=filter_type,
+        design_mask=problem.design_mask,
     )
     
     mu_arr, lmbda_arr = effective_lame_params(
@@ -175,4 +181,4 @@ def compute_extracted_compliance(
     mu_fn, lmbda_fn = function_from_array(V0_p, mu_arr, "mu_eff"), function_from_array(V0_p, lmbda_arr, "lmbda_eff")
     u_sol = problem.compute_displacement(mu_fn, lmbda_fn)
     compliance = float(fem.assemble_scalar(fem.form(strain_energy(mu_fn, lmbda_fn, u_sol, u_sol))))
-    return compliance
+    return rho_consist, compliance
