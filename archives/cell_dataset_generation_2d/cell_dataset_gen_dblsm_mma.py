@@ -31,6 +31,8 @@ def main():
     rng = np.random.default_rng(run_seed)
     sample_seeds = rng.integers(0, 2**31 - 1, size=sample_num, dtype=np.int64)
     for sample_idx, seed in enumerate(sample_seeds, start=1):
+        if sample_idx != 12:
+            continue 
         cell1, cell2 = sample_random_cell_pair(seed=int(seed))
         left_cell, right_cell = cell1.to_strut_cell(), cell2.to_strut_cell()
         sample_tag = f"sample_{sample_idx:03d}_{cell1.name}_{cell2.name}"

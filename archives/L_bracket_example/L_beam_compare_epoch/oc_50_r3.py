@@ -19,6 +19,7 @@ def main():
             result_dir=f"oc_iter_50_r{radius_str}",
             density_filter_radius=3.0,
             store_best_result=True,
+            strict_boundary_mask=False,
         )
         problem = LBEAMDensityLSMProblem(config=config)
         print("Begin L Bracket optimization")

@@ -9,8 +9,6 @@ from cellgen.mechanics import strain, stress_e
 from cellgen.problems import SIMPOptimProblem, SIMPOptimProblemConfig
 from cellgen.benchmarks.cell_conn_2d import initialize_cell_conn_2d
 
-os.chdir(os.path.dirname(os.path.realpath(__file__)))
-
 """
 Reused for 2d and 3d lattice connection dataset generation problem 
 """

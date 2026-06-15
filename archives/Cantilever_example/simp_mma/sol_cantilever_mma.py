@@ -7,7 +7,7 @@ os.chdir(os.path.dirname(__file__))
 def beam_problem():
     config = SIMPOptimProblemConfig(
         vol_frac=0.4,
-        max_iterations=50,
+        max_iterations=100,
         result_filename="simp_result_opt_mma.xdmf",
         backend="mma",
         store_density_results=True,

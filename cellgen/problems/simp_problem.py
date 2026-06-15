@@ -32,7 +32,7 @@ class SIMPOptimProblemConfig:
     density_results_filename: str = "simp_density.npy"
     save_result_plot: bool = False
     result_plot: str = "simp_result.png"
-    penalty: float = 3.5
+    penalty: float = 3.0
     filter_radius: float = 3.0
     rho_min: float = 1e-3
     rho_max: float = 1.0
