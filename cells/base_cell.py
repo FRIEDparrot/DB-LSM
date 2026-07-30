@@ -156,3 +156,17 @@ class BaseCell(ABC):
             'element_tags': element_tags,
             'element_node_tags': element_node_tags
         }
+
+    @abstractmethod
+    def create(self,
+       region: Region,
+       file_name: str,
+       mesh_size: float,
+    ) -> Tuple[str, dict]:
+        """
+        Returns:
+            Tuple[str, dict]: (mesh file path, mesh metadata)
+        """
+        raise NotImplementedError(
+            "This method should be implemented in a subclass"
+        )

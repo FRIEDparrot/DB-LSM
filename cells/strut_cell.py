@@ -1,7 +1,7 @@
 import warnings
 import numpy as np
 import gmsh
-from typing import Tuple, List
+from typing import Tuple, List, override
 import os
 
 from .base_cell import BaseCell, CellSectionType
@@ -36,34 +36,36 @@ def _grid_points(region: Region,
                  nodal: bool) -> Tuple[Tuple[int, ...], np.ndarray, np.ndarray]:
     if region.dim == 2:
         nx, ny = resolution
+        x_edges = np.linspace(region.xmin, region.xmax, nx + 1)
+        y_edges = np.linspace(region.ymin, region.ymax, ny + 1)
+        z_edges = [0]
+    else:
+        nx, ny, nz = resolution
+        x_edges = np.linspace(region.xmin, region.xmax, nx + 1)
+        y_edges = np.linspace(region.ymin, region.ymax, ny + 1)
+        z_edges = np.linspace(region.zmin, region.zmax, nz + 1)
+
+    xs = 0.5 * (x_edges[:-1] + x_edges[1:])
+    ys = 0.5 * (y_edges[:-1] + y_edges[1:])
+    zs = 0.5 * (z_edges[:-1] + z_edges[1:])
+
+    if region.dim == 2:
         if nodal:
             xs = np.linspace(region.xmin, region.xmax, nx + 1)
             ys = np.linspace(region.ymin, region.ymax, ny + 1)
-        else:
-            x_edges = np.linspace(region.xmin, region.xmax, nx + 1)
-            y_edges = np.linspace(region.ymin, region.ymax, ny + 1)
-            xs = 0.5 * (x_edges[:-1] + x_edges[1:])
-            ys = 0.5 * (y_edges[:-1] + y_edges[1:])
         X, Y = np.meshgrid(xs, ys, indexing="ij")
         coords = np.stack([X, Y], axis=-1)
         points = coords.reshape(-1, 2)
         return X.shape, points, coords
-    nx, ny, nz = resolution
-    if nodal:
-        xs = np.linspace(region.xmin, region.xmax, nx + 1)
-        ys = np.linspace(region.ymin, region.ymax, ny + 1)
-        zs = np.linspace(region.zmin, region.zmax, nz + 1)
     else:
-        x_edges = np.linspace(region.xmin, region.xmax, nx + 1)
-        y_edges = np.linspace(region.ymin, region.ymax, ny + 1)
-        z_edges = np.linspace(region.zmin, region.zmax, nz + 1)
-        xs = 0.5 * (x_edges[:-1] + x_edges[1:])
-        ys = 0.5 * (y_edges[:-1] + y_edges[1:])
-        zs = 0.5 * (z_edges[:-1] + z_edges[1:])
-    X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
-    coords = np.stack([X, Y, Z], axis=-1)
-    points = coords.reshape(-1, 3)
-    return X.shape, points, coords
+        if nodal:
+            xs = np.linspace(region.xmin, region.xmax, nx + 1)
+            ys = np.linspace(region.ymin, region.ymax, ny + 1)
+            zs = np.linspace(region.zmin, region.zmax, nz + 1)
+        X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
+        coords = np.stack([X, Y, Z], axis=-1)
+        points = coords.reshape(-1, 3)
+        return X.shape, points, coords
 
 def capsule_strut_sdf(query_points: np.ndarray, p0: np.ndarray, p1: np.ndarray, radius: float) -> np.ndarray:
     v = p1 - p0
@@ -130,15 +132,11 @@ class StrutCell(BaseCell):
             "Invalid grid, some points are floating or out of range"
         assert len(np.unique(grid, axis=0)) == len(grid), \
             "Invalid grid, some connections are duplicated"
-    
-    def create(self,
-            region: Region,
-            diameters: float | List[float],
-            section: CellSectionType = CellSectionType.CIRCLE,
-            mesh_size: float = None,
-            file_name: str = None,
-            add_vertex: bool = True,
-        ) ->  Tuple[str, dict]:
+
+    @override
+    def create(self, region: Region, file_name: str = None, mesh_size: float = None,
+               diameters: float | List[float] = 0.1, section: CellSectionType = CellSectionType.CIRCLE,
+               add_vertex: bool = True) ->  Tuple[str, dict]:
         """
         Build the mesh of the strut cell geometry  and return the mesh file path and metadata.
 
@@ -148,7 +146,7 @@ class StrutCell(BaseCell):
             file_name (str, optional): Output mesh filename. If None, auto-generated.
             add_vertex (bool, optional): Whether to add spheres at vertices.
             section (CellSectionType): Cross-section type of struts.
-            diameter (float): Diameter of the struts. | List of diameters for each strut.
+            diameters (float): Diameter of the struts. | List of diameters for each strut.
         
         Returns:
             Tuple[str, dict]: (mesh file path, mesh metadata)
@@ -184,7 +182,7 @@ class StrutCell(BaseCell):
     def create_strut(
         self,
         region: Region,
-        mesh_size: float = None,
+        mesh_size: float,
         file_name: str = "truss_structure.msh"
     ):
         """

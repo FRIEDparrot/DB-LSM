@@ -10,15 +10,17 @@ from cellgen.mechanics import strain, stress_e, unit_strain_tensors
 from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
 from cellgen.homo.homo_visual_toolkit import HomogenizationVisualizer
 from cellgen.utils import Region, scale_mesh_to_unit, unit_scales
+from cellgen.utils import LinearSolver
 import tqdm
 import os
 from itertools import product
 
 class CellHomogenization:
     def __init__(self, 
-                 filename, 
-                 E, nu, 
-                 region:Region=None, dim=3, 
+                 filename,
+                 mat,
+                 region:Region=None,
+                 dim=3,
                  unit_scale='mm',
                  degree=1):
         """
@@ -31,12 +33,9 @@ class CellHomogenization:
             unit_scale: unit when we read from the mesh to calculate the homogenization.
             degree: degree of function space used for homogenization
         """
-        assert dim == 2 or dim == 3, "only 2d or 3d are supported" 
-        
-        self.E = E
-        self.nu = nu
-        mat = MaterialProperty(E=E, nu=nu)
-        self.dim = dim
+        self.mat = mat
+        self.E = mat.E
+        self.nu = mat.nu
         self.lmbda, self.mu = mat.lmbda, mat.mu
         
         msh_data = io.gmsh.read_from_msh(filename, MPI.COMM_WORLD, gdim=dim)
@@ -45,10 +44,12 @@ class CellHomogenization:
         self.msh = msh
         
         if region is None:
-            if dim == 3:
-                region = Region(np.array([0., 0., 0., 1., 1., 1.]), dim=3)
-            elif dim == 2:
+            if dim == 2:
                 region = Region(np.array([0., 0., 1., 1.]), dim=2)
+            else:
+                region = Region(np.array([0., 0., 0., 1., 1., 1.]), dim=3)
+        self.dim = region.dim
+
         region.scale_by(unit_scales[unit_scale])
         self.loc = region
         self.vx, self.vy, self.vz = region.dx, region.dy, region.dz
@@ -268,13 +269,14 @@ class CellHomogenization:
         eps0_group = unit_strain_tensors(dim=self.dim) # unit strain tensor function  
         l = len(eps0_group)
         # step_forward the homogenization problem for each directional load case
+        eps = strain(uh)
+        a = ufl.inner(stress_e(self.mu, self.lmbda, eps), strain(v)) * ufl.dx(self.msh)
+
         progress_bar = tqdm.tqdm(total=l, desc="Solving homogenization problems")
         for i in range(l) :
             # get the unit strain tensor eps0_ij
             eps0 = fem.Constant(self.msh, eps0_group[i]) # 3x3 strain tensor
-            eps = strain(uh)
             # Define variational problem
-            a = ufl.inner(stress_e(self.mu, self.lmbda, eps), strain(v)) * ufl.dx(self.msh)
             L = ufl.inner(stress_e(self.mu, self.lmbda, eps0), strain(v)) * ufl.dx(self.msh)
             
             # Dirichlet boundary condition at center point
@@ -314,3 +316,100 @@ class CellHomogenization:
         progress_bar.close()
         return C_H
 
+    def solve_ebhm(self):
+        r"""
+        Compute the effective elastic matrix with EBHM corrector fields.
+
+        The corrector for each unit macroscopic strain :math:`E^{(J)}` uses
+        the sign convention
+
+        .. math::
+
+            \varepsilon^{(J)}_{\mathrm{total}}
+            = E^{(J)} - \varepsilon(\chi^{(J)}).
+
+        The returned Voigt matrix is assembled from the average total stress,
+
+        .. math::
+
+            C^H_{IJ} = \frac{1}{\lvert \Omega_y \rvert}
+            \int_{\Omega_y} \left[\mathbb{C} :
+            \left(E^{(J)} - \varepsilon(\chi^{(J)})\right)\right]_I
+            \, dY.
+
+        Equivalently, this is the column-wise form of
+        :math:`\mathbb{C}^H = \lvert \Omega_y \rvert^{-1}
+        \int_{\Omega_y} \mathbb{C}[I - E_\chi] \, dY`.
+        Thermal-expansion terms are not included in this mechanical solve.
+
+        :return: Effective stiffness tensor in Voigt notation.
+        :rtype: numpy.ndarray
+        """
+        V = self.V
+        uh = ufl.TrialFunction(V)
+        v = ufl.TestFunction(V)
+        eps_uh = strain(uh)
+        eps_v = strain(v)
+
+        unit_strains = unit_strain_tensors(dim=self.dim)
+        num_components = len(unit_strains)
+        chi_solutions = []   # the solutions of the displacement vector
+
+        # The same periodic corrector problem is solved for every unit strain.
+        a = ufl.inner(stress_e(self.mu, self.lmbda, eps_uh), eps_v) * ufl.dx(self.msh)
+        dofs = dfx.fem.locate_dofs_geometrical(V, marker=self.close_to_center)
+        bc = dfx.fem.dirichletbc(value=np.zeros(self.dim), dofs=dofs, V=V)
+        bcs = [bc]
+        cord_min, cord_max = self.loc.corners
+        mpc = self.apply_periodic_bc(V, bcs, masters=cord_min, slaves=cord_max)
+        petsc_options = {"ksp_type": "cg", "pc_type": "hypre"}
+
+        progress_bar = tqdm.tqdm(
+            total=num_components,
+            desc="Solving EBHM corrector problems",
+        )
+        for unit_strain in unit_strains:
+            eps0 = fem.Constant(self.msh, unit_strain)
+            L = ufl.inner(stress_e(self.mu, self.lmbda, eps0), eps_v) * ufl.dx(self.msh)
+            problem = MPCProblem(a, L, mpc, bcs, petsc_options=petsc_options)
+            chi_solutions.append(problem.solve())
+            progress_bar.update(1)
+        progress_bar.close()
+
+        C_H = np.zeros((num_components, num_components))
+        progress_bar = tqdm.tqdm(
+            total=num_components * num_components,
+            desc="Calculating EBHM effective stiffness",
+        )
+
+        # CH = 1/Y \int C(eps0 - eps(chi))
+        for J, chi in enumerate(chi_solutions):   # 6 x 6
+            eps0 = fem.Constant(self.msh, unit_strains[J])
+            eps_total = eps0 - strain(chi)
+            sigma_total = stress_e(self.mu, self.lmbda, eps_total)
+            sigma_voigt = self._stress_voigt_components(sigma_total)
+
+            for I, sigma_component in enumerate(sigma_voigt):
+                integral = sigma_component * ufl.dx(self.msh)
+                C_H[I, J] = dfx.fem.assemble_scalar(dfx.fem.form(integral)) / self.vol
+                progress_bar.update(1)
+        progress_bar.close()
+
+        # The continuum elasticity tensor is major-symmetric; averaging can
+        # introduce only small numerical asymmetry between paired entries.
+        return 0.5 * (C_H + C_H.T)
+
+    def _stress_voigt_components(self, sigma):
+        r"""Return stress components ordered as :func:`unit_strain_tensors`.
+
+        Normal components come first, followed by shear components. The strain
+        basis uses engineering shear strains, whereas Voigt stress shear
+        components remain unscaled.
+        """
+        components = [sigma[i, i] for i in range(self.dim)]
+        components.extend(
+            sigma[i, j]
+            for i in range(self.dim)
+            for j in range(i + 1, self.dim)
+        )
+        return components

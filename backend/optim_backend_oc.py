@@ -59,7 +59,7 @@ class OCBackend(DensityTypeBackend):
             objective: ObjectiveResult,
             **_: Any,
     ) -> np.ndarray:
-        """
+        r"""
         Perform one OC update using provided filtered field and gradient.
 
         .. math::
@@ -71,8 +71,6 @@ class OCBackend(DensityTypeBackend):
 
         :param design_field:
         :param objective:
-        :param rho_min:
-        :param rho_max:
         :return:
         """
         cfg = self.config

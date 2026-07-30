@@ -56,8 +56,7 @@ class MaterialProperty:
     @property
     def elasticity_tensor_c4(self) -> np.ndarray:
         """Compute the elasticity tensor in C44 notation for isotropic materials."""
-        elastic_props = self.get_elastic_properties()
-        mu, lmbda = elastic_props["mu"], elastic_props["lmbda"]
+        mu, lmbda = self.mu, self.lmbda
 
         C11 = lmbda + 2 * mu
         C12 = lmbda

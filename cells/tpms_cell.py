@@ -1,5 +1,5 @@
 import gmsh
-from typing import Callable, Tuple
+from typing import Callable, Tuple, override
 import numpy as np
 
 from cellgen.utils import Region
@@ -45,12 +45,10 @@ class TPMSCell(BaseCell):
         
         # the cell geometry is built from the 0-level set of F, 
         # and the range is always [0, 2*pi] in each direction  
-        
-    def create(self, 
-               domain: Region=None,
-               mesh_size: float = None,
-               file_name: str = "tpms_cell.msh",
-        ) -> Tuple[str, dict]:
+
+    @override
+    def create(self, domain: Region = None, file_name: str = "tpms_cell.msh",
+               mesh_size: float = None) -> Tuple[str, dict]:
         """
         Create volumetric mesh for TPMS where F(x,y,z) < 0 is solid.
         
