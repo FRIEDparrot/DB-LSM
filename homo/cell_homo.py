@@ -1,46 +1,37 @@
 import numpy as np
 import dolfinx as dfx
 import ufl
-from dolfinx import io
-from mpi4py import MPI
-from dolfinx import fem 
-from dolfinx.fem import functionspace, locate_dofs_geometrical
+from dolfinx import fem, mesh
+from dolfinx.fem import functionspace
 from cellgen.materials import MaterialProperty
-from cellgen.mechanics import strain, stress_e, unit_strain_tensors
+from cellgen.mechanics import strain, stress_e, unit_strain_tensors, effective_lame_params
 from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
-from cellgen.homo.homo_visual_toolkit import HomogenizationVisualizer
-from cellgen.utils import Region, scale_mesh_to_unit, unit_scales
-from cellgen.utils import LinearSolver
+from cellgen.utils import Region, unit_scales
 import tqdm
-import os
 from itertools import product
 
 class CellHomogenization:
-    def __init__(self, 
-                 filename,
-                 mat,
-                 region:Region=None,
+    def __init__(self,
+                 mat: MaterialProperty,
+                 msh: mesh.Mesh,
+                 rho0: np.ndarray|None = None,
+                 region:Region|None=None,
                  dim=3,
-                 unit_scale='mm',
                  degree=1):
         """
         Reading .msh file and making homogenization of cells
         
         Args:
-            filename: the mesh file for homogenization calculation 
-            E, nu: Elastic Constants 
-            region: region for  definiting homogenization geometry  
-            unit_scale: unit when we read from the mesh to calculate the homogenization.
+            mat:
+            msh:
+            region: region for  defining homogenization geometry
             degree: degree of function space used for homogenization
         """
         self.mat = mat
         self.E = mat.E
         self.nu = mat.nu
-        self.lmbda, self.mu = mat.lmbda, mat.mu
-        
-        msh_data = io.gmsh.read_from_msh(filename, MPI.COMM_WORLD, gdim=dim)
-        msh = msh_data.mesh
-        msh = scale_mesh_to_unit(msh, unit_scale)
+        rho0 = np.ones(len(msh.geometry.x)) if rho0 is None else rho0
+        self.mu, self.lmbda  = mat.mu, mat.lmbda # effective_lame_params(self.E,self.nu, rho0)
         self.msh = msh
         
         if region is None:
@@ -49,12 +40,11 @@ class CellHomogenization:
             else:
                 region = Region(np.array([0., 0., 0., 1., 1., 1.]), dim=3)
         self.dim = region.dim
-
-        region.scale_by(unit_scales[unit_scale])
         self.loc = region
         self.vx, self.vy, self.vz = region.dx, region.dy, region.dz
-        self.vol =  (self.vx * self.vy) if dim == 2 else (self.vx * self.vy * self.vz) # Volume of the domain
-        
+        self.vol =  (self.vx * self.vy) if self.dim == 2 else (self.vx * self.vy * self.vz) # Volume of the domain
+        if self.vol == 0:
+            raise ValueError("volume is 0")
         # define the function space 
         self.V = functionspace(self.msh, ("P", degree, (self.dim,)))  
         
@@ -68,7 +58,7 @@ class CellHomogenization:
         masters = np.asarray(masters)
         slaves = np.asarray(slaves)
         if self.dim == 3:
-            all_axis = set((0, 1, 2)) 
+            all_axis = {0, 1, 2}
             # remove other axis
             all_axis.remove(direction)
             ax1, ax2 = tuple(all_axis)
@@ -242,7 +232,7 @@ class CellHomogenization:
         center = np.array(self.loc.center).reshape(self.dim, 1) # reshape to (dim, 1) 
         return np.all(np.isclose(x[:self.dim], center, atol=1e-6),  axis=0)
         
-    def solve_homogenization(self):
+    def solve_homogenization(self, return_u_solu: bool = False):
         r"""
         1. Solve the displacement under each load case
         2. Apply the periodic boundary conditions
@@ -256,7 +246,10 @@ class CellHomogenization:
             C_{pqrs} \left(\varepsilon_{pq}^{0(ij)} - \varepsilon_{pq}^{(ij)}\right)
             \left(\varepsilon_{rs}^{0(kl)} - \varepsilon_{rs}^{(kl)}\right) \, d\Omega
 
-        :return: Effective stiffness tensor in Voigt notation.
+        :param return_u_solu: Return the periodic corrector solutions together
+            with the effective stiffness tensor.
+        :return: The effective stiffness tensor in Voigt notation, or
+            ``(C_H, u_solu)`` when ``return_u_solu`` is ``True``.
         """
         # Define function space
         V = self.V  
@@ -314,9 +307,11 @@ class CellHomogenization:
                 C_H[J, I] = C_H[I, J]  # Symmetric matrix
                 progress_bar.update(1)
         progress_bar.close()
+        if return_u_solu:
+            return C_H, u_solu
         return C_H
 
-    def solve_ebhm(self):
+    def solve_ebhm(self, return_u_solu: bool = False):
         r"""
         Compute the effective elastic matrix with EBHM corrector fields.
 
@@ -342,8 +337,11 @@ class CellHomogenization:
         \int_{\Omega_y} \mathbb{C}[I - E_\chi] \, dY`.
         Thermal-expansion terms are not included in this mechanical solve.
 
-        :return: Effective stiffness tensor in Voigt notation.
-        :rtype: numpy.ndarray
+        :param return_u_solu: Return the periodic corrector solutions together
+            with the effective stiffness tensor.
+        :return: The effective stiffness tensor in Voigt notation, or
+            ``(C_H, u_solu)`` when ``return_u_solu`` is ``True``.
+        :rtype: numpy.ndarray | tuple[numpy.ndarray, list[fem.Function]]
         """
         V = self.V
         uh = ufl.TrialFunction(V)
@@ -353,7 +351,7 @@ class CellHomogenization:
 
         unit_strains = unit_strain_tensors(dim=self.dim)
         num_components = len(unit_strains)
-        chi_solutions = []   # the solutions of the displacement vector
+        u_solu = []   # the solutions of the displacement vector
 
         # The same periodic corrector problem is solved for every unit strain.
         a = ufl.inner(stress_e(self.mu, self.lmbda, eps_uh), eps_v) * ufl.dx(self.msh)
@@ -372,7 +370,7 @@ class CellHomogenization:
             eps0 = fem.Constant(self.msh, unit_strain)
             L = ufl.inner(stress_e(self.mu, self.lmbda, eps0), eps_v) * ufl.dx(self.msh)
             problem = MPCProblem(a, L, mpc, bcs, petsc_options=petsc_options)
-            chi_solutions.append(problem.solve())
+            u_solu.append(problem.solve())
             progress_bar.update(1)
         progress_bar.close()
 
@@ -383,7 +381,7 @@ class CellHomogenization:
         )
 
         # CH = 1/Y \int C(eps0 - eps(chi))
-        for J, chi in enumerate(chi_solutions):   # 6 x 6
+        for J, chi in enumerate(u_solu):   # 6 x 6
             eps0 = fem.Constant(self.msh, unit_strains[J])
             eps_total = eps0 - strain(chi)
             sigma_total = stress_e(self.mu, self.lmbda, eps_total)
@@ -397,7 +395,10 @@ class CellHomogenization:
 
         # The continuum elasticity tensor is major-symmetric; averaging can
         # introduce only small numerical asymmetry between paired entries.
-        return 0.5 * (C_H + C_H.T)
+        C_H = 0.5 * (C_H + C_H.T)
+        if return_u_solu:
+            return C_H, u_solu
+        return C_H
 
     def _stress_voigt_components(self, sigma):
         r"""Return stress components ordered as :func:`unit_strain_tensors`.
