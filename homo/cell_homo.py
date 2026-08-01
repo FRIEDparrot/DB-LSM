@@ -24,15 +24,42 @@ class CellHomogenization:
         Args:
             mat:
             msh:
+            rho0: Elementwise density values in DG0 ordering. When omitted,
+                the cell is fully solid.
             region: region for  defining homogenization geometry
             degree: degree of function space used for homogenization
         """
         self.mat = mat
         self.E = mat.E
         self.nu = mat.nu
-        rho0 = np.ones(len(msh.geometry.x)) if rho0 is None else rho0
-        self.mu, self.lmbda  = mat.mu, mat.lmbda # effective_lame_params(self.E,self.nu, rho0)
         self.msh = msh
+        self.V0 = functionspace(self.msh, ("DG", 0))
+        self.rho0 = fem.Function(self.V0)
+
+        rho0_values = (
+            np.ones_like(self.rho0.x.array)
+            if rho0 is None
+            else np.asarray(rho0, dtype=self.rho0.x.array.dtype)
+        )
+        if rho0_values.shape != self.rho0.x.array.shape:
+            raise ValueError(
+                "rho0 must contain one DG0 value for every local cell, "
+                "including ghost cells."
+            )
+        self.rho0.x.array[:] = rho0_values
+        self.rho0.x.scatter_forward()
+
+        mu_values, lmbda_values = effective_lame_params(
+            self.E,
+            self.nu,
+            self.rho0.x.array,
+        )
+        self.mu = fem.Function(self.V0)
+        self.lmbda = fem.Function(self.V0)
+        self.mu.x.array[:] = mu_values
+        self.lmbda.x.array[:] = lmbda_values
+        self.mu.x.scatter_forward()
+        self.lmbda.x.scatter_forward()
         
         if region is None:
             if dim == 2:
