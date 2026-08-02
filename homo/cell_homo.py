@@ -18,7 +18,7 @@ class CellHomogenization:
                  region:Region|None=None,
                  dim=3,
                  degree=1,
-                 disable_progress_bar: bool = False):
+                 disable_progress_bar: bool = True):
         """
         Reading .msh file and making homogenization of cells
         
