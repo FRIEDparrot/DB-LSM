@@ -22,11 +22,14 @@ def plot_function_pv(func:fem.Function, title="Function Visualization", show_edg
         grid.cell_data["func"] = values
     elif is_cg1_space(V):
         grid.point_data["Function Values"] = values
+    else:
+        raise ValueError("Function space must be either DG0 or CG1 for visualization.")
 
     # Create a PyVista plotter and add the mesh with the function values
     plotter = pv.Plotter()
     plotter.add_mesh(grid, show_edges=show_edges)
     plotter.add_title(title)
+    plotter.show_axes()
 
     # Display the plot
     plotter.show()

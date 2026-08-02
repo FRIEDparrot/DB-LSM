@@ -14,7 +14,7 @@ from .isotropic import (
     stress_u,
     unit_strain_tensors,
 )
-from .anisotropic import strain_to_voigt, stress_e_c66, stress_from_voigt
+from .anisotropic import stress_e_c66, tensor_to_voigt, voigt_to_tensor
 from .homogenized import isotropic_parameters_from_stiffness
 
 __all__ = [
@@ -30,10 +30,10 @@ __all__ = [
     "strain",
     "strain_energy",
     "strain_energy_density",
-    "strain_to_voigt",
     "stress_e",
     "stress_e_c66",
-    "stress_from_voigt",
     "stress_u",
+    "tensor_to_voigt",
     "unit_strain_tensors",
+    "voigt_to_tensor",
 ]

@@ -2,51 +2,57 @@ import numpy as np
 import ufl
 
 
-def strain_to_voigt(epsilon):
-    r"""Return the engineering-strain Voigt vector of ``epsilon``.
+def tensor_to_voigt(tensor, *, engineering_shear: bool = False):
+    r"""Return the Voigt vector of a symmetric tensor.
 
     The component order is ``[xx, yy, xy]`` in 2-D and
-    ``[xx, yy, zz, xy, xz, yz]`` in 3-D. Shear entries are engineering
-    strains, so they contain the factor two.
+    ``[xx, yy, zz, xy, xz, yz]`` in 3-D. Set ``engineering_shear`` to
+    ``True`` to multiply shear entries by two, as required for engineering
+    strain vectors.
     """
-    dim = epsilon.ufl_shape[0]
+    dim = tensor.ufl_shape[0]
+    shear_scale = 2 if engineering_shear else 1
     if dim == 2:
-        # 2x2 strain
-        return ufl.as_vector((epsilon[0, 0], epsilon[1, 1], 2 * epsilon[0, 1]))
+        return ufl.as_vector(
+            (tensor[0, 0], tensor[1, 1], shear_scale * tensor[0, 1])
+        )
     if dim == 3:
-        # 3x3 strain
         return ufl.as_vector(
             (
-                epsilon[0, 0],
-                epsilon[1, 1],
-                epsilon[2, 2],
-                2 * epsilon[0, 1],
-                2 * epsilon[0, 2],
-                2 * epsilon[1, 2],
+                tensor[0, 0],
+                tensor[1, 1],
+                tensor[2, 2],
+                shear_scale * tensor[0, 1],
+                shear_scale * tensor[0, 2],
+                shear_scale * tensor[1, 2],
             )
         )
-    raise ValueError("stress_e_c66 supports only two- and three-dimensional strains.")
+    raise ValueError("Voigt conversion supports only two- and three-dimensional tensors.")
 
 
-def stress_from_voigt(sigma_voigt, dim: int):
-    r"""Return the symmetric stress tensor associated with ``sigma_voigt``.
+def voigt_to_tensor(voigt, dim: int, *, engineering_shear: bool = False):
+    r"""Return the symmetric tensor associated with a Voigt vector.
 
-    Stress shear entries are not engineering-scaled. The input component order
-    is the same as :func:`strain_to_voigt`.
+    The input component order is ``[xx, yy, xy]`` in 2-D and
+    ``[xx, yy, zz, xy, xz, yz]`` in 3-D. Set ``engineering_shear`` to
+    ``True`` when the input stores engineering shear entries, which are divided
+    by two before constructing the tensor.
     """
+    shear_scale = 0.5 if engineering_shear else 1
     if dim == 2:
         return ufl.as_matrix(
-            ((sigma_voigt[0], sigma_voigt[2]), (sigma_voigt[2], sigma_voigt[1]))
+            ((voigt[0], shear_scale * voigt[2]),
+             (shear_scale * voigt[2], voigt[1]))
         )
     if dim == 3:
         return ufl.as_matrix(
             (
-                (sigma_voigt[0], sigma_voigt[3], sigma_voigt[4]),
-                (sigma_voigt[3], sigma_voigt[1], sigma_voigt[5]),
-                (sigma_voigt[4], sigma_voigt[5], sigma_voigt[2]),
+                (voigt[0], shear_scale * voigt[3], shear_scale * voigt[4]),
+                (shear_scale * voigt[3], voigt[1], shear_scale * voigt[5]),
+                (shear_scale * voigt[4], shear_scale * voigt[5], voigt[2]),
             )
         )
-    raise ValueError("stress_e_c66 supports only two- and three-dimensional strains.")
+    raise ValueError("Voigt conversion supports only two- and three-dimensional tensors.")
 
 
 def stress_e_c66(C, epsilon):
@@ -74,6 +80,10 @@ def stress_e_c66(C, epsilon):
             f"for {dim}-D strain, received {C_shape}."
         )
 
+    eps_voigt = tensor_to_voigt(epsilon, engineering_shear=True)
     C_ufl = C if hasattr(C, "ufl_shape") else ufl.as_matrix(C)
-    sigma_voigt = ufl.dot(C_ufl, strain_to_voigt(epsilon))
-    return stress_from_voigt(sigma_voigt, dim)
+    sigma_voigt = ufl.dot(
+        C_ufl,
+        eps_voigt,
+    )
+    return voigt_to_tensor(sigma_voigt, dim)
