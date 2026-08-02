@@ -17,7 +17,8 @@ class CellHomogenization:
                  rho0: np.ndarray|None = None,
                  region:Region|None=None,
                  dim=3,
-                 degree=1):
+                 degree=1,
+                 disable_progress_bar: bool = False):
         """
         Reading .msh file and making homogenization of cells
         
@@ -28,14 +29,40 @@ class CellHomogenization:
                 the cell is fully solid.
             region: region for  defining homogenization geometry
             degree: degree of function space used for homogenization
+            disable_progress_bar: Disable tqdm progress bars during
+                homogenization solves.
         """
         self.mat = mat
         self.E = mat.E
         self.nu = mat.nu
         self.msh = msh
+        self.disable_progress_bar = disable_progress_bar
         self.V0 = functionspace(self.msh, ("DG", 0))
         self.rho0 = fem.Function(self.V0)
+        self.mu = fem.Function(self.V0)
+        self.lmbda = fem.Function(self.V0)
+        self.update_density(rho0)
 
+        if region is None:
+            if dim == 2:
+                region = Region(np.array([0., 0., 1., 1.]), dim=2)
+            else:
+                region = Region(np.array([0., 0., 0., 1., 1., 1.]), dim=3)
+        self.dim = region.dim
+        self.loc = region
+        self.vx, self.vy, self.vz = region.dx, region.dy, region.dz
+        self.vol =  (self.vx * self.vy) if self.dim == 2 else (self.vx * self.vy * self.vz) # Volume of the domain
+        if self.vol == 0:
+            raise ValueError("volume is 0")
+        # define the function space
+        self.V = functionspace(self.msh, ("P", degree, (self.dim,)))
+
+    def update_density(self, rho0: np.ndarray | None) -> None:
+        """Update the DG0 density and its effective Lamé parameter fields.
+
+        :param rho0: Elementwise density values in the ordering of ``self.V0``.
+            When omitted, the cell is fully solid.
+        """
         rho0_values = (
             np.ones_like(self.rho0.x.array)
             if rho0 is None
@@ -54,26 +81,10 @@ class CellHomogenization:
             self.nu,
             self.rho0.x.array,
         )
-        self.mu = fem.Function(self.V0)
-        self.lmbda = fem.Function(self.V0)
         self.mu.x.array[:] = mu_values
         self.lmbda.x.array[:] = lmbda_values
         self.mu.x.scatter_forward()
         self.lmbda.x.scatter_forward()
-        
-        if region is None:
-            if dim == 2:
-                region = Region(np.array([0., 0., 1., 1.]), dim=2)
-            else:
-                region = Region(np.array([0., 0., 0., 1., 1., 1.]), dim=3)
-        self.dim = region.dim
-        self.loc = region
-        self.vx, self.vy, self.vz = region.dx, region.dy, region.dz
-        self.vol =  (self.vx * self.vy) if self.dim == 2 else (self.vx * self.vy * self.vz) # Volume of the domain
-        if self.vol == 0:
-            raise ValueError("volume is 0")
-        # define the function space 
-        self.V = functionspace(self.msh, ("P", degree, (self.dim,)))  
         
     def _periodic_indicator(self, x, direction=0, masters=(0.0, 0.0, 0.0), slaves=(1.0, 1.0, 1.0)):
         """
@@ -292,7 +303,11 @@ class CellHomogenization:
         eps = strain(uh)
         a = ufl.inner(stress_e(self.mu, self.lmbda, eps), strain(v)) * ufl.dx(self.msh)
 
-        progress_bar = tqdm.tqdm(total=l, desc="Solving homogenization problems")
+        progress_bar = tqdm.tqdm(
+            total=l,
+            desc="Solving homogenization problems",
+            disable=self.disable_progress_bar,
+        )
         for i in range(l) :
             # get the unit strain tensor eps0_ij
             eps0 = fem.Constant(self.msh, eps0_group[i]) # 3x3 strain tensor
@@ -315,7 +330,11 @@ class CellHomogenization:
         progress_bar.close()
         
         # do integration over the domain to get the effective stiffness tensor
-        progress_bar = tqdm.tqdm(total=l*l, desc="Calculating effective stiffness tensor")
+        progress_bar = tqdm.tqdm(
+            total=l * l,
+            desc="Calculating effective stiffness tensor",
+            disable=self.disable_progress_bar,
+        )
         C_H = np.zeros((l, l))  # effective stiffness tensor in voigt notation 
         for I in range(l):
             eps0_I = fem.Constant(self.msh, eps0_group[I])  # strain tensor
@@ -392,6 +411,7 @@ class CellHomogenization:
         progress_bar = tqdm.tqdm(
             total=num_components,
             desc="Solving EBHM corrector problems",
+            disable=self.disable_progress_bar,
         )
         for unit_strain in unit_strains:
             eps0 = fem.Constant(self.msh, unit_strain)
@@ -405,6 +425,7 @@ class CellHomogenization:
         progress_bar = tqdm.tqdm(
             total=num_components * num_components,
             desc="Calculating EBHM effective stiffness",
+            disable=self.disable_progress_bar,
         )
 
         # CH = 1/Y \int C(eps0 - eps(chi))

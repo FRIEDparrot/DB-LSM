@@ -18,7 +18,7 @@ The design mask application should also be covered in backend part.
 class OCBackendConfig:
     vol_frac: float
     penalty: float = 3.0
-    oc_method: Literal["asymptotic", "bisection"] = "asymptotic"
+    oc_method: Literal["asymptotic", "bisection"] = "bisection"
     rho_min: float = 1e-3
     rho_max: float = 1.0 - 1e-3
     zeta: float = 0.2,   # zeta (float): Move limit for density update.
@@ -31,7 +31,7 @@ class OCBackendConfig:
         return cls(
             vol_frac=cfg.vol_frac,
             penalty=cfg.penalty,
-            oc_method=getattr(cfg, "oc_method", "asymptotic"),
+            oc_method=getattr(cfg, "oc_method", "bisection"),
             rho_min=getattr(cfg, "rho_min", 1e-3),
             rho_max=getattr(cfg, "rho_max", 1.0 - 1e-3),
             zeta=getattr(cfg, "zeta", 0.2),

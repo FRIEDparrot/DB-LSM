@@ -57,7 +57,7 @@ def optimization_criteria(
         rho: np.ndarray, dc_drho: np.ndarray,
         elem_vols: np.ndarray, vol_frac: float, zeta: float=0.2, precision: float = 0.001,
         lmbda_range: tuple = (1e-15, 1e6), lmbda_precision: float = 1e-15, rho_min: float = 1e-3,
-        rho_max: float = 1.0, method: OC_Method = "asymptotic") -> float:
+        rho_max: float = 1.0, method: OC_Method = "bisection") -> float:
     r"""
     Optimization Criteria Solver for density-based topology optimization.
     
@@ -93,7 +93,8 @@ def optimization_criteria(
         it = 0
         while ub - lb > lmbda_precision and it < 60:
             Lmbda = 0.5 * (ub + lb)
-            B_k = np.maximum(-dc_array / Lmbda, 1e-20)
+            # fix : general form
+            B_k = np.maximum(-dc_array / (Lmbda * vols), 1e-20)
             lower = np.maximum(rho_min, rho_array * (1 - zeta))
             upper = np.minimum(rho_max, rho_array * (1 + zeta))
             rho_new_arr = np.clip(
@@ -111,7 +112,7 @@ def optimization_criteria(
                 ub = Lmbda
 
     elif method == "asymptotic":
-        Lmbda = -float(np.sum(dc_array * vols))/ (vol_frac * design_volume_tot) ** 2
+        Lmbda = -float(np.sum(rho_array ** 2 * dc_array * vols))/ (vol_frac * design_volume_tot) ** 2
         it = 0
         while it < 60:
             B_k = np.maximum(-dc_array / Lmbda, 1e-10)
