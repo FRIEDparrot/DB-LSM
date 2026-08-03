@@ -110,7 +110,11 @@ def optimization_criteria(
                 lb = Lmbda
             else:
                 ub = Lmbda
-
+        if it == 60:
+            print("Warning: Bisection search did not converge within the maximum number of iterations.")
+        elif np.abs(v_frac - vol_frac) > 0.1:
+            print("Warning: Bisection search did not converge to the desired volume fraction within the specified precision.")
+        
     elif method == "asymptotic":
         Lmbda = -float(np.sum(rho_array ** 2 * dc_array * vols))/ (vol_frac * design_volume_tot) ** 2
         it = 0
