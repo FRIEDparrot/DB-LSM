@@ -88,7 +88,7 @@ class OCBackend(DensityTypeBackend):
             zeta=zeta,
         )
         # Optimized: avoid redundant array creation and computation
-        B_k = np.maximum(-dc_array / Lmbda, 1e-10)
+        B_k = np.maximum(-dc_array / (Lmbda * self.elem_vols), 1e-10)
         lower = np.maximum(cfg.rho_min, rho_array * (1 - zeta))
         upper = np.minimum(cfg.rho_max, rho_array * (1 + zeta))
 

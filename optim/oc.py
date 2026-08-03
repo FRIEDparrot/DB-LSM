@@ -91,7 +91,7 @@ def optimization_criteria(
         lb, ub = lmbda_range
         Lmbda = 0.5 * (lb + ub)
         it = 0
-        while ub - lb > lmbda_precision and it < 60:
+        while ub - lb > lmbda_precision and it < 500:
             Lmbda = 0.5 * (ub + lb)
             # fix : general form
             B_k = np.maximum(-dc_array / (Lmbda * vols), 1e-20)
