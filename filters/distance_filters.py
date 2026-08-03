@@ -195,6 +195,19 @@ class DistanceBasedFilter:
         x_filtered[~design_mask] = x[~design_mask]
         return x_filtered
 
+    def apply_adjoint(self, x: np.ndarray) -> np.ndarray:
+        r"""Apply the adjoint of the filtering operator.
+
+        For a physical density field :math:`\rho_\mathrm{phys} = H\rho`,
+        this maps sensitivities according to
+
+        .. math::
+
+            \frac{\partial J}{\partial \rho}
+            = H^T \frac{\partial J}{\partial \rho_\mathrm{phys}}.
+        """
+        return self.H.T.dot(x)
+
     # ------------------------------------------------------------------
     # High-level apply on fem.Function
     # ------------------------------------------------------------------

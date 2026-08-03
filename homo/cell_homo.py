@@ -18,6 +18,9 @@ class CellHomogenization:
                  region:Region|None=None,
                  dim=3,
                  degree=1,
+                 penalty: float = 3.5,
+                 rho_min: float = 1e-3,
+                 rho_max: float = 1.0,
                  disable_progress_bar: bool = True):
         """
         Reading .msh file and making homogenization of cells
@@ -29,6 +32,10 @@ class CellHomogenization:
                 the cell is fully solid.
             region: region for  defining homogenization geometry
             degree: degree of function space used for homogenization
+            penalty: SIMP penalization exponent for the density-dependent
+                material interpolation.
+            rho_min: Minimum relative material stiffness.
+            rho_max: Maximum relative material stiffness.
             disable_progress_bar: Disable tqdm progress bars during
                 homogenization solves.
         """
@@ -36,6 +43,9 @@ class CellHomogenization:
         self.E = mat.E
         self.nu = mat.nu
         self.msh = msh
+        self.penalty = penalty
+        self.rho_min = rho_min
+        self.rho_max = rho_max
         self.disable_progress_bar = disable_progress_bar
         self.V0 = functionspace(self.msh, ("DG", 0))
         self.rho0 = fem.Function(self.V0)
@@ -80,6 +90,9 @@ class CellHomogenization:
             self.E,
             self.nu,
             self.rho0.x.array,
+            penalty=self.penalty,
+            rho_min=self.rho_min,
+            rho_max=self.rho_max,
         )
         self.mu.x.array[:] = mu_values
         self.lmbda.x.array[:] = lmbda_values
