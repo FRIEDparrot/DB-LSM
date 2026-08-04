@@ -282,6 +282,12 @@ class MMASolver:
                 constraints[i] = self.constraints[i](x_0)
                 grad_constraint[i, :] = finite_difference(self.constraints[i], x_0)
 
+        # The small positive regularization is part of the standard MMA
+        # approximation.  It keeps both reciprocal terms active and avoids
+        # singular dual systems when a gradient component is zero.
+        xmami = np.maximum(self.x_max - self.x_min, 1e-5)
+        raa0 = 1e-5
+
         def _compute_pqr(k: int):
             if k == 0:
                 f_val = f0
@@ -292,8 +298,12 @@ class MMASolver:
 
             denom_u = np.maximum(self.U - x_0, 1e-12)
             denom_l = np.maximum(x_0 - self.L, 1e-12)
-            p_k = np.maximum(denom_u ** 2 * grad, 0.0)
-            q_k = np.maximum(-(denom_l ** 2) * grad, 0.0)
+            grad = np.asarray(grad, dtype=float)
+            p_raw = np.maximum(grad, 0.0)
+            q_raw = np.maximum(-grad, 0.0)
+            regularization = 0.001 * (p_raw + q_raw) + raa0 / xmami
+            p_k = (p_raw + regularization) * denom_u ** 2
+            q_k = (q_raw + regularization) * denom_l ** 2
             r = f_val - np.sum(p_k / denom_u + q_k / denom_l)
             return p_k, q_k, r
 
@@ -388,8 +398,21 @@ class MMASolver:
         self._set_bounds(x_k, x_min, x_max)
         self._update_asymptotes(x_k, self.x_km1, self.x_km2)
         alpha_k, beta_k = self._compute_move_limits(x_k)
+        # MMA is invariant to multiplying the objective by a positive
+        # constant, but the primal-dual solve is not.  Homogenization and
+        # elasticity objectives can be many orders of magnitude larger than
+        # the normalized volume constraint, so normalize objective data before
+        # building the reciprocal approximation.
+        objective_gradient = np.asarray(df0_dx, dtype=float)
+        objective_scale = max(
+            1.0,
+            float(np.max(np.abs(objective_gradient), initial=0.0)),
+        )
+        f0_scaled = float(f0) / objective_scale
+        df0_dx_scaled = objective_gradient / objective_scale
+
         # pre-compute p, q, r for all constraints to speed up the dual optimization.
-        p0, q0, r0, p, q, b = self._precompute_pqr(x_k, f0, df0_dx)
+        p0, q0, r0, p, q, b = self._precompute_pqr(x_k, f0_scaled, df0_dx_scaled)
         x_new = self._solve_subproblem(
             alpha_k, beta_k, p0, q0, p, q, b,
             c=np.full(self.m, cfg.auxiliary_penalty),
