@@ -1,2 +1,2 @@
-from .cell_homo import CellHomogenization
+from .cell_homo import CellHomogenization, effective_stiffness_sensitivity
 from .homo_visual_toolkit import HomogenizationVisualizer

@@ -475,3 +475,51 @@ class CellHomogenization:
             for j in range(i + 1, self.dim)
         )
         return components
+
+
+def effective_stiffness_sensitivity(
+    homo: CellHomogenization,
+    rho: np.ndarray|None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    r"""Assemble the elementwise derivatives of the homogenized stiffness.
+
+    .. math::
+        \frac{\partial C^H_{IJ}}{\partial \rho_e}
+        = \frac{1}{\lvert Y \rvert} \int_{Y_e} \eta^{(I)} : \mathbb{C}_{,\rho} : \eta^{(J)} \, dY.
+
+    where :math:`I = ij,  J = kl`
+
+    The EBHM correctors use
+    :math:`\eta^{(I)} = E^{(I)} - \varepsilon(\chi^{(I)})`.
+    """
+    rho = homo.rho0 if rho is None else rho
+    homo.update_density(rho)
+    mat, msh = homo.mat, homo.msh
+    V0 = fem.functionspace(msh, ("DG", 0))
+    C_H, correctors = homo.solve_ebhm(return_u_solu=True)
+    dim = homo.dim
+    comps = len(unit_strain_tensors(dim=dim))
+    if len(correctors) != comps:
+        raise ValueError("Number of correctors must match the Voigt components.")
+
+    unit_strains = unit_strain_tensors(dim=dim)
+    eta = [
+        fem.Constant(msh, unit_strains[I]) - strain(correctors[I])
+        for I in range(comps)
+    ]
+    unit_vec = ufl.TestFunction(V0)
+    dC_H_drho = np.zeros((comps, comps, len(rho)))
+
+    dscale = (
+        homo.penalty
+        * (homo.rho_max - homo.rho_min)
+        * rho ** (homo.penalty - 1.0)
+    )
+    for I, eta_I in enumerate(eta):
+        for J, eta_J in enumerate(eta):
+            Q = ufl.inner(stress_e(mat.mu, mat.lmbda, eta_I), eta_J)
+            Q_vec = fem.assemble_vector(
+                fem.form(Q * unit_vec * ufl.dx)
+            )
+            dC_H_drho[I, J, :] = dscale * Q_vec.array / homo.vol
+    return C_H, dC_H_drho
