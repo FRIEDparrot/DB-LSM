@@ -136,3 +136,28 @@ def optimization_criteria(
     else:
         raise ValueError("Invalid method for Lagrange multiplier update. Choose 'bisection' or 'asymptotic'.")
     return Lmbda
+
+def solve_optimization_criteria(
+        rho: np.ndarray, dc_drho: np.ndarray,
+        elem_vols: np.ndarray, vol_frac: float, zeta: float=0.2, precision: float = 0.001,
+        lmbda_range: tuple = (1e-15, 1e6), lmbda_precision: float = 1e-15, rho_min: float = 1e-3,
+        rho_max: float = 1.0, method: OC_Method = "bisection") -> np.ndarray:
+    r"""
+    Optimization Criteria Solver for density-based topology optimization. 
+    
+    The parameter is exact same as `optimization_criteria` function, 
+        but this function returns the updated density array instead of Lagrange multiplier. 
+    """
+    Lmbda = optimization_criteria(
+        rho, dc_drho, elem_vols, vol_frac, zeta, precision,
+        lmbda_range, lmbda_precision, rho_min, rho_max, method
+    )
+    B_k = np.maximum(-dc_drho / (Lmbda * elem_vols), 1e-20)
+    lower = np.maximum(rho_min, rho * (1 - zeta))
+    upper = np.minimum(rho_max, rho * (1 + zeta))
+    rho_new_arr = np.clip(
+        rho * np.sqrt(B_k),
+        lower,
+        upper,
+    )
+    return rho_new_arr
