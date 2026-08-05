@@ -4,11 +4,38 @@ import ufl
 from dolfinx import fem, mesh
 from dolfinx.fem import functionspace
 from cellgen.materials import MaterialProperty
-from cellgen.mechanics import strain, stress_e, unit_strain_tensors, effective_lame_params
+from cellgen.mechanics import strain, stress_e, effective_lame_params
 from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
-from cellgen.utils import Region, unit_scales
+from cellgen.utils import Region
 import tqdm
 from itertools import product
+
+def unit_strain_tensors(dim=3):
+    """
+    Return list of numpy arrays representing the basis of unit strain tensors.
+    
+    For dim=2: 3 tensors (2x2 each)
+    For dim=3: 6 tensors (3x3 each)
+    """
+    assert dim in (2, 3)
+    
+    basis = []
+    
+    # Normal strains: diagonal = 1
+    for i in range(dim):
+        E = [[0.0]*dim for _ in range(dim)]
+        E[i][i] = 1.0
+        basis.append(E)
+    
+    # Shear strains: symmetric off-diagonal = 0.5
+    for i in range(dim):
+        for j in range(i + 1, dim):
+            E = [[0.0]*dim for _ in range(dim)]
+            E[i][j] = 0.5
+            E[j][i] = 0.5
+            basis.append(E)
+    
+    return basis
 
 class CellHomogenization:
     def __init__(self,
