@@ -13,7 +13,7 @@ from cellgen.homo import CellHomogenization, effective_stiffness_sensitivity
 from cellgen.materials import MaterialProperty
 from cellgen.utils import Region, element_volumes, min_mesh_size
 from cellgen.optim import MMAConfig, MMASolver, solve_optimization_criteria
-
+from works.continuum_model import rho
 
 OptimizationBackend = Literal["oc", "mma"]
 
@@ -27,6 +27,7 @@ class UnitCellOptimProblemConfig:
     result_dir: str = "."
     result_filename: str = "unit_cell_density.xdmf"
     density_filename: str = "unit_cell_density.npy"
+    filter_type: Literal["sens_density", "sens_only"] = "sens_only"
     penalty: float = 3.5
     filter_p: float = 1.0
     filter_radius: float = 1.2
@@ -132,18 +133,26 @@ class UnitCellOptimProblem(ABC):
 
         return self.density_filter.apply(rho, design_mask=self.design_mask)
 
-    def _filter_gradient(self, gradient: np.ndarray) -> np.ndarray:
+    def _filter_gradient(self, rho_design:np.ndarray, gradient: np.ndarray) -> np.ndarray:
         """Map a physical-density gradient back to the design density."""
 
         physical_gradient = np.asarray(gradient, dtype=float).copy()
         if physical_gradient.shape != self.rho0.shape:
             raise ValueError("The objective gradient must have the same shape as rho0.")
         physical_gradient[~self.design_mask] = 0.0
-        design_gradient = self.density_filter.apply_adjoint(physical_gradient)
+
+        if self.config.filter_type == "sens_density":
+            rho_min_physical = np.maximum(rho_design, self.config.rho_min) 
+            design_gradient = self.density_filter.apply_adjoint(rho_min_physical * physical_gradient) / rho_min_physical
+        elif self.config.filter_type == "sens_only":
+            design_gradient = self.density_filter.apply_adjoint(physical_gradient)
+        else:
+            raise ValueError(f"Unknown filter_type {self.config.filter_type}.")
         design_gradient[~self.design_mask] = 0.0
         return design_gradient
 
     def _compute_volume_gradient(self) -> np.ndarray:
+        """"""
         physical_gradient = self.elem_vols.copy()
         physical_gradient[~self.design_mask] = 0.0
         return self.density_filter.apply_adjoint(physical_gradient)
@@ -307,7 +316,7 @@ class UnitCellOptimProblem(ABC):
             xdmf.write_function(rho_function, 0.0)
             for iteration in range(1, cfg.max_iterations + 1):
                 result = self.optim_target(self.rho_physical, iteration)
-                gradient = self._filter_gradient(result.gradient)
+                gradient = self._filter_gradient(self.rho_design, result.gradient)
                 rho_new = self._update_density(result.value, gradient)
                 change = float(
                     np.max(
