@@ -1,4 +1,3 @@
-import dolfinx.io
 import numpy as np
 import ufl
 from dolfinx import fem, mesh

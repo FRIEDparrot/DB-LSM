@@ -13,7 +13,6 @@ from cellgen.homo import CellHomogenization, effective_stiffness_sensitivity
 from cellgen.materials import MaterialProperty
 from cellgen.utils import Region, element_volumes, min_mesh_size
 from cellgen.optim import MMAConfig, MMASolver, solve_optimization_criteria
-from works.continuum_model import rho
 
 OptimizationBackend = Literal["oc", "mma"]
 

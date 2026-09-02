@@ -5,7 +5,12 @@ from dolfinx import fem, mesh
 from dolfinx.fem import functionspace
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e, effective_lame_params
-from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
+
+try:
+    from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
+except:
+    print("dolfinx_mpc is unavailable, cell connection benchmark would be unaccessable")
+
 from cellgen.utils import Region
 import tqdm
 from itertools import product
