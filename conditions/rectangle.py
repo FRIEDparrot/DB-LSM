@@ -88,7 +88,9 @@ class NormalizedNodalLoad:
 
 @dataclass(frozen=True)
 class RectangleConditionSpec:
-    """A physical rectangle plus canonical, normalized condition definitions."""
+    """A physical rectangle plus canonical, normalized condition definitions.
+    Spec : spectrum
+    """
 
     width: float
     height: float
@@ -96,7 +98,7 @@ class RectangleConditionSpec:
     supports: tuple[NormalizedBoundarySupport, ...]
     nodal_loads: tuple[NormalizedNodalLoad, ...]
     canonical_cells: tuple[int, int] = (64, 64)
-    screening_length: float = 0.08
+    screening_length: float = 0.15   # use longer screening length 
 
     def __post_init__(self) -> None:
         if self.width <= 0.0 or self.height <= 0.0:

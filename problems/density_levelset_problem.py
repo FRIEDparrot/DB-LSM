@@ -129,12 +129,13 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     plateau_cv_threshold: float = 0.10  # coefficient of variation threshold on J
     plateau_eps: float = 1.0e-12  # used for ensure the minimal target value
     min_plateau_interval: int = 5  # min epochs between plateau-driven actions
+    stop_plateau_count: int = 20  # successive level-set plateaus required for early stopping
     # beta scheduling (driver reads these knobs)
     beta_init: float = 8.0
     beta_second: float = 100.0
     beta_max: float = 100.0
     beta_rollback_factor: float = 0.85
-    force_switch_threshold: float = 0.90
+
     cv_shrink_streak: int = 4
 
     # =========== Density optimization backend configuration, for backend configs ============

@@ -51,7 +51,9 @@ class PlateauDetector:
             # only 1 element so far, can't compute relative change or CV
             return PlateauDetectionResult(None, None, None, plateau=False)
 
-        mean_rc = float(np.mean(self._rel_changes))
+        # A plateau is small-magnitude objective movement.  The absolute
+        # relative change allows mild optimization turbulence in the window.
+        mean_rc = float(np.mean(np.abs(self._rel_changes)))
         self.mean_rc = mean_rc
 
         # Variation is measured on the target, not on relative changes

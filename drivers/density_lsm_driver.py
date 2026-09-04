@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import warnings
 import time
 
 import numpy as np
@@ -82,8 +81,7 @@ class DensityLSMDriver:
         self._last_compare_iteration = -self.config.compare_min_interval
         self.reinitialize_current_step = False
 
-        # flag for permanently switch to lsm in stage 3 once plateau is detected or forced switch
-        self.lsm_committed: bool = False
+
         self._last_plateau_iteration = {
             UpdateStepType.DENSITY: -self.scheduler_cfg.min_plateau_interval,
             UpdateStepType.LEVEL_SET: -self.scheduler_cfg.min_plateau_interval,
@@ -91,10 +89,7 @@ class DensityLSMDriver:
         self._have_cached_fem = False  # a flag to set if there is cached result for calling
         self._cached_fem_result: _ObjectiveCallingParams | None = None  # tuple result
         self._last_epoch_time = time.perf_counter()
-        # pre-compute the switching epoch threshold
-        self.lsm_force_switch_threshold = int(
-            self.scheduler_cfg.force_switch_threshold * self.scheduler_cfg.max_iterations,
-        )
+
         self._last_nucleate_iteration = -self.config.nucleation_interval  # for controlling nucleation interval
         self._l2_projector = CachedL2Projector(
             V1=self.problem.V1
@@ -127,27 +122,10 @@ class DensityLSMDriver:
             else:
                 self.compare_current_step = False
         else:
-            # for self.scheduler.stage == SchedulerStage.LEVEL_SET
-            # switch by plateau / force switch or compare
-            exceed_switch_epoch = epoch_num >= self.lsm_force_switch_threshold
-            switch = plateau_signal or exceed_switch_epoch
-            if self.active_update_type == UpdateStepType.LEVEL_SET:
-                self.compare_current_step = False
-                self.lsm_committed = True
-            elif switch:
-                # switch the updating method permanently to lsm
-                self.active_update_type = UpdateStepType.LEVEL_SET
-                self.compare_current_step = False
-                self.lsm_committed = True
-                if not plateau_signal and exceed_switch_epoch:
-                    warnings.warn(
-                        f"Stage 3 forced LSM switch at iter {self.scheduler.iteration} "
-                        f"({self.scheduler.iteration / self.scheduler.config.max_iterations:.0%} of budget) "
-                        "without detecting a plateau. Result quality may be degraded."
-                    )
-            else:
-                # compare without iteration limit in stage 3 since we want to switch as quick as possible
-                self.compare_current_step = decision.should_compare
+            # The nominal or plateau-driven scheduler transition is authoritative:
+            # commit immediately to genuine level-set updates with no delayed force switch.
+            self.active_update_type = UpdateStepType.LEVEL_SET
+            self.compare_current_step = False
         self.reinitialize_current_step = (
                 decision.should_reinitialize or self.compare_current_step
         )

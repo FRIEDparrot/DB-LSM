@@ -39,7 +39,7 @@ class DensityLSMSchedulerConfig:
     beta_second: float = 100.0   # an evaluated value for beta after stage 2
     beta_max: float = 100.0
     beta_rollback_factor: float = 0.85
-    force_switch_threshold: float = 0.85
+
     cv_shrink_streak: int = 4
     shrink_stagnation_epochs: int = 2
     beta_shrink_factor: float = 0.8
@@ -66,13 +66,13 @@ class DensityLSMSchedulerConfig:
             beta_second=getattr(cfg, "beta_second", 100.0),
             beta_max=getattr(cfg, "beta_max", 100.0),
             beta_rollback_factor=getattr(cfg, "beta_rollback_factor", 0.85),
-            force_switch_threshold=getattr(cfg, "force_switch_threshold", 0.90),
+
             cv_shrink_streak=getattr(cfg, "cv_shrink_streak", 4),
             shrink_stagnation_epochs=getattr(cfg, "shrink_stagnation_epochs", 2),
             beta_shrink_factor=getattr(cfg, "beta_shrink_factor", 0.8),
             cv_trend_margin=getattr(cfg, "cv_trend_margin", 0.05),
             cv_trend_min_level=getattr(cfg, "cv_trend_min_level", 0.1),
-            stop_plateau_count=getattr(cfg, "stop_plateau_count", 30),
+            stop_plateau_count=getattr(cfg, "stop_plateau_count", 20),
         )
 
 
@@ -203,7 +203,7 @@ class DensityLSMScheduler:
             #         self._cv_queue.popleft()
 
             if plateau_flag:
-                if self.stage == SchedulerStage.LEVEL_SET:
+                if self.stage == SchedulerStage.LEVEL_SET and step_type == UpdateStepType.LEVEL_SET:
                     self._suc_lsm_plateau +=1
                 elif self.stage == SchedulerStage.HEURISTIC:
                     self._suc_heu_plateau +=1
@@ -213,7 +213,11 @@ class DensityLSMScheduler:
                     self._stage2_end = self.iteration  # switch to level set stage immediately
                     self._suc_heu_plateau = 0  # reset after switching
 
-                if self._suc_lsm_plateau >= self.config.stop_plateau_count and stage == SchedulerStage.LEVEL_SET:
+                if (
+                    self._suc_lsm_plateau >= self.config.stop_plateau_count
+                    and stage == SchedulerStage.LEVEL_SET
+                    and step_type == UpdateStepType.LEVEL_SET
+                ):
                     print(f"Plateau detected for {self._suc_lsm_plateau} successive checks. Triggering early stopping.")
                     should_reinit = False # don't reinit if we're stopping
                     should_stop = True
