@@ -75,6 +75,7 @@ class ODELSMProblemConfig:
     best_result_filename: str = "odelsm_best_result.npy"
     write_csv_log: bool = True
     strict_boundary_mask: bool = False
+    progress_bar: bool = True
     objective_tolerance: float = 1.0e-4
     convergence_window: int = 5
     min_converged_iterations: int = 50
@@ -340,7 +341,11 @@ class ODELSMProblem(
         self._initialize_solver()
         self.history.clear()
         objective_history: list[float] = []
-        progress_bar = tqdm(total=cfg.max_iterations, desc="ODE-LSM iteration")
+        progress_bar = tqdm(
+            total=cfg.max_iterations,
+            desc="ODE-LSM iteration",
+            disable=not cfg.progress_bar,
+        )
         phi = self.phi.copy()
 
         xdmf = io.XDMFFile(

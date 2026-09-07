@@ -93,6 +93,8 @@ class DensityLSMProblemConfig(DensityLSMConfigProtocol):
     norm_factor: float = 5.0  # factor to control the normalization of level-set function
     strict_boundary_mask: bool = False   # fixed phi near the boundary
     write_displacement: bool = False # whether to write the displacement field to xdmf for visualization
+    write_xdmf: bool = True  # whether to write per-iteration XDMF/HDF5 result fields
+    progress_bar: bool = True  # whether to show the per-iteration progress bar
 
     # use approximate sensitivity will reduce time cost
     use_approx_shape_sens: bool = False         # whether to use the approximated shape sensitivity (beta) for level-set updating
@@ -249,7 +251,12 @@ class DensityLSMOptimProblem(
         self.levelset_backend: LevelSetTypeBackend = self._build_levelset_backend()
         self.scheduler: DensityLSMScheduler = self._build_scheduler()
         self._xdmf: io.XDMFFile | None = None
-        self.progress_bar = tqdm(iterable=range(config.max_iterations), desc="Optimizing", unit="iter")
+        self.progress_bar = tqdm(
+            iterable=range(config.max_iterations),
+            desc="Optimizing",
+            unit="iter",
+            disable=not config.progress_bar,
+        )
         self._last_displacement: fem.Function | None = None
 
         self._consist_compliance_filter = DistanceBasedFilter(msh, rmin=1.5 * self.h_min, p=1.0) if config.compute_consist_compliance else None
@@ -558,8 +565,11 @@ class DensityLSMOptimProblem(
         result_dir = Path(cfg.result_dir)
         result_dir.mkdir(parents=True, exist_ok=True)
         xdmf_path = result_dir / cfg.result_filename
-        self._xdmf = io.XDMFFile(self.msh.comm, str(xdmf_path), "w")
-        self._xdmf.write_mesh(self.msh)
+        if cfg.write_xdmf:
+            self._xdmf = io.XDMFFile(self.msh.comm, str(xdmf_path), "w")
+            self._xdmf.write_mesh(self.msh)
+        else:
+            self._xdmf = None
 
         driver = DensityLSMDriver(
             problem=self,

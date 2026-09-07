@@ -35,7 +35,7 @@ class UnitCellOptimProblemConfig:
     move_limit: float = 0.1
     convergence_tolerance: float = 1e-4
     backend: OptimizationBackend = "mma"
-    oc_method: Literal["asymptotic", "bisection"] = "bisection"
+    oc_method: Literal["bisection"] = "bisection"
     mma_asyinit: float = 0.5
     mma_asydecr: float = 0.7
     mma_max_subproblem_iter: int = 200

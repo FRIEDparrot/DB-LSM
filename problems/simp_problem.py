@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Literal
 
 from dolfinx import fem, mesh, io
 import numpy as np
@@ -32,6 +32,8 @@ class SIMPOptimProblemConfig:
     density_results_filename: str = "simp_density.npy"
     save_result_plot: bool = False
     result_plot: str = "simp_result.png"
+    write_xdmf: bool = True
+    progress_bar: bool = True
     penalty: float = 3.0
     filter_radius: float = 3.0
     rho_min: float = 1e-3
@@ -40,7 +42,7 @@ class SIMPOptimProblemConfig:
     proj_beta: float = 4.0
     use_proj_filter: bool = False
     backend: str = "oc"
-    oc_method: str = "asymptotic"
+    oc_method: Literal["bisection"] = "bisection"
     enable_early_stop: bool = False
     mma_asyinit: float = 0.5
     mma_asydecr: float = 0.7
@@ -100,9 +102,21 @@ class SIMPOptimProblem(
         """
         rho = fem.Function(self.V0)
         design_domain = self.design_mask  # By default, all elements are designable
-        # Initialize design region to target volume fraction
-        rho.x.array[design_domain] = self.config.vol_frac * len(design_domain) / np.sum(design_domain)
-        rho.x.array[~design_domain] = 0  # Non-design region set to void
+        # The configured volume fraction is global. If only a proportion of
+        # the domain is designable and the remainder is void, the design
+        # elements must start at vol_frac / design_proportion.
+        rho.x.array[:] = 0.0
+        design_volume = float(np.sum(self.elem_vols[design_domain]))
+        if design_volume <= 0.0:
+            raise ValueError("design region must have positive volume")
+        design_proportion = design_volume / float(self.tot_volume)
+        initial_density = self.config.vol_frac / design_proportion
+        if not self.rho_min <= initial_density <= self.rho_max:
+            raise ValueError(
+                "global volume fraction cannot be represented by the selected "
+                f"design proportion: initial density={initial_density:.6f}"
+            )
+        rho.x.array[design_domain] = initial_density
         rho.x.scatter_forward()
         return rho
 
@@ -236,7 +250,10 @@ class SIMPOptimProblem(
         else:
             raise ValueError(f"Unknown optimization backend: {backend_name}, use 'oc' or 'mma'.")
 
-    def solve(self) -> fem.Function:
+    def solve(
+        self,
+        on_epoch: Callable[[int, fem.Function, float], None] | None = None,
+    ) -> fem.Function:
         """
         Solve optimization with design domain constraints.
         """
@@ -248,18 +265,27 @@ class SIMPOptimProblem(
         design_mask = self.design_mask
         design_volume_total = np.sum(self.elem_vols[design_mask])
 
-        pbar = tqdm(range(cfg.max_iterations), desc="Optimization", ncols=100)
+        pbar = tqdm(
+            range(cfg.max_iterations),
+            desc="Optimization",
+            ncols=100,
+            disable=not cfg.progress_bar,
+        )
         Path(cfg.result_dir).mkdir(parents=True, exist_ok=True)
         result_path = Path(cfg.result_dir) / cfg.result_filename
 
         # start optimization
-        with io.XDMFFile(self.msh.comm, result_path, "w") as xdmf:
-            xdmf.write_mesh(self.msh)
-            xdmf.write_function(rho, 0)
+        xdmf_context = io.XDMFFile(self.msh.comm, result_path, "w") if cfg.write_xdmf else None
+        try:
+            if xdmf_context is not None:
+                xdmf_context.write_mesh(self.msh)
+                xdmf_context.write_function(rho, 0)
             for it in pbar:
                 t0 = time.perf_counter()
                 # Compute change only in design region
                 rho_filtered, obj, dc_drho_filtered = self.optim_target(rho.x.array)
+                if on_epoch is not None:
+                    on_epoch(it, rho, float(obj))
                 rho_new_design = self.backend.update(
                     design_field=rho_filtered[design_mask],
                     objective=ObjectiveResult(
@@ -300,10 +326,13 @@ class SIMPOptimProblem(
                     delta_t=iter_time,
                     consist_compliance=self._last_consist_compliance,  # report 0 if not computed
                 )
-                if (it + 1) % 1 == 0:
-                    rho.x.scatter_forward()  # Only scatter when writing to file
-                    xdmf.write_function(rho, it + 1)
+                if xdmf_context is not None:
+                    rho.x.scatter_forward()
+                    xdmf_context.write_function(rho, it + 1)
             pbar.close()
+        finally:
+            if xdmf_context is not None:
+                xdmf_context.close()
 
         history_path = Path(cfg.result_dir) / cfg.history_filename
         self.history.save_csv(str(history_path))

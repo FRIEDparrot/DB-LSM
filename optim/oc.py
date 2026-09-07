@@ -1,7 +1,7 @@
 import numpy as np
 from typing import Literal
 
-OC_Method = Literal["asymptotic", "bisection"]
+OC_Method = Literal["bisection"]
 
 def monotone_bisection_search_phi(
         beta_arr: np.ndarray,
@@ -72,9 +72,8 @@ def optimization_criteria(
         lmbda_precision (float): Tolerance for Lagrange multiplier bisection.
         rho_min (float): Minimum density.
         rho_max (float): Maximum density.
-        method (str): Method for Lagrange multiplier update ("bisection" or "asymptotic").
+        method (str): Method for Lagrange multiplier update. Only "bisection" is supported.
 
-    For the proof of asymptotic algorithm, see `docs/proofs/OC_Asymptotic_Proof.pdf`.
 
     Returns:
         Lambda (float): Lagrange multiplier value used for update.
@@ -86,55 +85,52 @@ def optimization_criteria(
     dc_array = dc_drho
     vols = elem_vols
     
+    if method != "bisection":
+        raise ValueError("OC only supports the bisection method.")
+
     design_volume_tot = float(np.sum(vols))
-    if method == "bisection":
-        lb, ub = lmbda_range
-        Lmbda = 0.5 * (lb + ub)
-        it = 0
-        while ub - lb > lmbda_precision and it < 500:
-            Lmbda = 0.5 * (ub + lb)
-            # fix : general form
-            B_k = np.maximum(-dc_array / (Lmbda * vols), 1e-20)
-            lower = np.maximum(rho_min, rho_array * (1 - zeta))
-            upper = np.minimum(rho_max, rho_array * (1 + zeta))
-            rho_new_arr = np.clip(
-                rho_array * np.sqrt(B_k),
-                lower,
-                upper,
-            )
-            v_frac = np.sum(rho_new_arr * vols) / design_volume_tot
-            if np.abs(v_frac - vol_frac) <= precision:
-                break
-            it += 1
-            if v_frac > vol_frac:
-                lb = Lmbda
-            else:
-                ub = Lmbda
-        if it == 60:
-            print("Warning: Bisection search did not converge within the maximum number of iterations.")
-        elif np.abs(v_frac - vol_frac) > 0.1:
-            print("Warning: Bisection search did not converge to the desired volume fraction within the specified precision.")
-        
-    elif method == "asymptotic":
-        Lmbda = -float(np.sum(rho_array ** 2 * dc_array * vols))/ (vol_frac * design_volume_tot) ** 2
-        it = 0
-        while it < 60:
-            B_k = np.maximum(-dc_array / Lmbda, 1e-10)
-            
-            rho_ast = rho_array * np.sqrt(B_k) 
-            rho_new = np.clip(
-                rho_ast,
-                np.maximum(rho_min, rho_array * (1 - zeta)),
-                np.minimum(rho_max, rho_array * (1 + zeta)),
-            )
-            v_frac = np.sum(rho_new * vols) / design_volume_tot
-            if np.abs(v_frac - vol_frac) <= precision:
-                break
-            else :
-                Lmbda = Lmbda * (v_frac / vol_frac) ** 2
-            it = it + 1
-    else:
-        raise ValueError("Invalid method for Lagrange multiplier update. Choose 'bisection' or 'asymptotic'.")
+    lower = np.maximum(rho_min, rho_array * (1 - zeta))
+    upper = np.minimum(rho_max, rho_array * (1 + zeta))
+
+    def volume_at(lmbda: float) -> float:
+        B_k = np.maximum(-dc_array / (lmbda * vols), 1e-20)
+        rho_trial = np.clip(rho_array * np.sqrt(B_k), lower, upper)
+        return float(np.sum(rho_trial * vols) / design_volume_tot)
+
+    lb, ub = map(float, lmbda_range)
+    if lb <= 0.0 or ub <= lb:
+        raise ValueError("lambda range must contain two increasing positive values.")
+
+    lower_volume = volume_at(lb)
+    if lower_volume < vol_frac - precision:
+        raise ValueError("OC target exceeds the attainable move-limited volume.")
+
+    upper_volume = volume_at(ub)
+    expansions = 0
+    while upper_volume > vol_frac + precision and expansions < 64:
+        lb = ub
+        ub *= 10.0
+        upper_volume = volume_at(ub)
+        expansions += 1
+    if upper_volume > vol_frac + precision:
+        raise ValueError("OC could not bracket the target volume.")
+
+    Lmbda = 0.5 * (lb + ub)
+    it = 0
+    while ub - lb > lmbda_precision and it < 500:
+        Lmbda = 0.5 * (ub + lb)
+        v_frac = volume_at(Lmbda)
+        if np.abs(v_frac - vol_frac) <= precision:
+            break
+        it += 1
+        if v_frac > vol_frac:
+            lb = Lmbda
+        else:
+            ub = Lmbda
+    if it == 500:
+        print("Warning: Bisection search did not converge within the maximum number of iterations.")
+    elif np.abs(v_frac - vol_frac) > 0.1:
+        print("Warning: Bisection search did not converge to the desired volume fraction within the specified precision.")
     return Lmbda
 
 def solve_optimization_criteria(

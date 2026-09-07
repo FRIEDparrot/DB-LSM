@@ -18,10 +18,10 @@ The design mask application should also be covered in backend part.
 class OCBackendConfig:
     vol_frac: float
     penalty: float = 3.0
-    oc_method: Literal["asymptotic", "bisection"] = "bisection"
+    oc_method: Literal["bisection"] = "bisection"
     rho_min: float = 1e-3
     rho_max: float = 1.0 - 1e-3
-    zeta: float = 0.2,   # zeta (float): Move limit for density update.
+    zeta: float = 0.2   # zeta (float): Move limit for density update.
 
     @classmethod
     def from_problem_config(
@@ -77,6 +77,15 @@ class OCBackend(DensityTypeBackend):
         rho_array = design_field
         dc_array  = objective.gradient
         zeta = cfg.zeta
+        lower = np.maximum(cfg.rho_min, rho_array * (1 - zeta))
+        upper = np.minimum(cfg.rho_max, rho_array * (1 + zeta))
+        lower_volume = np.sum(lower * self.elem_vols) / self.total_volume
+        upper_volume = np.sum(upper * self.elem_vols) / self.total_volume
+        if not lower_volume <= cfg.vol_frac <= upper_volume:
+            # The target is outside the configured one-step move limits. Use
+            # the physical bounds for this update so the volume constraint can
+            # be reached; subsequent updates use the configured move limit.
+            zeta = 1.0
         Lmbda = optimization_criteria(
             rho=rho_array,
             dc_drho=dc_array,
@@ -87,7 +96,6 @@ class OCBackend(DensityTypeBackend):
             method=cfg.oc_method,
             zeta=zeta,
         )
-        # Optimized: avoid redundant array creation and computation
         B_k = np.maximum(-dc_array / (Lmbda * self.elem_vols), 1e-10)
         lower = np.maximum(cfg.rho_min, rho_array * (1 - zeta))
         upper = np.minimum(cfg.rho_max, rho_array * (1 + zeta))
@@ -95,9 +103,9 @@ class OCBackend(DensityTypeBackend):
         # Create result array and fill non-design region with max density
         rho_sol_array = np.clip(rho_array * np.sqrt(B_k), lower, upper)
         current_volume = np.sum(rho_sol_array * self.elem_vols) / self.total_volume
-        if np.abs(current_volume - cfg.vol_frac) > 0.05:
-            print(
-                f"Warning: Volume constraint not satisfied! "
-                f"Current: {current_volume:.4f}, Target: {cfg.vol_frac:.4f}"
+        if np.abs(current_volume - cfg.vol_frac) > 0.01:
+            raise ValueError(
+                f"OC update could not satisfy the volume constraint: "
+                f"current={current_volume:.4f}, target={cfg.vol_frac:.4f}"
             )
         return rho_sol_array
