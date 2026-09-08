@@ -298,7 +298,9 @@ class SIMPOptimProblem(
                 change = np.max(np.abs(rho_new_arr[design_mask] - rho.x.array[design_mask]))
                 if change < 1e-4 and self.config.enable_early_stop:
                     pbar.close()
-                    print(f"\nSolution Converged after {it+1} iterations.")
+                    # only print information when the progress bar is enabled.
+                    if self.config.progress_bar:
+                        print(f"\nSolution Converged after {it+1} iterations.")
                     break
                 rho.x.array[:] = rho_new_arr
 

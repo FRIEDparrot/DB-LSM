@@ -46,6 +46,7 @@ class DensityLSMSchedulerConfig:
     cv_trend_margin: float = 0.05
     cv_trend_min_level: float = 0.1
     stop_plateau_count: int = 20  # number of successive plateaus to trigger early stopping
+    progress_bar: bool = True  # whether to show progress bar in the driver
 
     @staticmethod
     def from_problem_config(cfg: Any) -> DensityLSMSchedulerConfig:
@@ -73,6 +74,7 @@ class DensityLSMSchedulerConfig:
             cv_trend_margin=getattr(cfg, "cv_trend_margin", 0.05),
             cv_trend_min_level=getattr(cfg, "cv_trend_min_level", 0.1),
             stop_plateau_count=getattr(cfg, "stop_plateau_count", 20),
+            progress_bar=getattr(cfg, "progress_bar", True)
         )
 
 
@@ -189,19 +191,8 @@ class DensityLSMScheduler:
         if detection is not None:
             plateau_flag = detection.plateau
             mean_rc = detection.mean_relative_change
-            obj_cv = detection.objective_cv
-            # not check and shrink beta 
-            # if self._check_oscillate(obj_cv):
-            #     should_reinit = True
-            #     self.shrink_beta(
-            #         factor=self.config.beta_shrink_factor,
-            #         pause_epochs=self.config.shrink_stagnation_epochs,
-            #     )
-            #     # clear half of the cv queue
-            #     half = len(self._cv_queue) // 2
-            #     for _ in range(half):
-            #         self._cv_queue.popleft()
-
+            obj_cv = detection.objective_cv 
+            
             if plateau_flag:
                 if self.stage == SchedulerStage.LEVEL_SET and step_type == UpdateStepType.LEVEL_SET:
                     self._suc_lsm_plateau +=1
@@ -209,7 +200,8 @@ class DensityLSMScheduler:
                     self._suc_heu_plateau +=1
 
                 if self._suc_heu_plateau >= self.config.stop_plateau_count:
-                    print("Early Switch the stage to LEVEL_SET since plateau detected for too many successive checks.")
+                    if self.config.progress_bar:
+                        print("Early Switch the stage to LEVEL_SET since plateau detected for too many successive checks.")
                     self._stage2_end = self.iteration  # switch to level set stage immediately
                     self._suc_heu_plateau = 0  # reset after switching
 
@@ -218,7 +210,8 @@ class DensityLSMScheduler:
                     and stage == SchedulerStage.LEVEL_SET
                     and step_type == UpdateStepType.LEVEL_SET
                 ):
-                    print(f"Plateau detected for {self._suc_lsm_plateau} successive checks. Triggering early stopping.")
+                    if self.config.progress_bar:
+                        print(f"Plateau detected for {self._suc_lsm_plateau} successive checks. Triggering early stopping.")
                     should_reinit = False # don't reinit if we're stopping
                     should_stop = True
                     self._suc_lsm_plateau = 0  # reset after stopping
