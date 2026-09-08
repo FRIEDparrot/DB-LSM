@@ -47,8 +47,7 @@ def _grid_points(region: Region,
 
     xs = 0.5 * (x_edges[:-1] + x_edges[1:])
     ys = 0.5 * (y_edges[:-1] + y_edges[1:])
-    zs = 0.5 * (z_edges[:-1] + z_edges[1:])
-
+    
     if region.dim == 2:
         if nodal:
             xs = np.linspace(region.xmin, region.xmax, nx + 1)
@@ -58,6 +57,7 @@ def _grid_points(region: Region,
         points = coords.reshape(-1, 2)
         return X.shape, points, coords
     else:
+        zs = 0.5 * (z_edges[:-1] + z_edges[1:])
         if nodal:
             xs = np.linspace(region.xmin, region.xmax, nx + 1)
             ys = np.linspace(region.ymin, region.ymax, ny + 1)
