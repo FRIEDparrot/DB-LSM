@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TypeAlias
 
 import numpy as np
 import ufl
@@ -16,14 +15,12 @@ from cellgen.mechanics import strain, stress_u
 
 from .density_levelset_problem import DensityLSMOptimProblem, DensityLSMProblemConfig
 
-LoadTerm: TypeAlias = tuple[Sequence[float], ufl.Measure]
-"""One traction vector and the boundary measure on which it acts."""
-
 
 class ConciseDBLSMProblem(DensityLSMOptimProblem):
     r"""Density-level-set optimization problem with explicit load terms.
 
-    ``sequence`` represents a single physical load state assembled as
+    ``loads`` and ``load_bnds`` represent a single physical load state
+    assembled as
 
     .. math::
         L(v) = \sum_i \int_{\Gamma_i} f_i \cdot v\,ds_i.
@@ -43,30 +40,31 @@ class ConciseDBLSMProblem(DensityLSMOptimProblem):
         config: DensityLSMProblemConfig,
         displacement_space: fem.FunctionSpace,
         displacement_bcs: Sequence[fem.DirichletBC],
-        sequence: Sequence[LoadTerm],
+        loads: Sequence[Sequence[float]],
+        load_bnds: Sequence[ufl.Measure],
         design_mask: np.ndarray | None = None,
     ) -> None:
-        load_terms = tuple(sequence)
-        if not load_terms:
-            raise ValueError("sequence must contain at least one load term")
+        normalized_loads = tuple(
+            tuple(float(value) for value in force) for force in loads
+        )
+        normalized_load_bnds = tuple(load_bnds)
+        if not normalized_loads:
+            raise ValueError("loads must contain at least one load vector")
+        if len(normalized_loads) != len(normalized_load_bnds):
+            raise ValueError("loads and load_bnds must have the same length")
 
         geometric_dimension = msh.geometry.dim
-        normalized_terms: list[LoadTerm] = []
-        for force, measure in load_terms:
-            force_vector = tuple(float(value) for value in force)
+        for force_vector in normalized_loads:
             if len(force_vector) != geometric_dimension:
                 raise ValueError(
                     "each load vector must match the mesh geometric dimension "
                     f"({geometric_dimension})"
                 )
-            normalized_terms.append((force_vector, measure))
 
         self.displacement_space = displacement_space
         self.displacement_bcs = list(displacement_bcs)
-        self.sequence = tuple(
-            (fem.Constant(msh, force), measure)
-            for force, measure in normalized_terms
-        )
+        self.loads = tuple(fem.Constant(msh, force) for force in normalized_loads)
+        self.load_bnds = normalized_load_bnds
         super().__init__(
             mat=mat,
             msh=msh,
@@ -86,7 +84,9 @@ class ConciseDBLSMProblem(DensityLSMOptimProblem):
         )
         load_forms = [
             fem.form(ufl.dot(traction, test) * measure)
-            for traction, measure in self.sequence
+            for traction, measure in zip(
+                self.loads, self.load_bnds, strict=True
+            )
         ]
 
         matrix = petsc.assemble_matrix(stiffness_form, bcs=self.displacement_bcs)
