@@ -10,8 +10,6 @@ import numpy as np
 from dolfinx import plot
 from dolfinx import mesh
 
-matplotlib.use("Agg")
-
 
 def _triangulate_vtk_topology(topology: np.ndarray) -> np.ndarray:
     r"""Build triangle connectivity from a VTK-style topology array.
