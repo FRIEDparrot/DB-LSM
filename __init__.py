@@ -28,6 +28,7 @@ from .sdf import (
 )
 from .problems import (
     DensityLSMOptimProblem, DensityLSMProblemConfig, DensityLSMBestResult,
+    ConciseDBLSMProblem,
     LevelSetOptimProblem, LevelSetProblemConfig,
     ODELSMProblem, ODELSMProblemConfig, ODELSMResult,
     SIMPOptimProblem, SIMPOptimProblemConfig

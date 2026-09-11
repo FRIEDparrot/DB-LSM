@@ -1,4 +1,5 @@
 from .density_levelset_problem import DensityLSMOptimProblem, DensityLSMProblemConfig, DensityLSMBestResult
+from .concise_db_lsm_problem import ConciseDBLSMProblem
 from .level_set_problem import LevelSetOptimProblem, LevelSetProblemConfig
 from .odelsm_problem import ODELSMProblem, ODELSMProblemConfig, ODELSMResult
 from .simp_problem import SIMPOptimProblem, SIMPOptimProblemConfig
