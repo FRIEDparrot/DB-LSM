@@ -212,9 +212,16 @@ class MMASolver:
 
         # `osc` is a boolean array, e.g., [True, False, True]
         gamma = np.where(osc, self.config.asydecr, 1.0 / np.sqrt(self.config.asydecr))
-        eps = 1e-6 * (self.x_max - self.x_min)
-        self.L = np.minimum(x_k - gamma * (x_km1 - self.L), x_k - eps)
-        self.U = np.maximum(x_k + gamma * (self.U - x_km1), x_k + eps)
+        span = self.up_bnd - self.low_bnd
+        eps = 0.01 * span
+        max_distance = 10.0 * span
+        lower = x_k - gamma * (x_km1 - self.L)
+        upper = x_k + gamma * (self.U - x_km1)
+        # Keep the asymptotes in the standard MMA [0.01, 10] span band.
+        # Without this guard, repeated non-oscillating updates can make the
+        # reciprocal terms in the subproblem overflow before mmapy sees them.
+        self.L = np.maximum(np.minimum(lower, x_k - eps), x_k - max_distance)
+        self.U = np.minimum(np.maximum(upper, x_k + eps), x_k + max_distance)
 
     def _compute_move_limits(self, x: np.ndarray):
         r"""
