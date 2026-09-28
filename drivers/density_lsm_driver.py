@@ -367,7 +367,7 @@ class DensityLSMDriver:
             note here we use symmetric boundary coefficient for sensitivity 
             """
             # use a smaller beta to feed into optimizer to ensure a smoother gradient
-            beta_g = 8
+            beta_g = 8.0
             exp_arg = np.exp(np.clip(-beta_g * phi_design, -50.0, 50.0))
             boundary_coef = 4 * exp_arg / (1 + exp_arg) ** 2
             # drho_dphi_nom =  drho_dphi * 4 / (alpha * beta_g)  # gradient normalization 

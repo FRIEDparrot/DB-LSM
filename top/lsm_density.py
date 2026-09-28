@@ -17,7 +17,7 @@ def rho_from_phi(
     values: np.ndarray,
     alpha: float,
     V_f: float,
-    beta: float=10,
+    beta: float=8.0,
     rho_min: float=1e-3,
     rho_max: float=1.0,
 ) -> np.ndarray:
