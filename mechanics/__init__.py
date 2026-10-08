@@ -15,6 +15,10 @@ from .isotropic import (
 )
 from .anisotropic import stress_e_c66, tensor_to_voigt, voigt_to_tensor
 from .homogenized import isotropic_parameters_from_stiffness
+from .hashin_shtrikman import (
+    hashin_shtrikman_upper_moduli_2d,
+    hashin_shtrikman_youngs_modulus_upper_2d,
+)
 
 __all__ = [
     "deviatoric_stress",
@@ -23,6 +27,8 @@ __all__ = [
     "effective_stress_e",
     "effective_stress_u",
     "isotropic_parameters_from_stiffness",
+    "hashin_shtrikman_upper_moduli_2d",
+    "hashin_shtrikman_youngs_modulus_upper_2d",
     "lame_params",
     "mises_strain",
     "mises_stress",
