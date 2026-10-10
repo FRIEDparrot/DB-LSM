@@ -95,7 +95,7 @@ class HomogenizationVisualizer:
         else:
             # 3D: 6×6 Voigt → 3×3×3×3 tensor
             self.CH_tensor = np.zeros((3, 3, 3, 3))
-            voigt_map = [(0, 0), (1, 1), (2, 2), (0, 1), (1, 2), (0, 2)]
+            voigt_map = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]
             
             for i in range(6):
                 for j in range(6):
@@ -129,7 +129,7 @@ class HomogenizationVisualizer:
             self.CH_voigt[2, 1] = self.CH_tensor[0, 1, 1, 1]
         else:
             self.CH_voigt = np.zeros((6, 6))
-            voigt_map = [(0, 0), (1, 1), (2, 2), (0, 1), (1, 2), (0, 2)]
+            voigt_map = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]
             
             for i in range(6):
                 for j in range(6):
@@ -187,22 +187,12 @@ class HomogenizationVisualizer:
         Returns:
             Young's modulus in that direction
         """
-        # Rotate tensor
-        C_rot = self._transform_tensor_2d(self.CH_tensor, angle)
-        
-        # Convert to Voigt
-        C_voigt_rot = np.zeros((3, 3))
-        C_voigt_rot[0, 0] = C_rot[0, 0, 0, 0]
-        C_voigt_rot[1, 1] = C_rot[1, 1, 1, 1]
-        C_voigt_rot[0, 1] = C_rot[0, 0, 1, 1]
-        C_voigt_rot[1, 0] = C_rot[1, 1, 0, 0]
-        C_voigt_rot[2, 2] = C_rot[0, 1, 0, 1]
-        
-        # Calculate Young's modulus E in the rotated system
+        nx, ny = np.cos(angle), np.sin(angle)
+        # Voigt stress for a unit uniaxial load n ⊗ n.
+        stress = np.array([nx * nx, ny * ny, nx * ny])
         try:
-            S_rot = np.linalg.inv(C_voigt_rot)
-            E = 1 / S_rot[0, 0]
-            return E
+            strain = np.linalg.solve(self.CH_voigt, stress)
+            return 1.0 / float(stress @ strain)
         except np.linalg.LinAlgError:
             return 0.0
     
@@ -210,39 +200,12 @@ class HomogenizationVisualizer:
         """Calculate Young's modulus in a 3D direction (unit vector)."""
         n = direction / np.linalg.norm(direction)
         
-        # Create rotation matrix to align x-axis with direction
-        if np.allclose(n, [1, 0, 0]):
-            R = np.eye(3)
-        elif np.allclose(n, [-1, 0, 0]):
-            R = np.array([[-1, 0, 0], [0, 1, 0], [0, 0, -1]])
-        else:
-            v = np.cross([1, 0, 0], n)
-            s = np.linalg.norm(v)
-            c = np.dot([1, 0, 0], n)
-            
-            if s != 0:
-                vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-                R = np.eye(3) + vx + vx @ vx * ((1 - c) / (s ** 2))
-            else:
-                R = np.eye(3)
-        
-        # Transform tensor
-        C_rot = self._transform_tensor_3d(self.CH_tensor, R)
-        
-        # Convert to Voigt
-        C_voigt_rot = np.zeros((6, 6))
-        voigt_map = [(0, 0), (1, 1), (2, 2), (0, 1), (1, 2), (0, 2)]
-        
-        for i in range(6):
-            for j in range(6):
-                a, b = voigt_map[i]
-                c, d = voigt_map[j]
-                C_voigt_rot[i, j] = C_rot[a, b, c, d]
-        
+        x, y, z = n
+        # Match unit_strain_tensors: xx, yy, zz, xy, xz, yz.
+        stress = np.array([x * x, y * y, z * z, x * y, x * z, y * z])
         try:
-            S_rot = np.linalg.inv(C_voigt_rot)
-            E = 1 / S_rot[0, 0]
-            return E
+            strain = np.linalg.solve(self.CH_voigt, stress)
+            return 1.0 / float(stress @ strain)
         except np.linalg.LinAlgError:
             return 0.0
     
