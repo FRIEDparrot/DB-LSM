@@ -19,7 +19,13 @@ OptimizationBackend = Literal["oc", "mma"]
 
 @dataclass
 class UnitCellOptimProblemConfig:
-    """Configuration for density-based unit-cell optimization."""
+    """Configuration for density-based unit-cell optimization.
+
+    ``sens_only`` applies a density filter and its exact adjoint gradient.
+    ``sens_density`` applies the classical density-weighted sensitivity filter
+    to the gradient while leaving the physical density unfiltered. The latter
+    is an OC heuristic rather than the derivative of a filtered objective.
+    """
 
     vol_frac: float
     max_iterations: int = 150
@@ -60,7 +66,7 @@ class UnitCellOptimProblem(ABC):
     ``rho0`` is the initial design density. ``design_mask`` marks the entries
     that the optimizer may change; entries outside the mask remain equal to
     their values in ``rho0``. The volume constraint is evaluated using the
-    filtered physical density.
+    physical density chosen by ``config.filter_type``.
 
     Subclasses implement :meth:`compute_objective` to select a homogenized
     material target such as Poisson's ratio, bulk modulus, or shear modulus.
@@ -78,6 +84,11 @@ class UnitCellOptimProblem(ABC):
         self.mat = mat
         self.msh = msh
         self.config = config
+        if msh.comm.size != 1:
+            raise NotImplementedError(
+                "UnitCellOptimProblem currently requires a serial mesh; "
+                "its density filter and volume constraint are not MPI-distributed."
+            )
         self.region = region if region is not None else Region(dim=msh.topology.dim)
         self.V0 = fem.functionspace(msh, ("DG", 0))
         self.elem_vols = element_volumes(msh)
@@ -128,12 +139,16 @@ class UnitCellOptimProblem(ABC):
         self._mma_solver = self._initialize_mma() if config.backend == "mma" else None
 
     def filter_density(self, rho: np.ndarray) -> np.ndarray:
-        """Return the physical density while preserving non-design entries."""
+        """Return physical density for the selected filter scheme."""
 
-        return self.density_filter.apply(rho, design_mask=self.design_mask)
+        if self.config.filter_type == "sens_density":
+            return np.asarray(rho, dtype=float).copy()
+        if self.config.filter_type == "sens_only":
+            return self.density_filter.apply(rho, design_mask=self.design_mask)
+        raise ValueError(f"Unknown filter_type {self.config.filter_type}.")
 
-    def _filter_gradient(self, rho_design:np.ndarray, gradient: np.ndarray) -> np.ndarray:
-        """Map a physical-density gradient back to the design density."""
+    def _filter_gradient(self, rho_design: np.ndarray, gradient: np.ndarray) -> np.ndarray:
+        """Apply the exact density-filter adjoint or sensitivity-filter heuristic."""
 
         physical_gradient = np.asarray(gradient, dtype=float).copy()
         if physical_gradient.shape != self.rho0.shape:
@@ -141,8 +156,12 @@ class UnitCellOptimProblem(ABC):
         physical_gradient[~self.design_mask] = 0.0
 
         if self.config.filter_type == "sens_density":
-            rho_min_physical = np.maximum(rho_design, self.config.rho_min) 
-            design_gradient = self.density_filter.apply_adjoint(rho_min_physical * physical_gradient) / rho_min_physical
+            # Classical sensitivity filtering is a heuristic: physical density
+            # remains unfiltered, while H averages density-weighted sensitivities.
+            denominator = np.maximum(rho_design, max(self.config.rho_min, 1e-3))
+            design_gradient = self.density_filter.apply(
+                rho_design * physical_gradient
+            ) / denominator
         elif self.config.filter_type == "sens_only":
             design_gradient = self.density_filter.apply_adjoint(physical_gradient)
         else:
@@ -151,9 +170,11 @@ class UnitCellOptimProblem(ABC):
         return design_gradient
 
     def _compute_volume_gradient(self) -> np.ndarray:
-        """"""
+        """Return the volume derivative for the selected physical-density map."""
         physical_gradient = self.elem_vols.copy()
         physical_gradient[~self.design_mask] = 0.0
+        if self.config.filter_type == "sens_density":
+            return physical_gradient
         return self.density_filter.apply_adjoint(physical_gradient)
 
     def _compute_fixed_volume(self) -> float:
@@ -239,6 +260,11 @@ class UnitCellOptimProblem(ABC):
                 df0_dx=active_gradient / objective_scale,
             )
         else:
+            if not np.any(active_gradient < 0.0):
+                raise ValueError(
+                    "OC requires at least one negative sensitivity for its "
+                    "multiplicative update; use MMA for this objective."
+                )
             active_weights = self._volume_gradient[self.design_mask]
             active_target = cfg.vol_frac * self.total_volume - self._fixed_volume
             active_vol_frac = active_target / float(np.sum(active_weights))

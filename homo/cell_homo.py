@@ -3,6 +3,7 @@ import dolfinx as dfx
 import ufl
 from dolfinx import fem, mesh
 from dolfinx.fem import functionspace
+from mpi4py import MPI
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e, effective_lame_params
 
@@ -307,14 +308,67 @@ class CellHomogenization:
         mpc.finalize()  # finalize creation of MPC constraints
         return mpc
 
-    def close_to_center(self, x):
+    def _reference_dofs(self) -> np.ndarray:
+        """Select one interior gauge DOF nearest the geometric cell center.
+
+        A periodic corrector is defined only up to constant translation. An
+        interior anchor leaves all periodic corner constraints intact. The
+        selected node is the closest available interior node to the region
+        center. A mesh without an interior node is rejected rather than
+        silently switching the gauge to a corner.
         """
-        :param x:
-        :return:
-        """
-        center = np.array(self.loc.center).reshape(self.dim, 1) # reshape to (dim, 1) 
-        return np.all(np.isclose(x[:self.dim], center, atol=1e-6),  axis=0)
-        
+        lower, upper = (np.asarray(corner) for corner in self.loc.corners)
+        coordinates = self.V.tabulate_dof_coordinates()[:, :self.dim]
+        owned_count = self.V.dofmap.index_map.size_local
+        interior = np.all(
+            (coordinates[:owned_count] > lower + 1e-8)
+            & (coordinates[:owned_count] < upper - 1e-8),
+            axis=1,
+        )
+        center = np.asarray(self.loc.center)
+        candidate_dofs = np.flatnonzero(interior)
+        if len(candidate_dofs):
+            distances = np.linalg.norm(coordinates[candidate_dofs] - center, axis=1)
+            best_dof = candidate_dofs[int(np.argmin(distances))]
+            local_best = (
+                float(np.min(distances)),
+                tuple(float(value) for value in coordinates[best_dof]),
+                self.msh.comm.rank,
+            )
+        else:
+            local_best = (np.inf, (np.inf,) * self.dim, self.msh.comm.rank)
+        global_best = min(self.msh.comm.allgather(local_best))
+        if not np.isfinite(global_best[0]):
+            raise ValueError(
+                "The periodic cell has no interior displacement node to anchor "
+                "at its center. Refine the mesh or add an interior node; "
+                "corner anchoring is not used."
+            )
+
+        anchor = np.asarray(global_best[1]).reshape(self.dim, 1)
+        dofs = fem.locate_dofs_geometrical(
+            self.V,
+            lambda x: np.all(
+                np.isclose(x[:self.dim], anchor, rtol=0.0, atol=1e-8), axis=0
+            ),
+        )
+        owned = np.count_nonzero(dofs < owned_count)
+        if self.msh.comm.allreduce(owned, op=MPI.SUM) != 1:
+            raise ValueError("The interior center reference node is not unique.")
+        return dofs
+
+    @staticmethod
+    def _solve_checked(problem, load_case: int):
+        """Reject unconverged PETSc correctors before assembling stiffness."""
+        solution = problem.solve()
+        reason = problem.solver.getConvergedReason()
+        if reason <= 0:
+            raise RuntimeError(
+                f"Homogenization corrector {load_case} failed to converge "
+                f"(PETSc KSP reason {reason})."
+            )
+        return solution
+
     def solve_homogenization(self, return_u_solu: bool = False):
         r"""
         1. Solve the displacement under each load case
@@ -359,8 +413,8 @@ class CellHomogenization:
             # Define variational problem
             L = ufl.inner(stress_e(self.mu, self.lmbda, eps0), strain(v)) * ufl.dx(self.msh)
             
-            # Dirichlet boundary condition at center point
-            dofs = dfx.fem.locate_dofs_geometrical(V, marker=self.close_to_center)
+            # Fix the selected gauge DOFs to remove translation.
+            dofs = self._reference_dofs()
             bc = dfx.fem.dirichletbc(value=np.zeros(self.dim), dofs=dofs, V=V)
             bcs = [bc]
             
@@ -369,7 +423,7 @@ class CellHomogenization:
             PETSC_OPTIONS = {"ksp_type": "cg", "pc_type": "hypre"}
             problem = MPCProblem(a, L, mpc, bcs, petsc_options=PETSC_OPTIONS)
 
-            u_sol = problem.solve() # Solve problem
+            u_sol = self._solve_checked(problem, i) # Solve problem
             u_solu.append(u_sol)    # get 6 u solutions at each load case
             progress_bar.update(1)
         progress_bar.close()
@@ -446,7 +500,7 @@ class CellHomogenization:
 
         # The same periodic corrector problem is solved for every unit strain.
         a = ufl.inner(stress_e(self.mu, self.lmbda, eps_uh), eps_v) * ufl.dx(self.msh)
-        dofs = dfx.fem.locate_dofs_geometrical(V, marker=self.close_to_center)
+        dofs = self._reference_dofs()
         bc = dfx.fem.dirichletbc(value=np.zeros(self.dim), dofs=dofs, V=V)
         bcs = [bc]
         cord_min, cord_max = self.loc.corners
@@ -462,7 +516,7 @@ class CellHomogenization:
             eps0 = fem.Constant(self.msh, unit_strain)
             L = ufl.inner(stress_e(self.mu, self.lmbda, eps0), eps_v) * ufl.dx(self.msh)
             problem = MPCProblem(a, L, mpc, bcs, petsc_options=petsc_options)
-            u_solu.append(problem.solve())
+            u_solu.append(self._solve_checked(problem, len(u_solu)))
             progress_bar.update(1)
         progress_bar.close()
 
