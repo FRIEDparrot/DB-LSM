@@ -122,6 +122,10 @@ class UnitCellOptimProblem(ABC):
 
         self.rho_design = self.rho0.copy()
         self.rho_physical = self.filter_density(self.rho_design)
+        self.last_solve_iterations = 0
+        self.last_solve_converged = False
+        self.last_solve_density_change = float("inf")
+        self.solve_history: list[dict[str, float | int]] = []
         self._volume_gradient = self._compute_volume_gradient()
         self._fixed_volume = self._compute_fixed_volume()
         self._validate_volume_target()
@@ -325,8 +329,18 @@ class UnitCellOptimProblem(ABC):
                         )
                     )
                 )
+                self.last_solve_iterations = iteration
+                self.last_solve_density_change = change
                 self.rho_design = rho_new
                 self.rho_physical = self.filter_density(rho_new)
+                self.solve_history.append({
+                    "iteration": iteration,
+                    "objective": float(result.value),
+                    "density_change": change,
+                    "volume_fraction": float(
+                        np.dot(self.rho_physical, self.elem_vols) / self.total_volume
+                    ),
+                })
 
                 rho_function.x.array[:] = self.rho_physical
                 rho_function.x.scatter_forward()
@@ -335,6 +349,7 @@ class UnitCellOptimProblem(ABC):
                     print(self._format_iteration(iteration, result, change))
 
                 if change < cfg.convergence_tolerance:
+                    self.last_solve_converged = True
                     break
 
         if self.msh.comm.rank == 0:
