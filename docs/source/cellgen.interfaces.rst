@@ -12,14 +12,6 @@ cellgen.interfaces.DensityDispProtocol module
    :show-inheritance:
    :undoc-members:
 
-cellgen.interfaces.DensityLSMProblemProtocol module
----------------------------------------------------
-
-.. automodule:: cellgen.interfaces.DensityLSMProblemProtocol
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
 Module contents
 ---------------
 

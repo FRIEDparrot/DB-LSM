@@ -10,11 +10,11 @@ Subpackages
    cellgen.backend
    cellgen.benchmarks
    cellgen.cells
-   cellgen.conn
    cellgen.drivers
    cellgen.filters
    cellgen.homo
    cellgen.interfaces
+   cellgen.io
    cellgen.materials
    cellgen.metrics
    cellgen.optim

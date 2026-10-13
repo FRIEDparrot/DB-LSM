@@ -4,14 +4,6 @@ cellgen.optim package
 Submodules
 ----------
 
-cellgen.optim.lsm module
-------------------------
-
-.. automodule:: cellgen.optim.lsm
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
 cellgen.optim.mma module
 ------------------------
 

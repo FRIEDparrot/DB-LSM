@@ -20,6 +20,14 @@ cellgen.problems.level\_set\_problem module
    :show-inheritance:
    :undoc-members:
 
+cellgen.problems.odelsm\_problem module
+---------------------------------------
+
+.. automodule:: cellgen.problems.odelsm_problem
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 cellgen.problems.simp\_problem module
 -------------------------------------
 

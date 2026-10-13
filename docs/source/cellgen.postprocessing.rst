@@ -4,6 +4,14 @@ cellgen.postprocessing package
 Submodules
 ----------
 
+cellgen.postprocessing.final\_compliance module
+-----------------------------------------------
+
+.. automodule:: cellgen.postprocessing.final_compliance
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 cellgen.postprocessing.floating\_struct\_removal module
 -------------------------------------------------------
 

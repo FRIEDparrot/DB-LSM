@@ -12,6 +12,14 @@ cellgen.top.ground\_structure module
    :show-inheritance:
    :undoc-members:
 
+cellgen.top.lsm module
+----------------------
+
+.. automodule:: cellgen.top.lsm
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 cellgen.top.lsm\_density module
 -------------------------------
 

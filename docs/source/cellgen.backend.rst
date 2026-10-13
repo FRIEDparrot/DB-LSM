@@ -28,6 +28,14 @@ cellgen.backend.optim\_backend\_oc module
    :show-inheritance:
    :undoc-members:
 
+cellgen.backend.optim\_backend\_odelsm module
+---------------------------------------------
+
+.. automodule:: cellgen.backend.optim_backend_odelsm
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 cellgen.backend.optim\_backends module
 --------------------------------------
 

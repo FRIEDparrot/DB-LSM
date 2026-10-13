@@ -8,6 +8,7 @@ Subpackages
    :maxdepth: 4
 
    cellgen.cells.data
+   cellgen.cells.database
 
 Submodules
 ----------
@@ -16,6 +17,14 @@ cellgen.cells.base\_cell module
 -------------------------------
 
 .. automodule:: cellgen.cells.base_cell
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+cellgen.cells.build\_strut module
+---------------------------------
+
+.. automodule:: cellgen.cells.build_strut
    :members:
    :show-inheritance:
    :undoc-members:
