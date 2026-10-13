@@ -1,3 +1,4 @@
 from .implicit_plotter import ImplicitPlotter
 from .contour_plot import save_levelset_contour_2d, save_threshold_contour_2d
 from .function_plot import plot_function_pv
+from .solid_density import density_solid_grid, plot_solid_density_group

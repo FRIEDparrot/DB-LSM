@@ -6,3 +6,7 @@ from .optimization import (
     UnitCellOptimProblem,
     UnitCellOptimProblemConfig,
 )
+from .property_optimization import (
+    BulkModulusOptimizationProblem,
+    ShearModulusOptimizationProblem,
+)

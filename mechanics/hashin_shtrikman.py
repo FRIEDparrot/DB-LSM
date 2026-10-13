@@ -1,4 +1,4 @@
-r"""Hashin--Shtrikman bounds for two-dimensional isotropic porous solids.
+r"""Hashin--Shtrikman upper bounds for 2D and 3D isotropic composites.
 
 For a solid phase with bulk modulus ``K_s`` and shear modulus ``G_s`` and a
 void phase, the nontrivial two-dimensional Hashin--Shtrikman bounds are the
@@ -84,6 +84,39 @@ def hashin_shtrikman_upper_moduli_2d(
         (bulk_solid + 2.0 * shear_solid) * (1.0 - fraction) + bulk_solid
     )
     return np.asarray(bulk_upper), np.asarray(shear_upper)
+
+
+def hashin_shtrikman_upper_moduli_3d(
+    youngs_modulus: float,
+    poisson_ratio: float,
+    solid_volume_fraction: float | np.ndarray,
+    *,
+    weak_phase_ratio: float = 0.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return 3D H-S upper bulk/shear moduli for solid and a weaker phase.
+
+    :param youngs_modulus: Positive solid Young's modulus.
+    :param poisson_ratio: Solid Poisson ratio in (-1, 0.5).
+    :param solid_volume_fraction: Scalar or array of fractions in [0, 1].
+    :param weak_phase_ratio: Weak/solid stiffness ratio in [0, 1], with equal
+        Poisson ratios. Zero denotes true void; a SIMP stiffness floor may
+        be supplied for comparison with regularized elasticity.
+    :return: (K_upper, G_upper), each with the shape of solid_volume_fraction.
+    """
+    E, nu = _validate_solid_material(youngs_modulus, poisson_ratio)
+    if nu >= 0.5:
+        raise ValueError("poisson_ratio must be strictly below 0.5 in 3D.")
+    fraction = _validate_solid_volume_fraction(solid_volume_fraction)
+    ratio = float(weak_phase_ratio)
+    if not np.isfinite(ratio) or not 0 <= ratio <= 1:
+        raise ValueError("weak_phase_ratio must be finite and in [0, 1].")
+    K, G = E / (3 * (1 - 2 * nu)), E / (2 * (1 + nu))
+    if ratio == 1:
+        return np.full_like(fraction, K), np.full_like(fraction, G)
+    zeta = G * (9 * K + 8 * G) / (6 * (K + 2 * G))
+    bulk = K + (1 - fraction) / (1 / (ratio * K - K) + fraction / (K + 4 * G / 3))
+    shear = G + (1 - fraction) / (1 / (ratio * G - G) + fraction / (G + zeta))
+    return np.asarray(bulk), np.asarray(shear)
 
 
 def hashin_shtrikman_youngs_modulus_upper_2d(

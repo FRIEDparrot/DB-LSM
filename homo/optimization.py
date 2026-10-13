@@ -25,6 +25,8 @@ class UnitCellOptimProblemConfig:
     ``sens_density`` applies the classical density-weighted sensitivity filter
     to the gradient while leaving the physical density unfiltered. The latter
     is an OC heuristic rather than the derivative of a filtered objective.
+    ``volume_tolerance`` is the absolute physical-volume-fraction tolerance
+    used by OC bisection; it does not change MMA constraints.
     """
 
     vol_frac: float
@@ -49,6 +51,7 @@ class UnitCellOptimProblemConfig:
     mma_auxiliary_penalty: float = 1e5
     mma_auxiliary_penalty_sq: float = 1.0
     mma_log_constraint: bool = False
+    volume_tolerance: float = 1e-3
 
 
 @dataclass(frozen=True)
@@ -278,6 +281,7 @@ class UnitCellOptimProblem(ABC):
                 elem_vols=active_weights,
                 vol_frac=active_vol_frac,
                 zeta=cfg.move_limit,
+                precision=cfg.volume_tolerance,
                 rho_min=cfg.rho_min,
                 rho_max=cfg.rho_max,
                 method=cfg.oc_method,
