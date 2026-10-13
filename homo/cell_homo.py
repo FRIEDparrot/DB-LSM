@@ -1,11 +1,13 @@
 import numpy as np
 import dolfinx as dfx
 import ufl
+from typing import Literal
 from dolfinx import fem, mesh
 from dolfinx.fem import functionspace
 from mpi4py import MPI
 from cellgen.materials import MaterialProperty
 from cellgen.mechanics import strain, stress_e, effective_lame_params
+from cellgen.homo.warp_adapter import WarpHomogenizationAdapter
 
 try:
     from dolfinx_mpc import MultiPointConstraint, LinearProblem as MPCProblem
@@ -54,24 +56,41 @@ class CellHomogenization:
                  penalty: float = 3.5,
                  rho_min: float = 1e-3,
                  rho_max: float = 1.0,
-                 disable_progress_bar: bool = True):
+                 disable_progress_bar: bool = True,
+                 backend: Literal["dolfinx", "warp"] = "dolfinx",
+                 device: str = "cuda:0",
+                 solver_rtol: float = 1e-8,
+                 solver_maxiter: int = 2000):
         """
+        input : DG0 density [N_cells] on a periodic mesh
+        output : homogenization problem returning C_H [M, M], M=3 or 6
+
         Reading .msh file and making homogenization of cells
         
-        Args:
-            mat:
-            msh:
-            rho0: Elementwise density values in DG0 ordering. When omitted,
-                the cell is fully solid.
-            region: region for  defining homogenization geometry
-            degree: degree of function space used for homogenization
-            penalty: SIMP penalization exponent for the density-dependent
-                material interpolation.
-            rho_min: Minimum relative material stiffness.
-            rho_max: Maximum relative material stiffness.
-            disable_progress_bar: Disable tqdm progress bars during
-                homogenization solves.
+        :param mat: Isotropic solid material property.
+        :param msh: DOLFINx mesh covering the periodic region.
+        :param rho0: Elementwise density [N_cells] in DG0 ordering; omitted
+            density initializes a fully solid cell.
+        :param region: Homogenization geometry and periodic box bounds.
+        :param dim: Dimension used when constructing the default region.
+        :param degree: Displacement finite-element degree.
+        :param penalty: SIMP penalization exponent.
+        :param rho_min: Additive minimum relative material stiffness.
+        :param rho_max: Relative material stiffness at unit density.
+        :param disable_progress_bar: Disable homogenization progress bars.
+        :param backend: ``dolfinx`` for UFL/PETSc or ``warp`` for GPU weak-form
+            assembly and CG on serial uniform Cartesian Q1 hexahedra.
+        :param device: Warp device (``cuda:0`` or explicit ``cpu``), only take effect at warp
+        :param solver_rtol: Relative corrector residual tolerance.
+        :param solver_maxiter: Maximum corrector CG iterations.
         """
+        if backend not in ("dolfinx", "warp"):
+            raise ValueError("backend must be 'dolfinx' or 'warp'.")
+        self.backend = backend
+        self.device = device
+        self.solver_rtol = solver_rtol
+        self.solver_maxiter = solver_maxiter
+        self.last_solver_stats = {}
         self.mat = mat
         self.E = mat.E
         self.nu = mat.nu
@@ -99,9 +118,16 @@ class CellHomogenization:
             raise ValueError("volume is 0")
         # define the function space
         self.V = functionspace(self.msh, ("P", degree, (self.dim,)))
+        self._warp_adapter = (
+            WarpHomogenizationAdapter(self, degree, device, solver_rtol, solver_maxiter)
+            if backend == "warp" else None
+        )
 
     def update_density(self, rho0: np.ndarray | None) -> None:
-        """Update the DG0 density and its effective Lamé parameter fields.
+        """input : DG0 density [N_cells] or None
+        output : updated DG0 density and Lamé fields [N_cells]
+
+        Update the DG0 density and its effective Lamé parameter fields.
 
         :param rho0: Elementwise density values in the ordering of ``self.V0``.
             When omitted, the cell is fully solid.
@@ -371,6 +397,9 @@ class CellHomogenization:
         
     def solve_homogenization(self, return_u_solu: bool = False):
         r"""
+        input : current DG0 density [N_cells]
+        output : C_H [M, M], optionally with M displacement fields [N_nodes, dim]
+
         1. Solve the displacement under each load case
         2. Apply the periodic boundary conditions
         3. Calculate the effective stiffness tensor :math:`C_H`
@@ -388,6 +417,8 @@ class CellHomogenization:
         :return: The effective stiffness tensor in Voigt notation, or
             ``(C_H, u_solu)`` when ``return_u_solu`` is ``True``.
         """
+        if self._warp_adapter is not None:
+            return self.solve_ebhm(return_u_solu)
         # Define function space
         V = self.V  
         
@@ -420,7 +451,8 @@ class CellHomogenization:
             
             cord_min, cord_max = self.loc.corners
             mpc = self.apply_periodic_bc(V, bcs, masters=cord_min, slaves=cord_max)
-            PETSC_OPTIONS = {"ksp_type": "cg", "pc_type": "hypre"}
+            PETSC_OPTIONS = {"ksp_type": "cg", "pc_type": "hypre", "ksp_rtol": self.solver_rtol,
+                             "ksp_max_it": self.solver_maxiter}
             problem = MPCProblem(a, L, mpc, bcs, petsc_options=PETSC_OPTIONS)
 
             u_sol = self._solve_checked(problem, i)
@@ -458,6 +490,9 @@ class CellHomogenization:
 
     def solve_ebhm(self, return_u_solu: bool = False):
         r"""
+        input : current DG0 density [N_cells]
+        output : C_H [M, M], optionally with M displacement fields [N_nodes, dim]
+
         Compute the effective elastic matrix with EBHM corrector fields.
 
         The corrector for each unit macroscopic strain :math:`E^{(J)}` uses
@@ -488,6 +523,10 @@ class CellHomogenization:
             ``(C_H, u_solu)`` when ``return_u_solu`` is ``True``.
         :rtype: numpy.ndarray | tuple[numpy.ndarray, list[fem.Function]]
         """
+        if self._warp_adapter is not None:
+            matrix, self._warp_gradient, fields = self._warp_adapter.solve()
+            self.last_solver_stats = self._warp_adapter.core.stats.copy()
+            return (matrix, fields) if return_u_solu else matrix
         V = self.V
         uh = ufl.TrialFunction(V)
         v = ufl.TestFunction(V)
@@ -505,7 +544,8 @@ class CellHomogenization:
         bcs = [bc]
         cord_min, cord_max = self.loc.corners
         mpc = self.apply_periodic_bc(V, bcs, masters=cord_min, slaves=cord_max)
-        petsc_options = {"ksp_type": "cg", "pc_type": "hypre"}
+        petsc_options = {"ksp_type": "cg", "pc_type": "hypre", "ksp_rtol": self.solver_rtol,
+                         "ksp_max_it": self.solver_maxiter}
 
         progress_bar = tqdm.tqdm(
             total=num_components,
@@ -567,7 +607,10 @@ def effective_stiffness_sensitivity(
     homo: CellHomogenization,
     rho: np.ndarray|None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    r"""Assemble the elementwise derivatives of the homogenized stiffness.
+    r"""input : density [N_cells] in the homogenization problem's DG0 order
+    output : (C_H [M, M], dC_H/drho [M, M, N_cells]), M=3 or 6
+
+    Assemble the elementwise derivatives of the homogenized stiffness.
 
     .. math::
         \frac{\partial C^H_{IJ}}{\partial \rho_e}
@@ -577,9 +620,16 @@ def effective_stiffness_sensitivity(
 
     The EBHM correctors use
     :math:`\eta^{(I)} = E^{(I)} - \varepsilon(\chi^{(I)})`.
+
+    :param homo: Homogenization problem selecting a FEM backend.
+    :param rho: DG0 density [N_cells], or None to reuse current density.
+    :return: Effective stiffness and its exact elementwise density derivatives.
     """
-    rho = homo.rho0 if rho is None else rho
+    rho = homo.rho0.x.array if rho is None else rho
     homo.update_density(rho)
+    if homo._warp_adapter is not None:
+        C_H = homo.solve_ebhm()
+        return C_H, homo._warp_gradient.copy()
     mat, msh = homo.mat, homo.msh
     V0 = fem.functionspace(msh, ("DG", 0))
     C_H, correctors = homo.solve_ebhm(return_u_solu=True)

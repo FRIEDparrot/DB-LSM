@@ -9,7 +9,7 @@ import numpy as np
 from dolfinx import fem, io, mesh
 
 from cellgen.filters import DistanceBasedFilter
-from cellgen.homo import CellHomogenization, effective_stiffness_sensitivity
+from cellgen.homo.cell_homo import CellHomogenization, effective_stiffness_sensitivity
 from cellgen.materials import MaterialProperty
 from cellgen.utils import Region, element_volumes, min_mesh_size
 from cellgen.optim import MMAConfig, MMASolver, solve_optimization_criteria
@@ -52,6 +52,10 @@ class UnitCellOptimProblemConfig:
     mma_auxiliary_penalty_sq: float = 1.0
     mma_log_constraint: bool = False
     volume_tolerance: float = 1e-3
+    homogenization_backend: Literal["dolfinx", "warp"] = "dolfinx"
+    homogenization_device: str = "cuda:0"
+    solver_rtol: float = 1e-8
+    solver_maxiter: int = 2000
 
 
 @dataclass(frozen=True)
@@ -132,6 +136,10 @@ class UnitCellOptimProblem(ABC):
             penalty=config.penalty,
             rho_min=config.rho_min,
             rho_max=config.rho_max,
+            backend=config.homogenization_backend,
+            device=config.homogenization_device,
+            solver_rtol=config.solver_rtol,
+            solver_maxiter=config.solver_maxiter,
         )
 
         self.rho_design = self.rho0.copy()
