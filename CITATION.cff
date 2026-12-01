@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "DB-LSM: Density-Bridged Level-Set Method"
+message: "If you use or build on DB-LSM in your research, please cite this software."
+type: software
+authors:
+  - given-names: Fried
+    family-names: Parrot
+    affiliation: Northwestern Polytechnical University
+    orcid: "https://orcid.org/0009-0008-2937-2509"
+abstract: "A FEniCSx implementation of the density-bridged level-set method for smooth-boundary topology optimization."
+license: AGPL-3.0-only
+repository-code: "https://github.com/FRIEDparrot/DB-LSM"
+url: "https://github.com/FRIEDparrot/DB-LSM"
