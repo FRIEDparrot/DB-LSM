@@ -4,6 +4,7 @@
 
 <p align="center">
   <span><a href="#citing-db-lsm"><img src="https://img.shields.io/badge/manuscript-under%20review%20at%20SMO-informational" alt="Manuscript: under review at Structural and Multidisciplinary Optimization"></a></span>
+  <span><a href="https://doi.org/10.5281/zenodo.24718198"><img src="https://zenodo.org/badge/github/1120445017.svg" alt="DOI"></a></span>
   <span><a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a></span>
   <span><a href="https://github.com/FEniCS/dolfinx"><img src="https://img.shields.io/badge/FEniCSx-0.10-green" alt="FEniCSx 0.10"></a></span>
   <span><a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-%E2%89%A53.10-yellow" alt="Python 3.10+"></a></span>
@@ -1067,6 +1068,9 @@ The manuscript abstract states the code is open-sourced at
 ### The software
 
 `CITATION.cff` provides machine-readable metadata; GitHub's "Cite this repository" button reads it.
+The archived software has a persistent concept DOI,
+[10.5281/zenodo.24718198](https://doi.org/10.5281/zenodo.24718198), which resolves to the latest
+version (currently v1.0.3, version DOI [10.5281/zenodo.24718199](https://doi.org/10.5281/zenodo.24718199)).
 
 ```bibtex
 @software{parrotDBLSM,
@@ -1074,6 +1078,8 @@ The manuscript abstract states the code is open-sourced at
   author       = {Parrot, Fried},
   year         = {2026},
   url          = {https://github.com/FRIEDparrot/DB-LSM},
+  doi          = {10.5281/zenodo.24718198},
+  version      = {1.0.3},
   license      = {AGPL-3.0-only},
   organization = {Northwestern Polytechnical University}
 }
