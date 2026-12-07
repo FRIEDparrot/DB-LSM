@@ -3,6 +3,7 @@
 **Density-Bridged Level-Set Method for smooth-boundary topology optimization**
 
 <p align="center">
+  <span><a href="https://arxiv.org/abs/2612.07382"><img src="https://img.shields.io/badge/arXiv-2612.07382-b31b1b" alt="arXiv preprint 2612.07382"></a></span>
   <span><a href="#citing-db-lsm"><img src="https://img.shields.io/badge/manuscript-under%20review%20at%20SMO-informational" alt="Manuscript: under review at Structural and Multidisciplinary Optimization"></a></span>
   <span><a href="https://doi.org/10.5281/zenodo.24718198"><img src="https://zenodo.org/badge/github/1120445017.svg" alt="DOI"></a></span>
   <span><a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a></span>
